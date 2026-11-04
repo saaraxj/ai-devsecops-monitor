@@ -65,9 +65,42 @@ cp .env.example .env
 The frontend commands are identical. Keep a **single backend worker**. Avoid
 `--reload` during measurement because restart interrupts sessions. Both services
 bind to loopback by default. Vite proxies `/api` and `/ws` to port 8000, so browser
-code contains no backend secrets or machine-specific URLs. A production build
-requires a server/reverse proxy providing those same routes; Vite preview alone
-does not host the API.
+code contains no backend secrets or machine-specific URLs. Both `npm run dev`
+and `npm run preview` use port **5173** with strict port selection and proxy
+`/api` and `/ws` to FastAPI on **8000**. `npm run preview` requires `npm run build`
+first. Vite preview serves the frontend and forwards API requests; FastAPI must
+still run separately. A production deployment needs equivalent reverse-proxy routes.
+
+## Cloud Web Preview
+
+Web Preview must open the **running HTTP application**, not `frontend/index.html`
+as a file. Vite transforms TypeScript/React modules; an entry-file preview cannot
+do that. From `frontend` in the cloud workspace:
+
+```sh
+npm ci
+npm run dev:cloud
+```
+
+Select/open **port 5173** in Web Preview, with path `/`. This command explicitly
+binds Vite to `0.0.0.0` for cloud port forwarding; the ordinary `npm run dev` stays
+on loopback for local Windows use. Keep the frontend terminal alive. Start FastAPI
+in a second terminal using the backend command above (port **8000**, still loopback).
+Forward the frontend port; it proxies backend HTTP and WebSocket traffic.
+
+With FastAPI stopped, the dashboard still renders empty charts, disables Start,
+and displays **Cannot reach the backend. Check that it is running.** Start FastAPI
+and click **Refresh processes** to retry discovery and session history. An API route
+returning HTML or an invalid response displays a configuration error rather than
+crashing React. No metrics are substituted for failed requests.
+
+If the preview address says only `index.html`, switch to the browser/HTTP preview
+at `http://127.0.0.1:5173/` (or its cloud-forwarded URL). If loading fails, check
+the frontend terminal for the Vite startup message, verify that the selected port
+is 5173, and inspect `/api/health` through that same origin. Browser developer tools
+should show transformed `/src/main.tsx` in dev mode and API JSON when FastAPI runs.
+Browser integration tests start temporary services and stop them on exit; running
+the tests does not leave a Web Preview server running.
 
 ## Tests and checks
 

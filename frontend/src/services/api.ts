@@ -36,15 +36,52 @@ export type StreamEvent =
 
 const client = axios.create({ baseURL: '/api', timeout: 10000 })
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isProcess(value: unknown): value is ProcessInfo {
+  return isRecord(value) && typeof value.pid === 'number' && typeof value.name === 'string'
+    && typeof value.create_time === 'number'
+    && (value.username === null || typeof value.username === 'string')
+}
+
+function isSession(value: unknown): value is Session {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.pid === 'number'
+    && typeof value.process_name === 'string' && typeof value.process_create_time === 'number'
+    && typeof value.sample_interval_seconds === 'number' && typeof value.started_at === 'string'
+    && (value.stopped_at === null || typeof value.stopped_at === 'string')
+    && typeof value.state === 'string'
+    && ['running', 'stopped', 'terminated', 'error', 'interrupted'].includes(value.state)
+    && (value.error === null || typeof value.error === 'string')
+}
+
+const invalidResponse = () => new Error(
+  'The API returned an unexpected response. Open the Vite dashboard on port 5173 and check FastAPI on port 8000.',
+)
+
+function sessionResponse(value: unknown): Session {
+  if (!isSession(value)) throw invalidResponse()
+  return value
+}
+
 export const api = {
-  processes: async () => (await client.get<ProcessInfo[]>('/processes')).data,
-  sessions: async (offset = 0) => (await client.get<{
-    items: Session[]; total: number; offset: number; limit: number
-  }>('/sessions', { params: { offset, limit: 10 } })).data,
-  start: async (process: ProcessInfo, interval: number) => (await client.post<Session>('/sessions', {
+  processes: async (): Promise<ProcessInfo[]> => {
+    const { data } = await client.get<unknown>('/processes')
+    if (!Array.isArray(data) || !data.every(isProcess)) throw invalidResponse()
+    return data
+  },
+  sessions: async (offset = 0) => {
+    const { data } = await client.get<unknown>('/sessions', { params: { offset, limit: 10 } })
+    if (!isRecord(data) || !Array.isArray(data.items) || !data.items.every(isSession)
+      || typeof data.total !== 'number' || typeof data.offset !== 'number'
+      || typeof data.limit !== 'number') throw invalidResponse()
+    return { items: data.items, total: data.total, offset: data.offset, limit: data.limit }
+  },
+  start: async (process: ProcessInfo, interval: number) => sessionResponse((await client.post<unknown>('/sessions', {
     pid: process.pid, process_create_time: process.create_time, sample_interval_seconds: interval,
-  })).data,
-  stop: async (id: string) => (await client.post<Session>(`/sessions/${id}/stop`)).data,
+  })).data),
+  stop: async (id: string) => sessionResponse((await client.post<unknown>(`/sessions/${id}/stop`)).data),
 }
 
 export function errorMessage(error: unknown): string {

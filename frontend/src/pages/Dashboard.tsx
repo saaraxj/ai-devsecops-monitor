@@ -16,6 +16,7 @@ export default function Dashboard() {
   const [history, setHistory] = useState<Session[]>([])
   const [historyTotal, setHistoryTotal] = useState(0)
   const [offset, setOffset] = useState(0)
+  const [refreshToken, setRefreshToken] = useState(0)
   const [now, setNow] = useState(Date.now())
   const updateSession = useCallback((value: Session) => setSession(value), [])
   const { metrics, connection, streamError } = useSessionStream(session?.id, updateSession)
@@ -23,8 +24,13 @@ export default function Dashboard() {
   const refreshProcesses = useCallback(async () => {
     setLoading(true)
     setError(null)
+    setRefreshToken(value => value + 1)
     try { setProcesses(await api.processes()) }
-    catch (cause) { setError(errorMessage(cause)) }
+    catch (cause) {
+      setProcesses([])
+      setSelected('')
+      setError(errorMessage(cause))
+    }
     finally { setLoading(false) }
   }, [])
 
@@ -35,7 +41,7 @@ export default function Dashboard() {
       if (!disposed) { setHistory(page.items); setHistoryTotal(page.total) }
     }).catch(cause => { if (!disposed) setError(errorMessage(cause)) })
     return () => { disposed = true }
-  }, [offset, session?.id, session?.state])
+  }, [offset, session?.id, session?.state, refreshToken])
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)

@@ -1,5 +1,60 @@
 # First milestone validation
 
+## Web Preview repair (4 November 2026)
+
+The reported preview address was `index.html`. At investigation start neither
+5173 nor 8000 had a listening service (both HTTP probes returned connection
+refused). The previous Playwright-managed servers had exited with their test run;
+they were not persistent development services. An entry-file view cannot replace
+Vite's HTTP transformation of the React/TypeScript entry point.
+
+Changes remain within Milestone 1:
+
+- Added explicit `npm run dev:cloud` on `0.0.0.0:5173` for cloud forwarding.
+  Ordinary development stays on loopback. Dev and built preview both pin 5173,
+  reject silent port fallback, and proxy HTTP/WebSockets to 8000.
+- The entry HTML now shows startup instructions before JavaScript mounts, rather
+  than containing an entirely empty root when opened without the Vite runtime.
+- Added API response-shape validation. During diagnosis an HTML response from an
+  incorrectly routed API request reproduced an empty root and the browser error
+  `processes.find is not a function`; it now displays a configuration error.
+  This was a separately reproduced failure mode, not an observed response from
+  the user's original preview, which had no running server.
+- Refresh retries discovery and session history after backend recovery. Failed
+  discovery clears selectable processes so Start cannot use an unavailable list.
+- Documented the HTTP preview URL/port, service lifetime, and recovery steps.
+- Added the missing favicon after the console check identified its 404; the final
+  connected browser check has no resource or console errors.
+
+Relevant checks after this repair:
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | Passed |
+| `npm test` | 4 unit tests passed |
+| `npm run build` | TypeScript and Vite passed; existing bundle-size warning remains |
+| `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e` | 4 browser tests passed in 8.0 s |
+| `git diff --check` | Passed |
+
+Browser regressions cover entry guidance with JavaScript disabled, refused API
+connections followed by recovery, an HTML API response, and genuine live sampling.
+There are no fabricated monitoring samples in connected flows. Additionally,
+Chromium was run against the persistent cloud dev server with FastAPI actually
+stopped: the complete dashboard and connection alert rendered, Start was disabled,
+and the only failed requests were the expected API 500 proxy responses. No
+JavaScript runtime errors occurred. Both services were then started and kept
+running independently of the test harness at frontend 5173/backend 8000; the live
+browser check verified health, real processes, charts, and Stop with no console
+errors or failed requests. No monitoring environment variables or API key are
+required, and installed dependencies resolve successfully.
+
+The requested browser tab is `http://127.0.0.1:5173/`, not a file preview of
+`index.html`. Services remain available while this cloud workspace is running;
+restart them after an environment restart using the README commands. Later
+milestones have not been started by this repair.
+
+## Original milestone validation
+
 Executed in the Linux cloud workspace on 4 November 2026. Runtime: Python 3.12.14,
 Node 24.22.1, npm 11.9.0, system Chromium. This change covers M1/M2 and the explicitly
 requested live dashboard. Later analytics/agent/report milestones remain pending.
