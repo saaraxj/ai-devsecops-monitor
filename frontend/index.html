@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101b2a" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>AppMonitor AI · Live monitoring</title>
+  </head>
+  <body>
+    <div id="root">
+      <main style="font-family:system-ui,sans-serif;max-width:640px;margin:64px auto;padding:24px">
+        <h1>AppMonitor AI is starting…</h1>
+        <p>If this message remains, open the running dashboard on port 5173.
+          Opening index.html by itself does not start the application.</p>
+        <p>From the frontend folder, run <code>npm run dev</code> locally or
+          <code>npm run dev:cloud</code> in the cloud workspace.</p>
+        <a href="http://127.0.0.1:5173/">Open the dashboard</a>
+        <noscript><p>Enable JavaScript to use the dashboard.</p></noscript>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
