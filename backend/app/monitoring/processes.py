@@ -1,4 +1,7 @@
+from math import isfinite
+
 import psutil
+from pydantic import ValidationError
 
 from app.schemas.monitoring import ProcessInfo
 
@@ -7,10 +10,17 @@ def list_processes() -> list[ProcessInfo]:
     result = []
     for process in psutil.process_iter(["pid", "name", "create_time", "username"], ad_value=None):
         try:
-            info = process.info
-            if info["pid"] > 0 and info["name"] and info["create_time"] is not None:
-                result.append(ProcessInfo(**info))
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            # Windows system/protected processes can expose partial metadata.
+            # Validate required fields and identity without requiring a username.
+            info = ProcessInfo.model_validate(process.info)
+            if (
+                info.pid > 0
+                and info.name.strip()
+                and isfinite(info.create_time)
+                and info.create_time > 0
+            ):
+                result.append(info)
+        except (psutil.NoSuchProcess, psutil.AccessDenied, ValidationError):
             continue
     return sorted(result, key=lambda p: (p.name.casefold(), p.pid))
 
