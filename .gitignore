@@ -207,6 +207,20 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# AppMonitor local artifacts and secrets
+node_modules/
+*.tsbuildinfo
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+backend/data/
+backend/reports/
+user_logs/
+playwright-report/
+test-results/
+
 # Ruff stuff:
 .ruff_cache/
 
