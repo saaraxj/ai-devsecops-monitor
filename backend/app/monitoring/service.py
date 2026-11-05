@@ -20,11 +20,13 @@ class MonitoringService:
     session_schema = SessionInfo
     metric_schema = MetricInfo
     capture_on_stop = False
+    analysis_mode = "process"
 
     def __init__(self, database: Database):
         self.database = database
         self.tasks: dict[str, tuple[asyncio.Task, asyncio.Event]] = {}
         self.lock = asyncio.Lock()
+        self.analytics = None
 
     def recover(self):
         with self.database.session.begin() as db:
@@ -172,6 +174,11 @@ class MonitoringService:
                     )
             finally:
                 self.tasks.pop(session.id, None)
+            if self.analytics:
+                try:
+                    self.analytics.schedule(self.analysis_mode, session.id)
+                except Exception:
+                    logger.exception("Unable to schedule analysis for %s", session.id)
 
     async def stop(self, session_id: str) -> SessionInfo:
         self.get(session_id)

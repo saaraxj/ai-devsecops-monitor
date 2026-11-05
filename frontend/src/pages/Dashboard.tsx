@@ -146,7 +146,7 @@ export default function Dashboard({ onModeChange }: { onModeChange?: (mode: Moni
           <button className="button-secondary" disabled={offset + 10 >= historyTotal} onClick={() => setOffset(offset + 10)}>Next</button>
         </div>}
       </section>
-      <footer>AppMonitor AI · Monitoring foundation · Analytics, investigations and reports are planned for later milestones.</footer>
+      <footer>AppMonitor AI · Measured process telemetry · Open Analytics after Stop to review recorded sessions.</footer>
     </main>
   </div>
 }

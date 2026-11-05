@@ -52,6 +52,8 @@ th { font-size: 10px; font-weight: 550; color: #748399; padding: 11px 12px; back
 td { font-size: 12px; padding: 15px 12px; border-bottom: 1px solid #edf0f4; }
 .state-badge { border-radius: 5px; padding: 4px 7px; background: #edf5f4; color: #326b67; font-size: 10px; }
 .text-button { color: #087f80; font-size: 12px; font-weight: 600; }
+.anomaly-description { min-width: 240px; max-width: 500px; white-space: normal; overflow-wrap: anywhere; }
+textarea { font: inherit; font-size: 12px; }
 footer { font-size: 10px; color: #7c8a9c; margin-top: 28px; line-height: 1.7; }
 @media (max-width: 1250px) { .process-controls { grid-template-columns: 1fr 1fr 100px; } .process-controls button { justify-self: start; } }
 @media (max-width: 960px) { .app-shell { grid-template-columns: 1fr; } .sidebar { padding: 16px 24px; flex-direction: row; align-items: center; flex-wrap: wrap; } .sidebar-caption, .sidebar-note { display: none; } .nav-active { margin-left: auto; } .chart-grid { grid-template-columns: 1fr; } .chart { height: 210px; } }

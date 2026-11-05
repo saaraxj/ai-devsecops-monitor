@@ -4,6 +4,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.analytics.service import AnalyticsService
+from app.api.analytics_routes import router as analytics_router
 from app.api.routes import router
 from app.api.system_routes import router as system_router
 from app.core.config import Settings
@@ -19,17 +21,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(application: FastAPI):
         database = Database(settings.database_url)
         database.initialize()
+        analytics = AnalyticsService(database)
+        analytics.recover()
         monitor = MonitoringService(database)
         monitor.recover()
         system_monitor = SystemMonitoringService(database)
         system_monitor.recover()
         application.state.monitor = monitor
         application.state.system_monitor = system_monitor
+        application.state.analytics = analytics
+        monitor.analytics = analytics
+        system_monitor.analytics = analytics
         try:
             yield
         finally:
             await monitor.shutdown()
             await system_monitor.shutdown()
+            await analytics.shutdown()
             database.engine.dispose()
 
     application = FastAPI(title="AppMonitor AI", version="0.1.0", lifespan=lifespan)
@@ -50,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application.include_router(router)
     application.include_router(system_router)
+    application.include_router(analytics_router)
     return application
 
 

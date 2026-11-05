@@ -3,13 +3,53 @@
 Windows-first application, system and network monitoring. Milestone 1 provides
 process CPU/RSS/thread monitoring. Milestone 2 adds independent system sessions
 with host CPU/RAM, network and disk measurements using the same FastAPI/SQLite/
-psutil backend and React/Vite/Tailwind dashboard. Connected flows use real data.
+psutil backend and React/Vite/Tailwind dashboard. Milestone 3 adds stored-session
+analytics, configurable rule anomalies and separate Isolation Forest baselines
+for application/system captures. Connected flows use real data.
 
 Monitoring measures **the machine running the backend**. Running in a cloud
 workspace shows cloud-host processes; to monitor Windows applications, run the
 backend on that Windows machine. No dummy monitoring data or AI credentials are
-needed. Analytics, AI investigations, approvals, HTTP probes, and PDF reports
+needed. AI investigations, approvals, HTTP probes, and PDF reports
 are reserved for later milestones.
+
+## Performance Analytics & Anomalies (Milestone 3)
+
+After upgrading, reinstall backend requirements with the same setup command below
+to add NumPy, Pandas, scikit-learn and skops. Stop the backend and back up SQLite
+before upgrading. Startup creates analysis/anomaly/model tables and adds nullable
+process I/O columns without deleting or fabricating historical measurements.
+
+1. Capture an application or the system, then Stop. Analytics and rule detection
+   run automatically in the backend after measurements are committed. Capture
+   state remains independent of analysis success.
+2. Open **Analytics**, choose Application or System & Network, and select a
+   completed session. Older history is paginated. The view shows sample counts,
+   duration, interval gaps, statistics, trends, counter deltas and historical charts.
+3. Choose a historical metric to plot observed values and its time-window moving
+   mean. Red markers correspond to anomalies on the current anomaly page.
+   **Anomalies** shows methods, severity, timestamps, explanations and measured
+   evidence. Missing data stays unavailable; growth is not a memory-leak diagnosis.
+4. For old sessions or changed thresholds, enter optional JSON rule overrides and
+   select **Analyze / rerun**. Results replace the session's previous findings
+   atomically, so repeat analysis does not multiply alerts.
+5. To enable ML, capture predominantly normal completed baseline runs with at least
+   50 usable, varying samples. Select those runs in the multi-select baseline
+   control, confirm they are normal training data, and choose **Train baseline
+   model**. Training status and failures persist and are visible. Models are
+   separate by mode; no Gemini key or external dataset is required.
+6. Capture a **new** evaluation session after baseline capture has ended. Analysis
+   now adds Isolation Forest findings if scored outliers exist. Training sessions
+   and overlapping capture windows are excluded from ML evaluation to prevent
+   leakage. Training a model does not automatically rewrite old analysis; rerun a
+   compatible held-out session explicitly when appropriate.
+
+Without a usable model, deterministic rules and analytics still work. No anomaly
+does not establish that an application is problem-free. Statistical scores are
+specific to their model/mode and are not root-cause conclusions.
+
+See [Milestone 3 methods, thresholds, APIs and Windows demonstrations](docs/MILESTONE_3.md)
+and [actual validation results](docs/MILESTONE_3_VALIDATION.md).
 
 ## Windows setup (PowerShell)
 
@@ -86,7 +126,7 @@ elapsed time, resets/wraps and interface/device changes produce unavailable rate
 intervals, rebaseline the source and mark its session totals as partial. Unknown
 counter widths are not guessed. Gaps never become invented zeros; an observed
 unchanged counter correctly yields a zero rate. Warning history and totals persist
-in SQLite. These are basic capture deltas; statistical analytics remain Milestone 3.
+in SQLite. These capture deltas feed the Milestone 3 statistical analytics.
 
 Windows may not expose disk I/O or busy-time counters on every configuration.
 Unready/removable/protected volumes and unavailable interfaces are handled without
@@ -181,7 +221,8 @@ must run on the same host as the backend to find the runner process. UI unit-tes
 fixtures are isolated from the application; connected flows always use psutil.
 
 CI defines backend checks for Windows/Linux, frontend tests/build/lint, and
-Chromium integration tests. See [Milestone 2 validation](docs/MILESTONE_2_VALIDATION.md)
+Chromium integration tests. See [Milestone 3 validation](docs/MILESTONE_3_VALIDATION.md),
+[Milestone 2 validation](docs/MILESTONE_2_VALIDATION.md)
 and the [Milestone 1 record](docs/VALIDATION.md) for actual executed checks;
 defining CI does not establish that GitHub Actions has run.
 
@@ -225,7 +266,7 @@ frontend/src/           components/, pages/, services/, hooks/
 frontend/e2e/           real browser integration test
 backend/app/           api/, core/, monitoring/, db/, schemas/
                        analytics/, agents/, reporting/ (reserved)
-backend/sample_apps/   reserved for bounded M4 scenario app
+backend/sample_apps/   bounded normal/CPU/memory/network/disk workloads
 backend/tests/         lifecycle/API/psutil/WebSocket tests
 datasets/              raw/, generated/, processed/ (empty; no invented data)
 docs/                  specification, implementation plan, API, validation

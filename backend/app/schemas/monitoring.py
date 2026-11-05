@@ -39,6 +39,10 @@ class MetricInfo(BaseModel):
     rss_bytes: int
     threads: int
     process_status: str
+    io_read_bytes: int | None = None
+    io_write_bytes: int | None = None
+    io_read_count: int | None = None
+    io_write_count: int | None = None
 
 
 class SessionPage(BaseModel):

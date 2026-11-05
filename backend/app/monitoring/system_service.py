@@ -15,6 +15,7 @@ class SystemMonitoringService(MonitoringService):
     session_schema = SystemSessionInfo
     metric_schema = SystemMetricInfo
     capture_on_stop = True
+    analysis_mode = "system"
 
     async def start(self, request: StartSystemSession) -> SystemSessionInfo:
         async with self.lock:

@@ -167,7 +167,7 @@ export default function SystemDashboard({ onModeChange }: { onModeChange?: (mode
           <button className="button-secondary" disabled={offset === 0} onClick={() => setOffset(offset - 10)}>Previous</button>
           <button className="button-secondary" disabled={offset + 10 >= total} onClick={() => setOffset(offset + 10)}>Next</button></div>}
       </section>
-      <footer>AppMonitor AI · System-wide measurements · Analytics, anomaly detection and reports are later milestones.</footer>
+      <footer>AppMonitor AI · System-wide measurements · Historical analytics and anomalies use recorded sessions.</footer>
     </main>
   </div>
 }
