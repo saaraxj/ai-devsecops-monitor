@@ -47,9 +47,17 @@ def read_sample(process: psutil.Process, create_time: float) -> dict:
         status = process.status()
         if status == psutil.STATUS_ZOMBIE:
             raise psutil.NoSuchProcess(process.pid)
+        try:
+            io = process.io_counters()
+        except (psutil.Error, OSError, NotImplementedError):
+            io = None
         return {
             "cpu_percent": process.cpu_percent(interval=None),
             "rss_bytes": process.memory_info().rss,
             "threads": process.num_threads(),
             "process_status": status,
+            **{
+                f"io_{field}": getattr(io, field, None)
+                for field in ("read_bytes", "write_bytes", "read_count", "write_count")
+            },
         }

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
@@ -28,3 +28,13 @@ class Database:
         # M2 is an additive migration: create the two system tables and indexes.
         # create_all never rewrites existing M1 process tables or historical rows.
         Base.metadata.create_all(self.engine)
+        # M3: optional process I/O is unknown for legacy rows, never backfilled.
+        with self.engine.begin() as connection:
+            columns = {
+                column["name"] for column in inspect(connection).get_columns("metric_samples")
+            }
+            for name in ("io_read_bytes", "io_write_bytes", "io_read_count", "io_write_count"):
+                if name not in columns:
+                    connection.exec_driver_sql(
+                        f"ALTER TABLE metric_samples ADD COLUMN {name} INTEGER"
+                    )

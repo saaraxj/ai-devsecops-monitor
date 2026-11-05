@@ -3,3 +3,7 @@ uvicorn[standard]>=0.34,<1
 psutil>=6,<8
 SQLAlchemy>=2.0,<3
 python-dotenv>=1,<2
+numpy>=2,<3
+pandas>=2.2,<4
+scikit-learn>=1.5,<2
+skops>=0.12,<1

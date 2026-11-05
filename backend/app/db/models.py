@@ -1,6 +1,16 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -44,6 +54,10 @@ class MetricSample(Base):
     rss_bytes: Mapped[int] = mapped_column(Integer)
     threads: Mapped[int] = mapped_column(Integer)
     process_status: Mapped[str] = mapped_column(String)
+    io_read_bytes: Mapped[int | None] = mapped_column(Integer)
+    io_write_bytes: Mapped[int | None] = mapped_column(Integer)
+    io_read_count: Mapped[int | None] = mapped_column(Integer)
+    io_write_count: Mapped[int | None] = mapped_column(Integer)
 
 
 class SystemSession(Base):
@@ -94,3 +108,58 @@ class SystemMetricSample(Base):
     storage: Mapped[list] = mapped_column(JSON)
     session_deltas: Mapped[dict] = mapped_column(JSON)
     warnings: Mapped[list] = mapped_column(JSON)
+
+
+class SessionAnalysis(Base):
+    __tablename__ = "session_analyses"
+    __table_args__ = (
+        CheckConstraint(
+            "(process_session_id IS NOT NULL AND system_session_id IS NULL) OR "
+            "(process_session_id IS NULL AND system_session_id IS NOT NULL)"
+        ),
+    )
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    process_session_id: Mapped[str | None] = mapped_column(ForeignKey("sessions.id"))
+    system_session_id: Mapped[str | None] = mapped_column(ForeignKey("system_sessions.id"))
+    status: Mapped[str] = mapped_column(String)
+    generated_at: Mapped[str | None] = mapped_column(String)
+    config: Mapped[dict] = mapped_column(JSON)
+    summary: Mapped[dict] = mapped_column(JSON)
+    ml_status: Mapped[dict] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(String)
+
+
+class Anomaly(Base):
+    __tablename__ = "anomalies"
+    __table_args__ = (Index("ix_anomaly_analysis_time", "analysis_key", "timestamp"),)
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    analysis_key: Mapped[str] = mapped_column(ForeignKey("session_analyses.key"))
+    timestamp: Mapped[str] = mapped_column(String)
+    ended_at: Mapped[str] = mapped_column(String)
+    kind: Mapped[str] = mapped_column(String)
+    metrics: Mapped[list] = mapped_column(JSON)
+    method: Mapped[str] = mapped_column(String)
+    severity: Mapped[str] = mapped_column(String)
+    explanation: Mapped[str] = mapped_column(String)
+    evidence: Mapped[dict] = mapped_column(JSON)
+    ml_score: Mapped[float | None] = mapped_column(Float)
+
+
+class BaselineModel(Base):
+    __tablename__ = "baseline_models"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    mode: Mapped[str] = mapped_column(String, index=True)
+    created_at: Mapped[str] = mapped_column(String)
+    metadata_json: Mapped[dict] = mapped_column(JSON)
+    payload: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class ModelTraining(Base):
+    __tablename__ = "model_training_jobs"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    mode: Mapped[str] = mapped_column(String, index=True)
+    created_at: Mapped[str] = mapped_column(String)
+    ended_at: Mapped[str | None] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)
+    error: Mapped[str | None] = mapped_column(String)
+    model_id: Mapped[str | None] = mapped_column(ForeignKey("baseline_models.id"))

@@ -1,5 +1,10 @@
 # Monitoring API (review milestone)
 
+Milestone 3 adds `/analytics`, `/anomalies`, and POST `/analyze` to both session
+namespaces, plus model readiness/training at `/api/analytics/models/{process|system}`.
+See [Milestone 3 API and measurement methods](MILESTONE_3.md#api) for request
+bodies, asynchronous states, limits and model provenance.
+
 ## Milestone 2 system endpoints
 
 Existing process endpoints and response schemas below are unchanged. System
