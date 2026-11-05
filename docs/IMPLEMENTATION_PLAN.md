@@ -1,49 +1,54 @@
 # Implementation plan
 
-## Repository inspection
+## Milestone 1 — complete
 
-Starting commit: `07400ef`. The repository contains the build specification, a
-two-line README, and a Python .gitignore. No application, tests, or CI exists.
+Process discovery, PID/creation-time validation, Start/Stop, CPU/RSS/thread sampling,
+SQLite, live charts and history are implemented and locally Windows-tested by the
+user. Preserve the existing API, tables and regression tests.
 
-## Review milestone (this change)
+## Milestone 2 — implemented, awaiting review
 
-Implement specification M1 and M2, together with the live React dashboard
-explicitly requested in the kickoff. Use Python 3.12, FastAPI, SQLAlchemy/SQLite,
-psutil, WebSockets, React/TypeScript, Vite, Tailwind, Recharts, Axios, and Lucide.
+Base: main at 0fae128, including the revised master specification. Inspection found
+a single FastAPI session manager, SQLite/SQLAlchemy, REST/WS replay, Axios, a reusable
+session stream hook and Recharts. Reuse these without rebuilding Milestone 1.
 
-1. Create the complete specified directory layout; reserve future modules without
-   claiming that analytics, agent investigations, approvals, or reports work.
-2. Implement health/process discovery and durable session/metric APIs. Prime CPU
-   sampling, verify creation time on every sample, handle access denial/exits,
-   make Start/Stop idempotent, and stop active sessions during graceful shutdown.
-3. Stream persisted real samples to an accessible dashboard with process search,
-   configurable interval, status, elapsed time, CPU/RSS/thread charts, and history.
-4. Add lifecycle, persistence, WebSocket, real-process and UI tests, lint/build
-   checks, CI, and Windows PowerShell setup and smoke-test instructions.
-5. Run all available checks, record evidence/limitations, and make a coherent local
-   commit for review. Do not claim a remote push without a successful push.
+1. Add system sessions and samples with additive, repeatable table initialization;
+   preserve all existing process tables and historical data.
+2. Extend lifecycle/query/stream mechanics, adding /api/system/info,
+   /api/system/sessions and /ws/system/sessions/{id}.
+3. Collect real overall/per-core CPU, RAM, network counters, disk I/O and storage.
+4. Prime on Start; calculate rates from monotonic elapsed time. Persist baseline,
+   raw counters, known session deltas, and coverage errors. Null means unavailable.
+   Reset/wrap/device changes rebaseline instead of inventing amounts. Capture a
+   final sample on Stop. Repeated Start/Stop remain safe.
+5. Add a separate System & Network mode using the existing charts/stream hook,
+   with rates, cumulative counters, session totals, interfaces and storage states.
+6. Add calculation, lifecycle, migration, Windows-error, frontend and browser tests;
+   run existing regressions and all quality checks; document actual results.
+7. Prepare a separate PR. Stop for review before Milestone 3.
 
-## Assumptions and boundaries
+Completed: additive system tables, baseline/counter deltas, real collectors,
+mode-specific endpoints/history, shared WS replay, system dashboard and graceful
+degradation. All 30 existing backend tests remain unchanged and pass alongside
+16 new cases (46 total). Frontend: 7 unit tests and 6 real Chromium tests pass,
+including the original process flow. Lint/build/security/dependency checks pass;
+see MILESTONE_2_VALIDATION.md for commands and platform limits. No new dependencies
+or master-specification edits. Windows M2 verification remains pending.
 
-- Monitoring measures the backend host and its visible processes. Cloud execution
-  cannot measure the user's Windows machine; run both services locally for that.
-- A single backend worker owns sampling tasks. SQLite tables initialize at startup;
-  schema migrations are deferred until the schema changes in a later milestone.
-- Only CPU/RSS/threads/status are measured in this milestone. No synthetic samples,
-  network attribution, HTTP probes, AI diagnoses, or PDF/report promises.
-- Start accepts process creation time from the selector to reject stale PIDs.
-  One active session per process identity is reused on repeated Start requests.
-- Local-only defaults and explicit browser-origin checks protect the development
-  API. Remote hosting/authentication is outside this milestone.
-- Future dependencies are introduced when their functionality is implemented;
-  Gemini keys stay backend-only and are unnecessary for monitoring.
+## Decisions and limits
 
-## Later review gates
+- All measurements describe the backend host. Aggregate interfaces/devices are
+  never labeled per-process; virtual adapters/bridges may double-count traffic.
+- Invalid/missing intervals do not become zero. Totals sum known valid intervals
+  and are marked partial after coverage loss. Unknown wrap widths are not guessed.
+- Optional Windows disk counters may be unavailable. Recoverable collection errors
+  are persisted and shown; other metric sources continue.
+- Keep a single backend worker. Preserve the process concurrency limit; reuse one
+  active system session on repeated Start. No AI keys/new services required.
+- Linux cloud tests cannot establish native Windows success; include deterministic
+  platform edge cases, Windows instructions and CI coverage.
 
-- M3 remainder: richer session/report/approval navigation when those APIs exist.
-- M4: deterministic anomalies, aggregate analytics, bounded scenario sample app,
-  and small labeled real-measurement fixtures.
-- M5: bounded LangGraph/Gemini tools, audit trail, security scans, human approvals.
-- M6: factual PDF reports, optional Isolation Forest/probes, end-to-end demo.
+## Deferred
 
-Stop for review after this milestone; do not implement the later gates yet.
+Milestone 3 analytics/anomalies, Milestone 4 agents/approvals, Milestone 5 reports
+and exports, Milestone 6 final integration. Do not change the master specification.

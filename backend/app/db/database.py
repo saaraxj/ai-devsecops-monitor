@@ -25,4 +25,6 @@ class Database:
         self.session = sessionmaker(self.engine, expire_on_commit=False)
 
     def initialize(self):
+        # M2 is an additive migration: create the two system tables and indexes.
+        # create_all never rewrites existing M1 process tables or historical rows.
         Base.metadata.create_all(self.engine)

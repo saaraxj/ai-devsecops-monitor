@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Activity, CircleStop, Play, RefreshCw, Search, ShieldCheck } from 'lucide-react'
+import { CircleStop, Play, RefreshCw, Search } from 'lucide-react'
+import { Sidebar, type MonitoringMode } from '../components/Sidebar'
 import { MetricChart } from '../components/MetricChart'
 import { useSessionStream } from '../hooks/useSessionStream'
 import { api, errorMessage, type ProcessInfo, type Session } from '../services/api'
 
-export default function Dashboard() {
+export default function Dashboard({ onModeChange }: { onModeChange?: (mode: MonitoringMode) => void }) {
   const [processes, setProcesses] = useState<ProcessInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -72,15 +73,7 @@ export default function Dashboard() {
   }
 
   return <div className="app-shell">
-    <aside className="sidebar">
-      <a className="brand" href="/" aria-label="AppMonitor AI home"><Activity size={25} />
-        <span>AppMonitor<span className="brand-ai"> AI</span></span></a>
-      <p className="sidebar-caption">WORKSPACE</p>
-      <a className="nav-active" href="#dashboard"><Activity size={18} /> Live dashboard</a>
-      <a href="#sessions" className="nav-link">Session history</a>
-      <div className="sidebar-note"><ShieldCheck size={20} /><p>Local process telemetry</p>
-        <span>Collected on the backend host with psutil.</span></div>
-    </aside>
+    <Sidebar mode="process" onModeChange={onModeChange} />
     <main id="dashboard">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="eyebrow">APPLICATION PERFORMANCE</p><h1>Live monitoring</h1>

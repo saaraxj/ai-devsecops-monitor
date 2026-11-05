@@ -1,5 +1,45 @@
 # Monitoring API (review milestone)
 
+## Milestone 2 system endpoints
+
+Existing process endpoints and response schemas below are unchanged. System
+sessions use their own identity, history and metric tables; no synthetic PID is
+assigned. All browser-origin restrictions apply equally to both modes.
+
+| Method / route | Behavior |
+| --- | --- |
+| GET `/api/system/info` | System-wide scope, visible interfaces/up state, mounted storage and availability warnings |
+| POST `/api/system/sessions` | Start/reuse system session; body `{"sample_interval_seconds":1}` (0.2–60); no PID |
+| GET `/api/system/sessions?offset=0&limit=50` | Paginated system history, same bounds as process history |
+| GET `/api/system/sessions/{id}` | Mode, interval, timestamps/state/error, baseline_counters, counter_totals and counter_coverage |
+| POST `/api/system/sessions/{id}/stop` | Capture/commit final sample, then mark stopped; idempotent |
+| GET `/api/system/sessions/{id}/metrics?after_id=0&limit=200` | Persisted system samples, same cursor contract and limits |
+| WS `/ws/system/sessions/{id}?after_id=0` | Shared typed metric/session_status/error replay contract |
+
+System samples contain UTC timestamp, actual elapsed_seconds, overall/per-core CPU
+percent, RAM total/used/available bytes and percent, network bytes/packets/errors/
+drops, upload/download bytes per second, disk read/write bytes/operations and bytes
+per second, optional disk_busy_percent, raw interface/device maps, storage capacity,
+session_deltas and warnings. All unavailable numeric fields are null. Storage
+used_percent measures capacity, not I/O utilization. Disk busy is an average of
+visible device busy-time deltas when every device supports them.
+
+Session baseline_counters retains initial raw interface/device values. counter_totals
+and each sample's session_deltas contain `network` and `disk` dictionaries of known
+counter deltas (bytes, packets, errors/drops or operations). counter_coverage records
+missing/reset/changed/invalid intervals. After a gap, totals are partial sums of
+observed valid intervals, not exact full-session traffic claims. Rates are null
+across gaps; unavailable totals stay null until a valid baseline is observed.
+Counters use nowrap=False so resets/wraps are detected, not guessed. Windows
+unavailable counters/volumes add warnings without failing the other sources.
+
+The two system tables are initialized additively without changing existing tables.
+System shutdown commits a final sample; unclean restart marks running system rows
+interrupted while preserving previously persisted measurements and deltas. No
+analytics, anomalies, investigations or reports are scheduled in Milestone 2.
+
+## Milestone 1 process endpoints
+
 Base: `http://127.0.0.1:8000`. Interactive schemas: `/docs`. Intended for local use
 with a single backend worker; no authentication yet. Browser origins other than
 `FRONTEND_ORIGINS` are rejected. Requests without Origin support local CLI clients.

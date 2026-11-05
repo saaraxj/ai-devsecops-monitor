@@ -56,11 +56,14 @@ def metrics(
 
 @router.websocket("/ws/sessions/{session_id}")
 async def stream(websocket: WebSocket, session_id: str, after_id: int = Query(0, ge=0)):
+    await stream_monitor(websocket, session_id, after_id, websocket.app.state.monitor)
+
+
+async def stream_monitor(websocket: WebSocket, session_id: str, after_id: int, monitor):
     origin = websocket.headers.get("origin")
     if origin and origin not in websocket.app.state.settings.frontend_origins:
         await websocket.close(code=1008)
         return
-    monitor = websocket.app.state.monitor
     await websocket.accept()
     try:
         try:
