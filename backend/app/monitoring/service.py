@@ -15,6 +15,12 @@ logger = logging.getLogger(__name__)
 
 
 class MonitoringService:
+    session_model = MonitoringSession
+    metric_model = MetricSample
+    session_schema = SessionInfo
+    metric_schema = MetricInfo
+    capture_on_stop = False
+
     def __init__(self, database: Database):
         self.database = database
         self.tasks: dict[str, tuple[asyncio.Task, asyncio.Event]] = {}
@@ -23,8 +29,8 @@ class MonitoringService:
     def recover(self):
         with self.database.session.begin() as db:
             db.execute(
-                update(MonitoringSession)
-                .where(MonitoringSession.state == "running")
+                update(self.session_model)
+                .where(self.session_model.state == "running")
                 .values(
                     state="interrupted",
                     stopped_at=utc_now(),
@@ -34,22 +40,22 @@ class MonitoringService:
 
     def get(self, session_id: str) -> SessionInfo:
         with self.database.session() as db:
-            session = db.get(MonitoringSession, session_id)
+            session = db.get(self.session_model, session_id)
             if session is None:
                 raise HTTPException(404, "Session not found")
-            return SessionInfo.model_validate(session)
+            return self.session_schema.model_validate(session)
 
     def history(self, offset: int, limit: int) -> dict:
         with self.database.session() as db:
             rows = db.scalars(
-                select(MonitoringSession)
-                .order_by(MonitoringSession.started_at.desc())
+                select(self.session_model)
+                .order_by(self.session_model.started_at.desc())
                 .offset(offset)
                 .limit(limit)
             ).all()
             return {
-                "items": [SessionInfo.model_validate(row) for row in rows],
-                "total": db.scalar(select(func.count()).select_from(MonitoringSession)),
+                "items": [self.session_schema.model_validate(row) for row in rows],
+                "total": db.scalar(select(func.count()).select_from(self.session_model)),
                 "offset": offset,
                 "limit": limit,
             }
@@ -58,16 +64,16 @@ class MonitoringService:
         self.get(session_id)
         with self.database.session() as db:
             rows = db.scalars(
-                select(MetricSample)
+                select(self.metric_model)
                 .where(
-                    MetricSample.session_id == session_id,
-                    MetricSample.id > after_id,
+                    self.metric_model.session_id == session_id,
+                    self.metric_model.id > after_id,
                 )
-                .order_by(MetricSample.id)
+                .order_by(self.metric_model.id)
                 .limit(limit)
             ).all()
             return {
-                "items": [MetricInfo.model_validate(row) for row in rows],
+                "items": [self.metric_schema.model_validate(row) for row in rows],
                 "next_after_id": rows[-1].id if rows else after_id,
                 "limit": limit,
             }
@@ -126,7 +132,14 @@ class MonitoringService:
             self.tasks[result.id] = (task, stop_event)
             return result
 
-    async def _collect(self, session: SessionInfo, process: psutil.Process, stop: asyncio.Event):
+    def read_sample(self, session, target):
+        return read_sample(target, session.process_create_time)
+
+    def persist_sample(self, session, target, sample):
+        with self.database.session.begin() as db:
+            db.add(self.metric_model(session_id=session.id, timestamp=utc_now(), **sample))
+
+    async def _collect(self, session, process, stop: asyncio.Event):
         state, error = "stopped", None
         try:
             while not stop.is_set():
@@ -135,9 +148,11 @@ class MonitoringService:
                     break
                 except TimeoutError:
                     pass
-                sample = await asyncio.to_thread(read_sample, process, session.process_create_time)
-                with self.database.session.begin() as db:
-                    db.add(MetricSample(session_id=session.id, timestamp=utc_now(), **sample))
+                sample = await asyncio.to_thread(self.read_sample, session, process)
+                self.persist_sample(session, process, sample)
+            if self.capture_on_stop:
+                sample = await asyncio.to_thread(self.read_sample, session, process)
+                self.persist_sample(session, process, sample)
         except psutil.NoSuchProcess:
             state, error = "terminated", "Target process exited or its PID was reused"
         except psutil.AccessDenied:
@@ -149,9 +164,9 @@ class MonitoringService:
             try:
                 with self.database.session.begin() as db:
                     db.execute(
-                        update(MonitoringSession)
+                        update(self.session_model)
                         .where(
-                            MonitoringSession.id == session.id,
+                            self.session_model.id == session.id,
                         )
                         .values(state=state, error=error, stopped_at=utc_now())
                     )

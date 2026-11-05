@@ -1,8 +1,9 @@
 # AppMonitor AI
 
-Windows-first local process monitoring. This review milestone implements the
-FastAPI/SQLite/psutil backend and a React/Vite/Tailwind dashboard with real CPU,
-RSS memory and thread charts, Start/Stop, process search, and session history.
+Windows-first application, system and network monitoring. Milestone 1 provides
+process CPU/RSS/thread monitoring. Milestone 2 adds independent system sessions
+with host CPU/RAM, network and disk measurements using the same FastAPI/SQLite/
+psutil backend and React/Vite/Tailwind dashboard. Connected flows use real data.
 
 Monitoring measures **the machine running the backend**. Running in a cloud
 workspace shows cloud-host processes; to monitor Windows applications, run the
@@ -51,6 +52,50 @@ Closing the target should change the session to `terminated`. Protected Windows
 processes may be inaccessible: select a process owned by your account; the UI
 reports permission denial. No administrator privileges are required for ordinary
 user processes.
+
+## System & Network Monitoring (Milestone 2)
+
+Use the same two-terminal setup above; no new dependency or environment variable
+is required. Select **System & Network Monitoring** in the sidebar. Select a
+sampling interval (default 1 second), then **Start system monitoring**. No PID is
+needed. **Stop system monitoring** commits a final measurement and its counter
+deltas. Session history reopens persisted charts and counters. You can switch
+between application and system modes while either capture continues.
+
+The system view displays:
+
+- Overall/per-core CPU (0–100%) and physical RAM total/used/available/percentage.
+- Network bytes, packets, errors and drops; upload/download charts in KiB/s.
+- Disk bytes/operations read and written; read/write charts in KiB/s, and average
+  device busy percentage where supported.
+- Mounted storage total/used/free capacity, with usage percentage clearly separate
+  from disk I/O activity. Available interface names and their initial up/down state.
+- Raw cumulative counters and session deltas, collection warnings and coverage gaps.
+
+Counters are system-wide aggregates of visible interfaces/devices, **not traffic
+attributed to a selected process**. Virtual adapters, bridges and layered disk
+devices can count the same I/O more than once. Per-interface/device snapshots are
+retained in the API for evidence. CPU is calculated from primed CPU-time deltas
+to avoid thread-local psutil CPU-percent state; process CPU retains M1 semantics
+and can exceed 100% across cores.
+
+Rates use counter differences divided by **actual monotonic elapsed time**, not
+the configured interval. Baseline counters are captured at Start. Session deltas
+sum known valid intervals through the final Stop sample. Missing counters, invalid
+elapsed time, resets/wraps and interface/device changes produce unavailable rate
+intervals, rebaseline the source and mark its session totals as partial. Unknown
+counter widths are not guessed. Gaps never become invented zeros; an observed
+unchanged counter correctly yields a zero rate. Warning history and totals persist
+in SQLite. These are basic capture deltas; statistical analytics remain Milestone 3.
+
+Windows may not expose disk I/O or busy-time counters on every configuration.
+Unready/removable/protected volumes and unavailable interfaces are handled without
+stopping the other collectors. Unsupported metrics are shown as **Unavailable**.
+No Windows counter settings, administrator permissions or optional diagnostics are
+changed automatically. A slow mounted volume may delay a sample; actual intervals
+remain recorded and rates use that elapsed time. Native Windows verification of
+these additions is separate from Linux cloud tests; the backend CI matrix includes
+Windows and deterministic tests cover permission/drive-not-ready failures.
 
 Linux/macOS equivalent backend setup:
 
@@ -135,10 +180,10 @@ binary can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Browser tests
 must run on the same host as the backend to find the runner process. UI unit-test
 fixtures are isolated from the application; connected flows always use psutil.
 
-CI defines backend checks for Windows/Linux, frontend tests/build/lint, and a
-Chromium integration test. See [the validation record](docs/VALIDATION.md) for what
-was actually executed in the cloud workspace; defining CI does not establish that
-GitHub Actions has run.
+CI defines backend checks for Windows/Linux, frontend tests/build/lint, and
+Chromium integration tests. See [Milestone 2 validation](docs/MILESTONE_2_VALIDATION.md)
+and the [Milestone 1 record](docs/VALIDATION.md) for actual executed checks;
+defining CI does not establish that GitHub Actions has run.
 
 ## API and measurement contract
 
@@ -146,16 +191,21 @@ See [API documentation](docs/API.md) or [interactive OpenAPI](http://127.0.0.1:8
 Data initialization uses SQLAlchemy `create_all` for `monitored_processes`,
 `sessions`, and `metric_samples`. It creates the parent data directory automatically.
 The default database is `backend/data/appmonitor.db`; `DATABASE_URL` in backend
-`.env` may override it. No migration is needed for this first schema; future schema
-changes will need migrations. Do not delete a database to upgrade a future schema.
+`.env` may override it. M2's automatic, repeatable **additive migration** creates
+`system_sessions` and `system_metric_samples` plus their indexes. It leaves all
+M1 tables/columns and historical process data intact. Stop the backend and back up
+your database before upgrading; then start the updated backend normally. Do not
+delete your database or reset historical sessions. Future column changes require
+an explicit migration rather than relying on `create_all` to alter columns.
 
 CPU is psutil per-process percent, primed before the first sample, and may exceed
 100% for multicore workloads. Memory is resident bytes (MiB in the chart), threads
 are a count, and timestamps are UTC ISO-8601. Interval is configurable from 0.2 to
 60 seconds. Actual spacing includes collection/storage overhead; this is not a
 hard real-time profiler. Charts show at most 300 latest samples; the database and
-paginated API keep every recorded sample. No network or function-level timings
-are claimed. RSS changes alone do not establish a memory leak.
+paginated API keep every recorded sample. Application monitoring does not claim
+per-process network attribution or function-level timings. RSS changes alone do
+not establish a memory leak.
 
 Process identity includes PID and creation time; stale selection is rejected.
 Start returns an existing running session for the same identity (retaining its
@@ -163,7 +213,10 @@ original interval); Stop is idempotent. Exits and permission failures become
 visible terminal states. Graceful backend shutdown stops runs; on an unclean
 restart previously running rows become `interrupted`. WebSocket reconnection
 replays committed samples using a cursor. Sampling continues when the browser
-disconnects. At most 8 simultaneous sessions are supported to bound overhead.
+disconnects. At most 8 simultaneous process sessions and one system session are
+supported. Repeated system Start reuses the active run and its original interval.
+Process and system history endpoints remain separate, with the system response
+explicitly identifying `mode: "system"`.
 
 ## Project structure
 

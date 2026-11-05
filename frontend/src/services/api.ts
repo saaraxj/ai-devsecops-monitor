@@ -29,9 +29,9 @@ export interface Metric {
   process_status: string
 }
 
-export type StreamEvent =
-  | { type: 'metric'; data: Metric }
-  | { type: 'session_status'; data: Session }
+export type StreamEvent<M = Metric, S = Session> =
+  | { type: 'metric'; data: M }
+  | { type: 'session_status'; data: S }
   | { type: 'error'; data: { message: string } }
 
 const client = axios.create({ baseURL: '/api', timeout: 10000 })
@@ -92,8 +92,9 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'An unexpected error occurred.'
 }
 
-export function streamUrl(id: string, afterId: number): string {
-  const url = new URL(`/ws/sessions/${encodeURIComponent(id)}`, window.location.href)
+export function streamUrl(id: string, afterId: number, scope = 'process'): string {
+  const prefix = scope === 'system' ? '/ws/system/sessions' : '/ws/sessions'
+  const url = new URL(`${prefix}/${encodeURIComponent(id)}`, window.location.href)
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
   url.searchParams.set('after_id', String(afterId))
   return url.toString()

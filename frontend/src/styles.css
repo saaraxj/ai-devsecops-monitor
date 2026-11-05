@@ -41,6 +41,8 @@ input, select { width: 100%; min-width: 0; padding: 10px; border: 1px solid #d4d
 .label { display: block; font-size: 9px; letter-spacing: .1em; color: #748399; margin-bottom: 6px; }
 .session-strip strong { font-size: 12px; font-weight: 550; overflow-wrap: anywhere; }
 .chart-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.core-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; max-height: 240px; overflow: auto; }
+.sidebar button { text-align: left; align-items: center; }
 .chart-panel { padding: 20px 17px 12px; min-width: 0; }
 .metric-value { font-size: 30px; font-weight: 650; letter-spacing: -.04em; margin: 14px 0; }
 .chart { height: 180px; min-width: 0; }
