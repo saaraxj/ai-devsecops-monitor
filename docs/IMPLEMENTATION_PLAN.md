@@ -50,10 +50,10 @@ or master-specification edits. Windows M2 verification remains pending.
 
 ## Deferred
 
-Milestone 4 agents/approvals, Milestone 5 reports
-and exports, Milestone 6 final integration. Do not change the master specification.
+Milestone 5 reports and exports, Milestone 6 final integration.
+Do not change the master specification.
 
-## Milestone 3 — implemented, awaiting review
+## Milestone 3 — complete, merged
 
 User authorizes analytics/anomaly detection for both modes (uploaded task read in
 full). Base main at 92db72a; M1/M2 are merged and must not be rebuilt. Reuse stored
@@ -80,3 +80,39 @@ train/evaluation window exclusion, safe internal artifacts/checksums and persist
 training status. Added nullable process I/O with repeatable legacy migration,
 Analytics/Anomalies UI with historical charts/markers, and bounded workloads.
 Actual validation and remaining Windows limits: MILESTONE_3_VALIDATION.md.
+
+## Milestone 4 — implemented, awaiting review
+
+Base main 1e10541 includes merged M3 and the user's frontend dependency updates. Uploaded
+M4 request and master agent/security/API/UI sections read. Preserve M1–M3 and the
+master specification; reporting/final integration remain outside this task.
+
+- Add bounded LangGraph evidence → Gemini selection → validated tool execution →
+  iterative selection → hypotheses/recommendations → approval → verification flow.
+- Persist investigations, transitions, redacted tool calls/results, proposals,
+  decisions and follow-up verification. Link both session namespaces and optional
+  anomaly provenance. Async workers must not block capture/analytics.
+- Enforce a closed tool/action registry, schema validation and execution budgets.
+  Logs and scan targets are operator-configured aliases only; no client paths,
+  shell, deletion, deployment or arbitrary process termination. Scan bounded source
+  snapshots with fixed Bandit/Semgrep commands and local Semgrep rules.
+- Gemini credentials stay backend-only. Missing config/tools/provider failures are
+  explicit unavailable/error states. No simulated production reasoning.
+- Initial approved action is bounded, read-only follow-up telemetry for the selected
+  session's identity/scope; no invented disruptive remediation capability.
+- Reuse navigation/history styling for an AI Investigation page with real progress,
+  evidence, hypotheses, approvals and verification. Add deterministic provider-mock,
+  boundary/API/persistence/UI tests and preserve all existing regressions.
+- Update setup, environment example, Windows demo/limitations and validation record;
+  run tests/lint/build/security/dependency checks and prepare a new review PR.
+
+Implemented: bounded LangGraph/Gemini multi-step investigations for both modes,
+real validated metrics/anomaly/process/log/Bandit/Semgrep/verification tools,
+backend-enforced alias/schema/identity/timeout limits, redacted SQLite evidence,
+durable proposals and explicit approval/rejection with revalidated read-only
+follow-up. Added AI Investigation view with source evidence, qualified hypotheses,
+progress/history/verification and honest unavailable/error states. M1–M3 tests and
+master spec are unchanged. Actual checks: 100 backend, 14 frontend, 9 regression
+browser + 2 agent browser tests pass; Ruff/Bandit/dependency/lint/build checks pass.
+Actual Semgrep local-rule smoke scan also passes. No live Gemini key/native Windows
+verification in this workspace. Details: MILESTONE_4.md and MILESTONE_4_VALIDATION.md.
