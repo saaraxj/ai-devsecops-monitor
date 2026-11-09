@@ -163,3 +163,62 @@ class ModelTraining(Base):
     status: Mapped[str] = mapped_column(String)
     error: Mapped[str | None] = mapped_column(String)
     model_id: Mapped[str | None] = mapped_column(ForeignKey("baseline_models.id"))
+
+
+class Investigation(Base):
+    __tablename__ = "investigations"
+    __table_args__ = (
+        CheckConstraint(
+            "(process_session_id IS NOT NULL AND system_session_id IS NULL) OR "
+            "(process_session_id IS NULL AND system_session_id IS NOT NULL)"
+        ),
+    )
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    mode: Mapped[str] = mapped_column(String)
+    process_session_id: Mapped[str | None] = mapped_column(ForeignKey("sessions.id"))
+    system_session_id: Mapped[str | None] = mapped_column(ForeignKey("system_sessions.id"))
+    anomaly_id: Mapped[str | None] = mapped_column(ForeignKey("anomalies.id", ondelete="SET NULL"))
+    anomaly_snapshot: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String, index=True)
+    created_at: Mapped[str] = mapped_column(String)
+    ended_at: Mapped[str | None] = mapped_column(String)
+    model: Mapped[str] = mapped_column(String)
+    conclusion: Mapped[dict] = mapped_column(JSON)
+    verification: Mapped[dict] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(String)
+
+
+class AgentToolCall(Base):
+    __tablename__ = "agent_tool_calls"
+    __table_args__ = (UniqueConstraint("investigation_id", "ordinal"),)
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), index=True)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String)
+    arguments: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String)
+    started_at: Mapped[str] = mapped_column(String)
+    ended_at: Mapped[str | None] = mapped_column(String)
+
+
+class InvestigationEvent(Base):
+    __tablename__ = "investigation_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), index=True)
+    timestamp: Mapped[str] = mapped_column(String)
+    state: Mapped[str] = mapped_column(String)
+    summary: Mapped[str] = mapped_column(String)
+
+
+class AgentApproval(Base):
+    __tablename__ = "agent_approvals"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    investigation_id: Mapped[str] = mapped_column(ForeignKey("investigations.id"), unique=True)
+    proposal: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[str] = mapped_column(String)
+    decision: Mapped[str | None] = mapped_column(String)
+    decided_at: Mapped[str | None] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String)
+    result: Mapped[dict] = mapped_column(JSON)

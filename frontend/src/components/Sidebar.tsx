@@ -1,6 +1,6 @@
 import { Activity, Globe, ShieldCheck } from 'lucide-react'
 
-export type MonitoringMode = 'process' | 'system' | 'analytics' | 'anomalies'
+export type MonitoringMode = 'process' | 'system' | 'analytics' | 'anomalies' | 'investigation'
 
 export function Sidebar({ mode, onModeChange }: {
   mode: MonitoringMode; onModeChange?: (mode: MonitoringMode) => void
@@ -15,9 +15,10 @@ export function Sidebar({ mode, onModeChange }: {
     <button className={mode === 'system' ? 'nav-active' : 'nav-link'}
       aria-pressed={mode === 'system'} onClick={() => onModeChange?.('system')}>
       <Globe size={18} /> System &amp; Network Monitoring</button>
-    <a href={mode === 'process' ? '#sessions' : mode === 'system' ? '#system-sessions' : '#analysis-sessions'} className="nav-link">Session history</a>
+    <a href={mode === 'process' ? '#sessions' : mode === 'system' ? '#system-sessions' : mode === 'investigation' ? '#investigation-selection' : '#analysis-sessions'} className="nav-link">Session history</a>
     <button className={mode === 'analytics' ? 'nav-active' : 'nav-link'} onClick={() => onModeChange?.('analytics')}>Analytics</button>
     <button className={mode === 'anomalies' ? 'nav-active' : 'nav-link'} onClick={() => onModeChange?.('anomalies')}>Anomalies</button>
+    <button className={mode === 'investigation' ? 'nav-active' : 'nav-link'} onClick={() => onModeChange?.('investigation')}>AI Investigation</button>
     <div className="sidebar-note"><ShieldCheck size={20} /><p>Backend host telemetry</p>
       <span>Real measurements collected locally with psutil.</span></div>
   </aside>

@@ -54,6 +54,7 @@ td { font-size: 12px; padding: 15px 12px; border-bottom: 1px solid #edf0f4; }
 .text-button { color: #087f80; font-size: 12px; font-weight: 600; }
 .anomaly-description { min-width: 240px; max-width: 500px; white-space: normal; overflow-wrap: anywhere; }
 textarea { font: inherit; font-size: 12px; }
+.evidence-json { font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
 footer { font-size: 10px; color: #7c8a9c; margin-top: 28px; line-height: 1.7; }
 @media (max-width: 1250px) { .process-controls { grid-template-columns: 1fr 1fr 100px; } .process-controls button { justify-self: start; } }
 @media (max-width: 960px) { .app-shell { grid-template-columns: 1fr; } .sidebar { padding: 16px 24px; flex-direction: row; align-items: center; flex-wrap: wrap; } .sidebar-caption, .sidebar-note { display: none; } .nav-active { margin-left: auto; } .chart-grid { grid-template-columns: 1fr; } .chart { height: 210px; } }

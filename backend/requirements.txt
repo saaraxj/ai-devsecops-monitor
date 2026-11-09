@@ -7,3 +7,6 @@ numpy>=2,<3
 pandas>=2.2,<4
 scikit-learn>=1.5,<2
 skops>=0.12,<1
+langgraph>=1,<2
+langchain-core>=1,<2
+langchain-google-genai>=4,<5

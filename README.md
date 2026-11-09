@@ -5,13 +5,43 @@ process CPU/RSS/thread monitoring. Milestone 2 adds independent system sessions
 with host CPU/RAM, network and disk measurements using the same FastAPI/SQLite/
 psutil backend and React/Vite/Tailwind dashboard. Milestone 3 adds stored-session
 analytics, configurable rule anomalies and separate Isolation Forest baselines
-for application/system captures. Connected flows use real data.
+for application/system captures. Milestone 4 adds Gemini + LangGraph investigations,
+validated diagnostics, evidence history and explicit read-only follow-up approvals.
+Connected flows use real data.
 
 Monitoring measures **the machine running the backend**. Running in a cloud
 workspace shows cloud-host processes; to monitor Windows applications, run the
 backend on that Windows machine. No dummy monitoring data or AI credentials are
-needed. AI investigations, approvals, HTTP probes, and PDF reports
-are reserved for later milestones.
+needed for monitoring and analytics. AI investigations require a backend Gemini key;
+HTTP probes and PDF reports remain outside the implemented scope.
+
+## AI investigations (Milestone 4)
+
+Reinstall backend requirements after upgrading to add LangGraph and the Gemini SDK.
+Set `GEMINI_API_KEY` in `backend/.env`; `GEMINI_MODEL` defaults to `gemini-2.5-flash`.
+Restart the backend using `--env-file .env`. Keep the key out of Vite/frontend settings.
+
+Open **AI Investigation**, choose Application or System & Network and a completed
+capture, optionally select an anomaly, then **Start Investigation**. The asynchronous
+LangGraph workflow retrieves stored measurements, lets Gemini select further tools
+based on their actual results, and records evidence-linked interpretations,
+hypotheses, recommendations, uncertainty and verification in SQLite. Source evidence
+is displayed separately from AI claims. A performance anomaly alone is no proof of
+a security vulnerability or a root cause.
+
+Logs and source scans are disabled until their absolute paths are explicitly
+allowlisted in backend `AGENT_LOG_SOURCES` / `AGENT_SCAN_ROOTS` JSON alias maps.
+Bandit is installed with development requirements; Semgrep is optional. Missing
+configuration, inaccessible sources, scanners and provider failures remain visible.
+There is no production mock-provider switch or fabricated monitoring data.
+
+If Gemini proposes a bounded follow-up, review its reason, impact and risks, then
+approve or reject explicitly. The sole action collects 1–5 new read-only samples of
+the selected process identity or system scope. Backend checks enforce authorization,
+expiry and limits; the agent cannot execute arbitrary commands or remediation.
+
+See [M4 architecture, APIs, Windows setup and reproducible demonstration](docs/MILESTONE_4.md)
+and [validation results and platform limitations](docs/MILESTONE_4_VALIDATION.md).
 
 ## Performance Analytics & Anomalies (Milestone 3)
 
@@ -211,6 +241,7 @@ npm test
 npm run build
 npx playwright install chromium
 npm run test:e2e
+npm run test:agent-e2e
 ```
 
 Stop dev servers before the browser test: it starts its own services on 8000/5173,
@@ -219,9 +250,13 @@ and desktop/mobile rendering. Install backend `.venv` first. An existing Chromiu
 binary can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Browser tests
 must run on the same host as the backend to find the runner process. UI unit-test
 fixtures are isolated from the application; connected flows always use psutil.
+The agent browser suite starts a separate test-only provider entry point and uses
+`backend/data/agent-browser.db`: Gemini reasoning is mocked, while capture, tools,
+approvals and persistence use the actual backend. No live Gemini key is required.
 
 CI defines backend checks for Windows/Linux, frontend tests/build/lint, and
-Chromium integration tests. See [Milestone 3 validation](docs/MILESTONE_3_VALIDATION.md),
+Chromium integration tests. See [Milestone 4 validation](docs/MILESTONE_4_VALIDATION.md),
+[Milestone 3 validation](docs/MILESTONE_3_VALIDATION.md),
 [Milestone 2 validation](docs/MILESTONE_2_VALIDATION.md)
 and the [Milestone 1 record](docs/VALIDATION.md) for actual executed checks;
 defining CI does not establish that GitHub Actions has run.
@@ -273,12 +308,13 @@ docs/                  specification, implementation plan, API, validation
 .github/workflows/     Windows/Linux, frontend, browser checks
 ```
 
-Keep secrets in `backend/.env` only; the example key is reserved and unused.
+Keep secrets in `backend/.env` only; the example has an empty optional Gemini key.
 Databases, dependencies, reports, user logs, and local environment files are
 ignored. Browser origins are explicitly allowed (default localhost/127.0.0.1:5173)
 for HTTP and WebSockets. This local development API has no authentication; remote
 exposure requires a later authentication/deployment design. Process names and
-usernames can be sensitive and stay in the local API/database.
+usernames can be sensitive. Starting an AI investigation transmits bounded,
+redacted authorized evidence to Gemini; review your source allowlists first.
 
 Review scope and later gates: [implementation plan](docs/IMPLEMENTATION_PLAN.md)
 and [full project specification](docs/CODEX_PROJECT_SPEC.md).

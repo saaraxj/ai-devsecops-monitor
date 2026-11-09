@@ -4,8 +4,11 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.agents.config import AgentConfig
+from app.agents.service import InvestigationService
 from app.analytics.service import AnalyticsService
 from app.api.analytics_routes import router as analytics_router
+from app.api.investigation_routes import router as investigation_router
 from app.api.routes import router
 from app.api.system_routes import router as system_router
 from app.core.config import Settings
@@ -14,7 +17,9 @@ from app.monitoring.service import MonitoringService
 from app.monitoring.system_service import SystemMonitoringService
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, agent_config=None, agent_provider_factory=None
+) -> FastAPI:
     settings = settings or Settings.from_env()
 
     @asynccontextmanager
@@ -23,6 +28,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         database.initialize()
         analytics = AnalyticsService(database)
         analytics.recover()
+        investigations = InvestigationService(
+            database, agent_config or AgentConfig.from_env(), agent_provider_factory
+        )
+        investigations.recover()
         monitor = MonitoringService(database)
         monitor.recover()
         system_monitor = SystemMonitoringService(database)
@@ -30,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.monitor = monitor
         application.state.system_monitor = system_monitor
         application.state.analytics = analytics
+        application.state.investigations = investigations
         monitor.analytics = analytics
         system_monitor.analytics = analytics
         try:
@@ -38,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await monitor.shutdown()
             await system_monitor.shutdown()
             await analytics.shutdown()
+            await investigations.shutdown()
             database.engine.dispose()
 
     application = FastAPI(title="AppMonitor AI", version="0.1.0", lifespan=lifespan)
@@ -59,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(router)
     application.include_router(system_router)
     application.include_router(analytics_router)
+    application.include_router(investigation_router)
     return application
 
 

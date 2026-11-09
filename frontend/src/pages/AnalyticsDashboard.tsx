@@ -103,7 +103,10 @@ export default function AnalyticsDashboard({ view, onModeChange }: {
               setModel(undefined); setAnomalies([]); setField('cpu_percent'); setBaselines([]); setConfirm(false); setPage(0); setOffset(0); setError(null) }}>
             <option value="process">Application</option><option value="system">System &amp; Network</option></select></div>
           <div className="flex-1"><label htmlFor="analysis-session">Historical session</label><select id="analysis-session"
-            value={selected} onChange={event => { setSelected(event.target.value); setAnalysis(undefined); setOffset(0); setError(null) }}>
+            value={selected} onChange={event => {
+              if (event.target.value === selected) return
+              setSelected(event.target.value); setAnalysis(undefined); setOffset(0); setError(null)
+            }}>
             <option value="">{loading ? 'Loading history…' : 'Select completed session'}</option>
             {sessions.map(item => <option key={item.id} value={item.id}>
               {item.process_name ?? 'System'} · {new Date(item.started_at).toLocaleString()} · {item.id.slice(0, 8)} · {item.state}
