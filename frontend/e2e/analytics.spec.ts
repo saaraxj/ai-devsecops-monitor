@@ -15,6 +15,10 @@ test('real process baseline training and evaluation analytics work through the U
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/')
   await page.getByRole('button', { name: 'Analytics', exact: true }).click()
+  // Reproduce the CI ordering: auto-selection finishes loading before the same
+  // option is explicitly selected. Its existing result must remain visible.
+  await expect(page.getByLabel('Historical session')).toHaveValue(baseline.id)
+  await expect(page.getByRole('status')).toContainText('complete')
   await page.getByLabel('Historical session').selectOption(baseline.id)
   await expect(page.getByRole('status')).toContainText('complete')
   await expect(page.getByLabel('Session analytics summary')).toBeVisible()
@@ -39,7 +43,8 @@ test('real process baseline training and evaluation analytics work through the U
   await expect(page.getByRole('img', { name: /Historical cpu_percent/ })).toBeVisible()
   await page.screenshot({ path: 'test-results/analytics-desktop.png', fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  // Recharts applies the new viewport dimensions through ResizeObserver.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.getByRole('button', { name: 'Anomalies', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Anomalies', exact: true })).toBeVisible()
   expect(errors).toEqual([])

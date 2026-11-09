@@ -42,6 +42,16 @@ it('shows stored statistics, anomalies and an honest ML fallback', async () => {
   expect(screen.getByRole('button', { name: 'Train baseline model' })).toBeDisabled()
 })
 
+it('keeps loaded analytics when the already selected session is selected again', async () => {
+  const user = userEvent.setup()
+  render(<AnalyticsDashboard view="analytics" />)
+  await screen.findByText('CPU remained above its measured threshold.')
+  expect(screen.getByRole('status')).toHaveTextContent('Analysis: complete')
+  await user.selectOptions(screen.getByLabelText('Historical session'), session.id)
+  expect(screen.getByRole('status')).toHaveTextContent('Analysis: complete')
+  expect(screen.getByLabelText('Session analytics summary')).toHaveTextContent('10')
+})
+
 it('reruns with rule overrides and requires explicit baseline selection', async () => {
   const user = userEvent.setup()
   render(<AnalyticsDashboard view="analytics" />)

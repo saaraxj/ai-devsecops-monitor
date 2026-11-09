@@ -89,3 +89,20 @@ were verified. This temporary installation is not required by the regular tests.
   through durable revalidation, and approved actions are never automatically replayed.
 
 M1–M3 APIs/tests remain preserved. No M5 report/PDF or M6 feature was implemented.
+
+## PR browser-check follow-up — 9 November 2026
+
+The browser job on original head `45ad450` failed at the analytics completion
+assertion. Selecting the already auto-selected session cleared its analysis without
+changing the effect's session dependency, so the UI stayed on `Analysis: loading`.
+A new unit regression reproduced this failure before the fix. The selection handler
+now preserves the loaded result for an unchanged session. The real-data browser test
+explicitly waits for auto-selection/loading before reselecting the same ID, covering
+the CI ordering without increasing timeouts. Its mobile assertion also waits for
+Recharts' asynchronous resize while preserving the original no-overflow condition.
+
+Fresh frontend validation: **15 unit tests passed**, lint/build passed, all
+**9 regression browser tests passed** (39.3 s), and **2 agent browser tests passed**
+(15.0 s). The original run's Linux/Windows
+backend and frontend CI jobs passed; the browser failure was isolated to this UI
+flow. No backend, scanner, dependency or master-spec changes were needed.
