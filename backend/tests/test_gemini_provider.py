@@ -8,8 +8,8 @@ from langchain_core.messages import AIMessage, ToolMessage
 from pydantic import SecretStr
 
 from app.agents.config import AgentConfig
-from app.agents.diagnostics import GeminiFailure, failure_for
 from app.agents.diagnose_gemini import main
+from app.agents.diagnostics import GeminiFailure, failure_for
 from app.agents.provider import GeminiProvider, gemini_tools
 from app.agents.redaction import Redactor
 from app.agents.schemas import Conclusion
