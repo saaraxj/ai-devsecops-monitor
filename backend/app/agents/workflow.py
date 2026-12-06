@@ -41,8 +41,14 @@ def build_workflow(runtime: Any):
         evidence = list(state["evidence"])
         for call in state["calls"]:
             if runtime.remaining() <= 1:
-                break  # Reserve one final verification call.
-            evidence.append(await runtime.tool(call["name"], call["args"]))
+                # Close every native call/response pair even when budget is exhausted.
+                # This denial is not an executed diagnostic and cannot become evidence.
+                result = {"status": "denied", "error": "tool_budget_exhausted"}
+                runtime.note("Tool request skipped: diagnostic budget exhausted")
+            else:
+                result = await runtime.tool(call["name"], call["args"])
+                evidence.append(result)
+            runtime.tool_response(call, result)
         return {"evidence": evidence, "calls": []}
 
     async def conclude(state):

@@ -116,3 +116,15 @@ master spec are unchanged. Actual checks: 100 backend, 14 frontend, 9 regression
 browser + 2 agent browser tests pass; Ruff/Bandit/dependency/lint/build checks pass.
 Actual Semgrep local-rule smoke scan also passes. No live Gemini key/native Windows
 verification in this workspace. Details: MILESTONE_4.md and MILESTONE_4_VALIDATION.md.
+
+
+## Milestone 4 live Gemini compatibility follow-up
+
+Preserve M1–M4 and the master specification. Fix native tool-history/response pairing,
+explicit no-argument declarations, JSON-output selection/parsing and sanitized
+stage-specific diagnostics. Update the configurable default to gemini-3.5-flash-lite
+and SDK compatibility floors. Add no-key regressions and a standalone live diagnostic
+for text, native functions, tool-response continuation, full Conclusion JSON schema
+and the production adapter. No M5 work. The Cloud executor failed to provision for
+this task: code and validation are handled through the repository/CI; no local or
+live provider success is assumed. See GEMINI_DIAGNOSTICS.md for Windows commands.

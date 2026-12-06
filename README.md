@@ -18,8 +18,12 @@ HTTP probes and PDF reports remain outside the implemented scope.
 ## AI investigations (Milestone 4)
 
 Reinstall backend requirements after upgrading to add LangGraph and the Gemini SDK.
-Set `GEMINI_API_KEY` in `backend/.env`; `GEMINI_MODEL` defaults to `gemini-2.5-flash`.
+Set `GEMINI_API_KEY` in `backend/.env`; `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`.
 Restart the backend using `--env-file .env`. Keep the key out of Vite/frontend settings.
+For a valid key that works in a basic request but fails in investigations, use the
+[staged live Gemini diagnostics and exact PowerShell commands](docs/GEMINI_DIAGNOSTICS.md).
+They separately test text, native tools, tool-response continuation, JSON output
+and the application adapter without requiring a monitoring session.
 
 Open **AI Investigation**, choose Application or System & Network and a completed
 capture, optionally select an anomaly, then **Start Investigation**. The asynchronous

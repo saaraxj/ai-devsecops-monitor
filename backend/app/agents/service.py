@@ -10,6 +10,7 @@ from langsmith import tracing_context
 from pydantic import ValidationError
 from sqlalchemy import func, select, update
 
+from app.agents.diagnostics import failure_for, log_failure, sdk_versions
 from app.agents.provider import GeminiProvider
 from app.agents.redaction import Redactor
 from app.agents.schemas import ActionProposal, Conclusion
@@ -50,8 +51,10 @@ class InvestigationRuntime:
             provider,
         )
         self.calls = 0
+        self.stage = "collecting_evidence"
 
     def transition(self, state, summary):
+        self.stage = state
         self.service.transition(self.id, state, summary)
 
     def note(self, summary):
@@ -108,8 +111,10 @@ class InvestigationRuntime:
         return {"evidence_id": f"tool:{identifier}", "tool": call.name, **result}
 
     async def select(self, state):
+        self.stage = "native_function_call"
         async with asyncio.timeout(self.service.config.ai_timeout_seconds):
             decision = await self.provider.select(self.service.redactor.clean(state))
+        self.stage = "tool_selection_validation"
         if not isinstance(decision, dict) or not isinstance(decision.get("calls"), list):
             raise ValueError("Malformed tool selection")
         if len(decision["calls"]) > 12:
@@ -126,13 +131,20 @@ class InvestigationRuntime:
         decision["summary"] = str(decision.get("summary", "Tool selection returned"))[:1000]
         return decision
 
+    def tool_response(self, call, result):
+        if record := getattr(self.provider, "record_tool_result", None):
+            record(call, result)
+
     async def conclude(self, state):
+        self.stage = "structured_output"
         async with asyncio.timeout(self.service.config.ai_timeout_seconds):
             response = await self.provider.conclude(self.service.redactor.clean(state))
+        self.stage = "structured_output_parse"
         value = response.model_dump() if isinstance(response, Conclusion) else response
         return Conclusion.model_validate(self.service.redactor.clean(value))
 
     def save_conclusion(self, conclusion, evidence):
+        self.stage = "evidence_validation"
         valid = {item["evidence_id"] for item in evidence if item.get("status") == "completed"}
         for claim in [
             *conclusion.observations,
@@ -195,6 +207,7 @@ class InvestigationService:
                 ),
                 "capabilities": self.tools.capabilities(),
                 "live_connection_verified": False,
+                "sdk_versions": sdk_versions(),
                 "limits": {
                     "rounds": self.config.max_rounds,
                     "tool_calls": self.config.max_tool_calls,
@@ -312,6 +325,7 @@ class InvestigationService:
             row.error, row.ended_at = error, utc_now()
 
     async def _investigate(self, identifier):
+        runtime = None
         try:
             async with self.workers, asyncio.timeout(self.config.investigation_timeout_seconds):
                 with self.database.session() as db:
@@ -340,15 +354,15 @@ class InvestigationService:
             self.finish(
                 identifier, "interrupted", "Investigation cancelled during backend shutdown"
             )
-        except TimeoutError:
-            self.finish(identifier, "failed", "Investigation/provider time limit exceeded")
-        except Exception:
-            # Never persist/print provider exceptions: SDK URLs may contain keys.
-            self.finish(
-                identifier,
-                "failed",
-                "Gemini failed; check configuration, quota, response format and connectivity",
+        except Exception as exc:
+            failure = failure_for(
+                exc,
+                runtime.stage if runtime else "initialization",
+                self.config.model,
+                self.redactor,
             )
+            log_failure(failure, identifier)
+            self.finish(identifier, "failed", failure.public_message)
         finally:
             self.tasks.pop(identifier, None)
 

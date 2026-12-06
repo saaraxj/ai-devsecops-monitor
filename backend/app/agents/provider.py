@@ -1,8 +1,11 @@
 import json
+from copy import deepcopy
 
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
+from app.agents.diagnostics import GeminiResponseError, failure_for
+from app.agents.redaction import Redactor
 from app.agents.schemas import Conclusion
 
 POLICY = """You investigate the selected AppMonitor capture using explicit evidence.
@@ -22,18 +25,75 @@ Select subsequent tools based on the actual previous results; finish when useful
 evidence is exhausted. Missing tools/evidence should be reported honestly."""
 
 
+def gemini_tools(definitions):
+    """Normalize wire schemas only; strict backend argument validation is unchanged."""
+    tools = deepcopy(definitions)
+    for tool in tools:
+        function = tool["function"]
+        schema = function.get("parameters", {})
+        if not schema.get("properties"):
+            # Google has no need for an explicit empty OBJECT schema.
+            function.pop("parameters", None)
+        else:
+            for key in ("title", "additionalProperties"):
+                schema.pop(key, None)
+    return tools
+
+
+def visible_text(response):
+    if isinstance(response.content, str):
+        return response.content
+    return " ".join(
+        block.get("text", "")
+        for block in response.content
+        if isinstance(block, dict)
+        and block.get("type") == "text"
+        and not block.get("thought")
+    )
+
+
+def check_response(response):
+    if response is None:
+        raise GeminiResponseError("empty_response")
+    metadata = response.response_metadata
+    reason = str(metadata.get("finish_reason", "")).upper().split(".")[-1]
+    if reason in {"MAX_TOKENS", "LENGTH"}:
+        raise GeminiResponseError("truncated")
+    if reason in {"SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "RECITATION", "SPII"}:
+        raise GeminiResponseError("refusal")
+    if reason in {"MALFORMED_FUNCTION_CALL", "MALFORMED_RESPONSE"}:
+        raise GeminiResponseError("invalid_response")
+    feedback = metadata.get("prompt_feedback") or {}
+    if feedback.get("block_reason") not in (None, 0, "BLOCK_REASON_UNSPECIFIED"):
+        raise GeminiResponseError("refusal")
+    if response.invalid_tool_calls:
+        raise GeminiResponseError("invalid_response")
+    if not response.tool_calls and not visible_text(response).strip():
+        raise GeminiResponseError("empty_response")
+
+
 class GeminiProvider:
     def __init__(self, config, registry):
+        self.config = config
+        self.redactor = Redactor([config.api_key.get_secret_value()])
+        # Match the standalone API-key client, irrespective of ambient Vertex settings.
+        # Leave sampling/thinking at model defaults; don't force legacy thinking_budget.
         self.client = ChatGoogleGenerativeAI(
             model=config.model,
             google_api_key=config.api_key.get_secret_value(),
-            temperature=0,
+            vertexai=False,
             timeout=config.ai_timeout_seconds,
             max_retries=config.ai_retries,
-            max_output_tokens=3072,
+            max_output_tokens=config.ai_max_output_tokens,
         )
-        self.selector = self.client.bind_tools(registry.definitions())
-        self.writer = self.client.with_structured_output(Conclusion)
+        self.selector = self.client.bind_tools(
+            gemini_tools(registry.definitions()), tool_choice="auto"
+        )
+        self.writer = self.client.with_structured_output(
+            Conclusion, method="json_schema", include_raw=True
+        )
+        self.history = []
+        self.pending = {}
 
     @staticmethod
     def messages(state):
@@ -47,27 +107,66 @@ class GeminiProvider:
         }
         return [SystemMessage(content=POLICY), HumanMessage(content=json.dumps(packet))]
 
+    def failed(self, exc, stage):
+        return failure_for(exc, stage, self.config.model, self.redactor)
+
     async def select(self, state):
-        response = await self.selector.ainvoke(self.messages(state))
-        if response.invalid_tool_calls:
-            raise ValueError("Malformed Gemini tool call")
-        content = (
-            response.content
-            if isinstance(response.content, str)
-            else " ".join(
-                block.get("text", "")
-                for block in response.content
-                if isinstance(block, dict)
-                and block.get("type") == "text"
-                and not block.get("thought")
+        stage = "tool_response_continuation" if self.history else "native_function_call"
+        try:
+            if self.pending:
+                raise GeminiResponseError("invalid_response")
+            if not self.history:
+                self.history = self.messages(state)
+            response = await self.selector.ainvoke(self.history)
+            check_response(response)
+            ids = [call.get("id") for call in response.tool_calls]
+            if (
+                any(not isinstance(identifier, str) or not identifier for identifier in ids)
+                or len(set(ids)) != len(ids)
+            ):
+                raise GeminiResponseError("invalid_response")
+            # Preserve the exact AIMessage, including opaque Gemini thought signatures.
+            # It stays in memory, never in SQLite/logs or the frontend.
+            self.history.append(response)
+            self.pending = {call["id"]: call["name"] for call in response.tool_calls}
+            return {
+                "calls": response.tool_calls,
+                "summary": visible_text(response)[:700]
+                + " Selected tools: "
+                + ", ".join(call["name"] for call in response.tool_calls),
+            }
+        except Exception as exc:
+            raise self.failed(exc, stage) from exc
+
+    def record_tool_result(self, call, result):
+        try:
+            identifier = call.get("id")
+            if identifier not in self.pending or self.pending[identifier] != call["name"]:
+                raise GeminiResponseError("invalid_response")
+            self.history.append(
+                ToolMessage(
+                    tool_call_id=identifier,
+                    name=call["name"],
+                    content=json.dumps(self.redactor.clean(result)),
+                )
             )
-        )
-        return {
-            "calls": response.tool_calls,
-            "summary": content[:700]
-            + " Selected tools: "
-            + ", ".join(call["name"] for call in response.tool_calls),
-        }
+            del self.pending[identifier]
+        except Exception as exc:
+            raise self.failed(exc, "tool_response_handling") from exc
 
     async def conclude(self, state):
-        return await self.writer.ainvoke(self.messages(state))
+        # A separate native JSON request avoids combining tool-choice constraints
+        # with response schemas. Its bounded evidence includes every actual result.
+        try:
+            if self.pending:
+                raise GeminiResponseError("invalid_response")
+            result = await self.writer.ainvoke(self.messages(state))
+        except Exception as exc:
+            raise self.failed(exc, "structured_output") from exc
+        try:
+            check_response(result.get("raw"))
+            if result.get("parsing_error") is not None:
+                raise result["parsing_error"]
+            return Conclusion.model_validate(result.get("parsed"))
+        except Exception as exc:
+            raise self.failed(exc, "structured_output_parse") from exc
