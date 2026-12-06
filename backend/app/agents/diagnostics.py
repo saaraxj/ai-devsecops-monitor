@@ -9,15 +9,32 @@ logger = logging.getLogger(__name__)
 
 PACKAGES = ("google-genai", "langchain-google-genai", "langchain-core", "langgraph")
 STAGES = {
-    "initialization", "collecting_evidence", "native_function_call",
-    "tool_response_continuation", "tool_response_handling", "tool_selection_validation",
-    "structured_output", "structured_output_parse", "evidence_validation",
-    "executing_tools", "verifying", "workflow", "basic_text", "native_tool_schema",
+    "initialization",
+    "collecting_evidence",
+    "native_function_call",
+    "tool_response_continuation",
+    "tool_response_handling",
+    "tool_selection_validation",
+    "structured_output",
+    "structured_output_parse",
+    "evidence_validation",
+    "executing_tools",
+    "verifying",
+    "workflow",
+    "basic_text",
+    "native_tool_schema",
 }
 STATUSES = {
-    "INVALID_ARGUMENT", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND",
-    "RESOURCE_EXHAUSTED", "UNAVAILABLE", "INTERNAL", "DEADLINE_EXCEEDED",
-    "FAILED_PRECONDITION", "UNKNOWN",
+    "INVALID_ARGUMENT",
+    "UNAUTHENTICATED",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "RESOURCE_EXHAUSTED",
+    "UNAVAILABLE",
+    "INTERNAL",
+    "DEADLINE_EXCEEDED",
+    "FAILED_PRECONDITION",
+    "UNKNOWN",
 }
 HINTS = {
     "authentication": "Check the backend key and this model's project permissions.",

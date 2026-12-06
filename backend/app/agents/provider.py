@@ -46,9 +46,7 @@ def visible_text(response):
     return " ".join(
         block.get("text", "")
         for block in response.content
-        if isinstance(block, dict)
-        and block.get("type") == "text"
-        and not block.get("thought")
+        if isinstance(block, dict) and block.get("type") == "text" and not block.get("thought")
     )
 
 
@@ -120,10 +118,9 @@ class GeminiProvider:
             response = await self.selector.ainvoke(self.history)
             check_response(response)
             ids = [call.get("id") for call in response.tool_calls]
-            if (
-                any(not isinstance(identifier, str) or not identifier for identifier in ids)
-                or len(set(ids)) != len(ids)
-            ):
+            if any(not isinstance(identifier, str) or not identifier for identifier in ids) or len(
+                set(ids)
+            ) != len(ids):
                 raise GeminiResponseError("invalid_response")
             # Preserve the exact AIMessage, including opaque Gemini thought signatures.
             # It stays in memory, never in SQLite/logs or the frontend.

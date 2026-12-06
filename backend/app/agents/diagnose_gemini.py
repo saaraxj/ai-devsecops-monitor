@@ -51,9 +51,7 @@ class NativeProbes:
             ),
         )
         definitions = gemini_tools(ToolRegistry(None, config).definitions()) + [CLOCK]
-        self.tools = [types.Tool(
-            function_declarations=[item["function"] for item in definitions]
-        )]
+        self.tools = [types.Tool(function_declarations=[item["function"] for item in definitions])]
         self.request = types.Content(
             role="user",
             parts=[types.Part.from_text(text="Call diagnostic_utc once. Read UTC; do not guess.")],
@@ -92,9 +90,11 @@ class NativeProbes:
         response = self.generate(
             [self.request],
             tools=self.tools,
-            tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(
-                mode="ANY", allowed_function_names=["diagnostic_utc"]
-            )),
+            tool_config=types.ToolConfig(
+                function_calling_config=types.FunctionCallingConfig(
+                    mode="ANY", allowed_function_names=["diagnostic_utc"]
+                )
+            ),
         )
         content = self.content(response)
         calls = [part.function_call for part in content.parts if part.function_call]
@@ -118,9 +118,9 @@ class NativeProbes:
         response = self.generate(
             [self.request, content, reply],
             tools=self.tools,
-            tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(
-                mode="NONE"
-            )),
+            tool_config=types.ToolConfig(
+                function_calling_config=types.FunctionCallingConfig(mode="NONE")
+            ),
         )
         self.content(response)
         if not response.text or not response.text.strip():
@@ -143,7 +143,9 @@ async def adapter_probe(config):
     state = {
         "context": {"mode": "system", "session_id": "standalone-clock-diagnostic"},
         "capabilities": {"tools": ["diagnostic_utc"]},
-        "evidence": [], "round": 0, "limits": {"rounds": 2, "tool_calls": 2},
+        "evidence": [],
+        "round": 0,
+        "limits": {"rounds": 2, "tool_calls": 2},
     }
     # Force a function only for this capability probe; production remains AUTO.
     provider.selector = provider.client.bind_tools(
@@ -166,9 +168,15 @@ async def adapter_probe(config):
 async def run(config, stage, emit=print):
     redactor = Redactor([config.api_key.get_secret_value()])
     model = redactor.text(config.model)
-    emit(json.dumps({
-        "model": model, "sdk_versions": sdk_versions(), "live_requests_requested": True,
-    }))
+    emit(
+        json.dumps(
+            {
+                "model": model,
+                "sdk_versions": sdk_versions(),
+                "live_requests_requested": True,
+            }
+        )
+    )
     native = None
     try:
         native = NativeProbes(config)
@@ -195,16 +203,25 @@ async def run(config, stage, emit=print):
                 failures += 1
                 failure = failure_for(exc, phase, config.model, redactor)
                 result = {
-                    "stage": name, "status": "failed",
-                    "diagnostic": failure.metadata, "error": failure.public_message,
+                    "stage": name,
+                    "status": "failed",
+                    "diagnostic": failure.metadata,
+                    "error": failure.public_message,
                 }
             result["elapsed_seconds"] = round(time.monotonic() - started, 3)
             emit(json.dumps(result))
         return 1 if failures else 0
     except Exception as exc:
         failure = failure_for(exc, "initialization", config.model, redactor)
-        emit(json.dumps({"status": "failed", "diagnostic": failure.metadata,
-                         "error": failure.public_message}))
+        emit(
+            json.dumps(
+                {
+                    "status": "failed",
+                    "diagnostic": failure.metadata,
+                    "error": failure.public_message,
+                }
+            )
+        )
         return 1
     finally:
         if native:
@@ -220,7 +237,8 @@ def main(argv=None):
     parser.add_argument("--env-file", default=".env")
     parser.add_argument("--model")
     parser.add_argument(
-        "--stage", choices=["all", "text", "tools", "continuation", "structured", "adapter"],
+        "--stage",
+        choices=["all", "text", "tools", "continuation", "structured", "adapter"],
         default="all",
     )
     parser.add_argument("--versions-only", action="store_true")
@@ -233,8 +251,15 @@ def main(argv=None):
     if args.model:
         config = config.model_copy(update={"model": args.model})
     if config.configuration_error or not config.api_key.get_secret_value():
-        print(json.dumps({"status": "unavailable", "live_requests_requested": False,
-                          "reason": config.configuration_error or "GEMINI_API_KEY is missing"}))
+        print(
+            json.dumps(
+                {
+                    "status": "unavailable",
+                    "live_requests_requested": False,
+                    "reason": config.configuration_error or "GEMINI_API_KEY is missing",
+                }
+            )
+        )
         return 2
     return asyncio.run(run(config, args.stage))
 

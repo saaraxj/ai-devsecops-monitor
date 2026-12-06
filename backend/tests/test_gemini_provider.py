@@ -28,7 +28,9 @@ def config():
 def state():
     return {
         "context": {"mode": "process", "session_id": "capture"},
-        "capabilities": {}, "evidence": [], "round": 0,
+        "capabilities": {},
+        "evidence": [],
+        "round": 0,
         "limits": {"rounds": 4, "tool_calls": 8},
     }
 
@@ -54,7 +56,8 @@ def test_wire_declarations_and_explicit_developer_backend(config, monkeypatch):
     assert "parameters" not in tools[0]["function"]
     assert original[0]["function"]["parameters"]["properties"] == {}
     assert tools[-2]["function"]["parameters"]["properties"]["scanner"]["enum"] == [
-        "bandit", "semgrep"
+        "bandit",
+        "semgrep",
     ]
     provider = GeminiProvider(config, registry)
     assert not provider.client._use_vertexai
@@ -94,9 +97,9 @@ def test_native_tool_continuation_keeps_original_message_signature_and_result(co
     assert json.loads(sent[3].content)["sample_count"] == 3
     assert KEY not in sent[3].content
     # Exercise the installed integration's actual conversion without a provider call.
-    request = provider.client._prepare_request(sent, tools=gemini_tools(
-        ToolRegistry(None, config).definitions()
-    ))
+    request = provider.client._prepare_request(
+        sent, tools=gemini_tools(ToolRegistry(None, config).definitions())
+    )
     parts = [part for content in request["contents"] for part in content.parts]
     assert any(part.thought_signature == b"signature" for part in parts)
     assert any(part.function_response is not None for part in parts)
@@ -104,10 +107,13 @@ def test_native_tool_continuation_keeps_original_message_signature_and_result(co
 
 def test_pending_parallel_calls_require_matching_results_before_continuation(config):
     provider = GeminiProvider(config, ToolRegistry(None, config))
-    response = AIMessage(content="", tool_calls=[
-        {"name": "inspect_process", "args": {}, "id": "one"},
-        {"name": "get_session_metrics", "args": {}, "id": "two"},
-    ])
+    response = AIMessage(
+        content="",
+        tool_calls=[
+            {"name": "inspect_process", "args": {}, "id": "one"},
+            {"name": "get_session_metrics", "args": {}, "id": "two"},
+        ],
+    )
     provider.selector = Replies(response, AIMessage(content="Done"))
 
     async def exercise():
@@ -146,7 +152,8 @@ def test_structured_response_failures_are_classified_without_payloads(config, ki
     metadata = caught.value.metadata
     assert metadata["stage"] == "structured_output_parse"
     assert metadata["kind"] == {
-        "parse": "invalid_response", "empty": "empty_response",
+        "parse": "invalid_response",
+        "empty": "empty_response",
         "malformed": "invalid_response",
     }.get(kind, kind)
     assert KEY not in str(caught.value) and PRIVATE not in str(caught.value)
@@ -166,8 +173,9 @@ def test_json_mode_is_explicit_and_validated(config, monkeypatch):
         def with_structured_output(self, schema, **kwargs):
             options["structured"] = kwargs
             assert schema is Conclusion
-            return Replies({"raw": AIMessage(content="{}"), "parsed": Conclusion(),
-                            "parsing_error": None})
+            return Replies(
+                {"raw": AIMessage(content="{}"), "parsed": Conclusion(), "parsing_error": None}
+            )
 
     monkeypatch.setattr("app.agents.provider.ChatGoogleGenerativeAI", Chat)
     provider = GeminiProvider(config, ToolRegistry(None, config))
@@ -179,10 +187,17 @@ def test_json_mode_is_explicit_and_validated(config, monkeypatch):
     assert options["tool_choice"] == {"tool_choice": "auto"}
 
 
-@pytest.mark.parametrize("code,kind", [
-    (400, "invalid_request"), (401, "authentication"), (403, "authentication"),
-    (404, "model_unavailable"), (429, "quota"), (503, "provider_unavailable"),
-])
+@pytest.mark.parametrize(
+    "code,kind",
+    [
+        (400, "invalid_request"),
+        (401, "authentication"),
+        (403, "authentication"),
+        (404, "model_unavailable"),
+        (429, "quota"),
+        (503, "provider_unavailable"),
+    ],
+)
 def test_wrapped_provider_codes_survive_without_exception_text(config, code, kind):
     underlying = ClientError(code, {"error": {"code": code, "message": f"{KEY} {PRIVATE}"}})
     wrapped = RuntimeError(f"sdk wrapper {KEY} {PRIVATE}")
@@ -203,9 +218,16 @@ def test_api_failure_logs_stage_model_code_and_versions_but_no_secrets(settings,
 
         async def select(self, state):
             try:
-                raise ClientError(400, {"error": {
-                    "code": 400, "status": "INVALID_ARGUMENT", "message": f"{KEY} {PRIVATE}",
-                }})
+                raise ClientError(
+                    400,
+                    {
+                        "error": {
+                            "code": 400,
+                            "status": "INVALID_ARGUMENT",
+                            "message": f"{KEY} {PRIVATE}",
+                        }
+                    },
+                )
             except ClientError as exc:
                 raise RuntimeError(f"sdk wrapper {PRIVATE}") from exc
 
@@ -240,18 +262,25 @@ def test_langgraph_closes_skipped_calls_and_preserves_backend_budget(settings, c
             reference = packet["evidence"][0]["evidence_id"]
             return {
                 "raw": AIMessage(content="{}"),
-                "parsed": Conclusion(observations=[
-                    {"text": "Stored capture evidence exists.", "evidence_ids": [reference]}
-                ]),
+                "parsed": Conclusion(
+                    observations=[
+                        {"text": "Stored capture evidence exists.", "evidence_ids": [reference]}
+                    ]
+                ),
                 "parsing_error": None,
             }
 
     def factory(config, registry):
         provider = GeminiProvider(config, registry)
-        provider.selector = Replies(AIMessage(content="", tool_calls=[
-            {"name": "verify_session_integrity", "args": {}, "id": "one"},
-            {"name": "get_session_metrics", "args": {}, "id": "two"},
-        ]))
+        provider.selector = Replies(
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {"name": "verify_session_integrity", "args": {}, "id": "one"},
+                    {"name": "get_session_metrics", "args": {}, "id": "two"},
+                ],
+            )
+        )
         provider.writer = Writer()
         providers.append(provider)
         return provider
@@ -278,24 +307,33 @@ def test_diagnostic_versions_and_missing_key_do_not_claim_live_success(monkeypat
     assert json.loads(capsys.readouterr().out)["status"] == "unavailable"
 
 
-
 def test_native_diagnostic_preserves_call_content_signature_and_response_id(config):
     from google.genai import types
 
     from app.agents.diagnose_gemini import NativeProbes
 
     probe = NativeProbes(config)
-    content = types.Content(role="model", parts=[
-        types.Part(function_call=types.FunctionCall(name="diagnostic_utc", args={}, id="native-1"),
-                   thought_signature=b"opaque-signature")
-    ])
+    content = types.Content(
+        role="model",
+        parts=[
+            types.Part(
+                function_call=types.FunctionCall(name="diagnostic_utc", args={}, id="native-1"),
+                thought_signature=b"opaque-signature",
+            )
+        ],
+    )
     responses = [
         types.GenerateContentResponse(candidates=[types.Candidate(content=content)]),
-        types.GenerateContentResponse(candidates=[
-            types.Candidate(content=types.Content(role="model", parts=[
-                types.Part.from_text(text="Clock observation received")
-            ]))
-        ]),
+        types.GenerateContentResponse(
+            candidates=[
+                types.Candidate(
+                    content=types.Content(
+                        role="model",
+                        parts=[types.Part.from_text(text="Clock observation received")],
+                    )
+                )
+            ]
+        ),
     ]
     requests = []
 
@@ -349,7 +387,11 @@ def test_diagnostic_reports_each_stage_and_sanitizes_failures(config, monkeypatc
     records = [json.loads(line) for line in lines]
     assert records[1]["diagnostic"]["provider_code"] == 429
     assert [record["stage"] for record in records[1:]] == [
-        "text", "tools", "continuation", "structured", "adapter"
+        "text",
+        "tools",
+        "continuation",
+        "structured",
+        "adapter",
     ]
     assert all(record["status"] == "passed" for record in records[2:])
     assert KEY not in "\n".join(lines) and PRIVATE not in "\n".join(lines)
