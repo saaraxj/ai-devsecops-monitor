@@ -68,9 +68,13 @@ class AnalyticsService:
                 await asyncio.to_thread(function, *args)
         except Exception as exc:
             logger.error("Analytics job failed: key=%s type=%s", key, type(exc).__name__)
-            error = (str(exc.detail) if isinstance(exc, HTTPException)
-                     else str(exc) if isinstance(exc, BaselineValidationError)
-                     else "Analytics failed; check backend diagnostics and rerun")
+            error = (
+                str(exc.detail)
+                if isinstance(exc, HTTPException)
+                else str(exc)
+                if isinstance(exc, BaselineValidationError)
+                else "Analytics failed; check backend diagnostics and rerun"
+            )
             with self.database.session.begin() as db:
                 if key.startswith("training:"):
                     row = db.get(ModelTraining, key.removeprefix("training:"))
@@ -81,7 +85,7 @@ class AnalyticsService:
                     )
                 else:
                     row = db.get(SessionAnalysis, key)
-                    row.status, row.error = "error", str(getattr(exc, "detail", exc))
+                    row.status, row.error = "error", error
         finally:
             self.tasks.pop(key, None)
 

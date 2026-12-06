@@ -17,9 +17,14 @@ def main():
     with tempfile.TemporaryDirectory(prefix="appmonitor-security-") as directory:
         root = Path(directory)
         (root / "sample.py").write_text("value = eval(input())\n", encoding="utf-8")
-        result = scan_source(root, "semgrep", AgentConfig(
-            semgrep_executable=str(args.semgrep_executable.resolve()), tool_timeout_seconds=60,
-        ))
+        result = scan_source(
+            root,
+            "semgrep",
+            AgentConfig(
+                semgrep_executable=str(args.semgrep_executable.resolve()),
+                tool_timeout_seconds=60,
+            ),
+        )
     if result["status"] != "completed" or result.get("finding_count", 0) < 1:
         raise AssertionError("Semgrep did not return the expected real fixture finding")
     if not any("python-eval" in item["rule"] for item in result["findings"]):

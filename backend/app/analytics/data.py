@@ -45,7 +45,9 @@ def validate_analysis_size(database, mode, session_id):
     metadata, _ = load_session(database, mode, session_id, include_metrics=False)
     model = MetricSample if mode == "process" else SystemMetricSample
     with database.session() as db:
-        count = db.scalar(select(func.count()).select_from(model).where(model.session_id == session_id))
+        count = db.scalar(
+            select(func.count()).select_from(model).where(model.session_id == session_id)
+        )
     if count > MAX_SAMPLES:
         raise HTTPException(422, f"Analysis supports at most {MAX_SAMPLES} samples per session")
     return metadata

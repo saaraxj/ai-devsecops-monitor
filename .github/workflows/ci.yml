@@ -150,6 +150,10 @@ jobs:
           "$RUNNER_TEMP/appmonitor-audit/bin/python" -m pip install pip-audit
           mkdir -p backend/data
           "$RUNNER_TEMP/appmonitor-audit/bin/pip-audit" --disable-pip --no-deps -r "$RUNNER_TEMP/appmonitor-resolved.txt" --format json --output backend/data/final-dependency-audit.json
+      - name: Display actionable dependency advisory details
+        if: ${{ !cancelled() }}
+        run: |
+          python -c "import json; from pathlib import Path; data = json.loads(Path('backend/data/final-dependency-audit.json').read_text()); print(json.dumps([d for d in data['dependencies'] if d.get('vulns')], indent=2))"
       - name: Install isolated optional Semgrep scanner
         if: ${{ !cancelled() }}
         run: |

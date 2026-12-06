@@ -3,18 +3,20 @@
 import argparse
 import http.client
 import json
-from datetime import UTC, datetime
 import os
 import tempfile
 import threading
 import time
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 
 def parser():
     result = argparse.ArgumentParser(description=__doc__)
-    result.add_argument("scenario", choices=["normal", "cpu", "memory", "threads", "network", "disk", "errors"])
+    result.add_argument(
+        "scenario", choices=["normal", "cpu", "memory", "threads", "network", "disk", "errors"]
+    )
     result.add_argument("--seconds", type=int, choices=range(1, 121), default=30, metavar="1..120")
     result.add_argument("--warmup", type=int, choices=range(0, 61), default=10, metavar="0..60")
     result.add_argument("--mib", type=int, choices=range(1, 65), default=64, metavar="1..64")
@@ -85,12 +87,19 @@ def run(args):
                     try:
                         raise ValueError("controlled demonstration failure")
                     except ValueError:
-                        print(json.dumps({
-                            "timestamp": datetime.now(UTC).isoformat(),
-                            "scenario": "errors", "level": "ERROR",
-                            "event": "controlled_failure", "iteration": index,
-                            "message": "Handled demonstration exception; no remediation claimed",
-                        }), flush=True)
+                        print(
+                            json.dumps(
+                                {
+                                    "timestamp": datetime.now(UTC).isoformat(),
+                                    "scenario": "errors",
+                                    "level": "ERROR",
+                                    "event": "controlled_failure",
+                                    "iteration": index,
+                                    "message": "Handled demonstration exception; no remediation claimed",
+                                }
+                            ),
+                            flush=True,
+                        )
                 elif args.scenario == "disk":
                     # Reuse one owned 1 MiB file; never touch user-selected paths.
                     with path.open("wb") as file:

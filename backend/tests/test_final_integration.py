@@ -15,17 +15,23 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import event
+from test_agents import ProposalProvider
+from test_agents import wait as wait_investigation
+from test_reports import seed, wait_report
 
 from app.agents.config import AgentConfig
-from app.analytics.rules import RuleConfig
 from app.db.models import (
-    AgentApproval, AgentToolCall, Investigation, ModelTraining,
-    MonitoringSession, Report, SessionAnalysis, SystemSession,
+    AgentApproval,
+    AgentToolCall,
+    Investigation,
+    ModelTraining,
+    MonitoringSession,
+    Report,
+    SessionAnalysis,
+    SystemSession,
 )
 from app.main import create_app
 from app.reporting.config import ReportConfig
-from test_agents import ProposalProvider, wait as wait_investigation
-from test_reports import seed, wait_report
 
 CONFIG = ReportConfig(automatic=True, investigation_wait_seconds=3)
 
@@ -78,17 +84,30 @@ def test_complete_capture_ai_approval_report_regeneration_and_restart(settings, 
         assert [call["name"] for call in calls] == ["get_session_metrics", "get_session_anomalies"]
         reference = preview["presentation"]["sections"][5]["items"][0]["reference"]
         assert reference == "D1"  # tool:<UUID> and raw UUID identify the same saved record.
-        ref = next(item for item in preview["presentation"]["references"] if item["ref"] == reference)
+        ref = next(
+            item for item in preview["presentation"]["references"] if item["ref"] == reference
+        )
         assert ref["id"] == calls[0]["id"]
         assert not any(call["name"] == "approved_capture_followup" for call in calls)
         approval = ai["approval"]["id"]
-        assert client.post(f"/api/approvals/{approval}/decision", json={"decision": "approve"}).status_code == 200
+        assert (
+            client.post(
+                f"/api/approvals/{approval}/decision", json={"decision": "approve"}
+            ).status_code
+            == 200
+        )
         approved = wait_investigation(client, ai["id"])
         assert approved["status"] == "completed" and approved["approval"]["decision"] == "approve"
         assert len(approved["verification"]["samples"]) == 1
-        regenerated = client.post("/api/reports", json={
-            "mode": mode, "session_id": capture["id"], "regenerate": True, "use_ai": False,
-        }).json()
+        regenerated = client.post(
+            "/api/reports",
+            json={
+                "mode": mode,
+                "session_id": capture["id"],
+                "regenerate": True,
+                "use_ai": False,
+            },
+        ).json()
         fresh = wait_report(client, regenerated["id"])
         assert fresh["status"] == "completed" and fresh["version"] == 2
         assert client.get(f"/api/reports/{report['id']}/pdf").content == before
@@ -100,21 +119,33 @@ def test_complete_capture_ai_approval_report_regeneration_and_restart(settings, 
         assert "integration-only-secret" not in json.dumps(later) + exported
     with TestClient(create_app(settings, report_config=CONFIG)) as client:
         assert client.get(f"{prefix}/{capture['id']}").json()["state"] == "stopped"
-        assert client.get(f"/api/reports?mode={mode}&session_id={capture['id']}").json()["total"] == 2
-        assert hashlib.sha256(client.get(f"/api/reports/{report['id']}/pdf").content).digest() == hashlib.sha256(before).digest()
-        assert client.get(f"/api/investigations/{ai['id']}").json()["approval"]["decision"] == "approve"
+        assert (
+            client.get(f"/api/reports?mode={mode}&session_id={capture['id']}").json()["total"] == 2
+        )
+        assert (
+            hashlib.sha256(client.get(f"/api/reports/{report['id']}/pdf").content).digest()
+            == hashlib.sha256(before).digest()
+        )
+        assert (
+            client.get(f"/api/investigations/{ai['id']}").json()["approval"]["decision"]
+            == "approve"
+        )
 
 
 def test_concurrent_start_and_stop_leave_one_session_and_one_report(settings, target):
     with TestClient(create_app(settings, report_config=ReportConfig(use_ai=False))) as client:
         with ThreadPoolExecutor(max_workers=4) as pool:
-            started = list(pool.map(lambda _: client.post("/api/sessions", json=target[0]).json(), range(4)))
+            started = list(
+                pool.map(lambda _: client.post("/api/sessions", json=target[0]).json(), range(4))
+            )
         assert len({item["id"] for item in started}) == 1
         sid = started[0]["id"]
         samples(client, "/api/sessions", sid)
         system = client.post("/api/system/sessions", json={"sample_interval_seconds": 0.2}).json()
         with ThreadPoolExecutor(max_workers=4) as pool:
-            stopped = list(pool.map(lambda _: client.post(f"/api/sessions/{sid}/stop").json(), range(4)))
+            stopped = list(
+                pool.map(lambda _: client.post(f"/api/sessions/{sid}/stop").json(), range(4))
+            )
         assert all(item["state"] == "stopped" for item in stopped)
         assert client.get(f"/api/reports?mode=process&session_id={sid}").json()["total"] == 1
         assert client.get(f"/api/system/sessions/{system['id']}").json()["state"] == "running"
@@ -123,7 +154,9 @@ def test_concurrent_start_and_stop_leave_one_session_and_one_report(settings, ta
 
 def test_terminal_process_sample_and_websocket_reconnect_are_persisted(settings, target):
     with TestClient(create_app(settings, report_config=ReportConfig(use_ai=False))) as client:
-        session = client.post("/api/sessions", json={**target[0], "sample_interval_seconds": 5}).json()
+        session = client.post(
+            "/api/sessions", json={**target[0], "sample_interval_seconds": 5}
+        ).json()
         ended = client.post(f"/api/sessions/{session['id']}/stop").json()
         rows = client.get(f"/api/sessions/{session['id']}/metrics").json()["items"]
         assert ended["state"] == "stopped" and len(rows) == 1
@@ -135,7 +168,9 @@ def test_terminal_process_sample_and_websocket_reconnect_are_persisted(settings,
 
 
 @pytest.mark.parametrize("mode", ["process", "system"])
-def test_oversized_analysis_and_report_validate_counts_without_loading_samples(settings, mode, monkeypatch):
+def test_oversized_analysis_and_report_validate_counts_without_loading_samples(
+    settings, mode, monkeypatch
+):
     from app.analytics import data as module
 
     with TestClient(create_app(settings, report_config=ReportConfig(use_ai=False))) as client:
@@ -208,23 +243,66 @@ def test_restart_marks_all_inflight_stages_and_preserves_pending_approval(settin
         session.state = "running"
         analysis_row = db.get(SessionAnalysis, f"{mode}:{sid}")
         analysis_row.status = "running"
-        db.add(ModelTraining(id="training-interrupted", mode=mode, status="running", created_at=utc_now()))
+        db.add(
+            ModelTraining(
+                id="training-interrupted", mode=mode, status="running", created_at=utc_now()
+            )
+        )
         for identifier, state in [("running-ai", "analyzing"), ("pending-ai", "awaiting_approval")]:
-            db.add(Investigation(id=identifier, mode=mode,
+            db.add(
+                Investigation(
+                    id=identifier,
+                    mode=mode,
+                    process_session_id=sid if mode == "process" else None,
+                    system_session_id=sid if mode == "system" else None,
+                    status=state,
+                    created_at=utc_now(),
+                    model="test",
+                    conclusion={},
+                    verification={},
+                    anomaly_snapshot={},
+                )
+            )
+        db.flush()
+        db.add(
+            AgentToolCall(
+                id="running-tool",
+                investigation_id="running-ai",
+                ordinal=1,
+                name="get_session_metrics",
+                arguments={},
+                result={},
+                status="running",
+                started_at=utc_now(),
+            )
+        )
+        db.add(
+            AgentApproval(
+                id="pending",
+                investigation_id="pending-ai",
+                status="pending",
+                proposal={},
+                result={},
+                created_at=utc_now(),
+                expires_at=(datetime.now(UTC) + timedelta(hours=1)).isoformat(),
+            )
+        )
+        db.add(
+            Report(
+                id="running-report",
+                scope_key=f"{mode}:{sid}",
+                active_key=f"{mode}:{sid}",
+                version=1,
+                mode=mode,
+                status="generating",
+                snapshot={},
+                use_ai=False,
+                automatic=True,
                 process_session_id=sid if mode == "process" else None,
                 system_session_id=sid if mode == "system" else None,
-                status=state, created_at=utc_now(), model="test", conclusion={}, verification={}, anomaly_snapshot={}))
-        db.flush()
-        db.add(AgentToolCall(id="running-tool", investigation_id="running-ai", ordinal=1,
-                            name="get_session_metrics", arguments={}, result={}, status="running",
-                            started_at=utc_now()))
-        db.add(AgentApproval(id="pending", investigation_id="pending-ai", status="pending",
-                            proposal={}, result={}, created_at=utc_now(),
-                            expires_at=(datetime.now(UTC) + timedelta(hours=1)).isoformat()))
-        db.add(Report(id="running-report", scope_key=f"{mode}:{sid}", active_key=f"{mode}:{sid}",
-                      version=1, mode=mode, status="generating", snapshot={}, use_ai=False, automatic=True,
-                      process_session_id=sid if mode == "process" else None,
-                      system_session_id=sid if mode == "system" else None, created_at=utc_now()))
+                created_at=utc_now(),
+            )
+        )
     database.engine.dispose()
     with TestClient(create_app(settings)) as client:
         prefix = "/api/sessions" if mode == "process" else "/api/system/sessions"
@@ -232,11 +310,19 @@ def test_restart_marks_all_inflight_stages_and_preserves_pending_approval(settin
         assert client.get(f"{prefix}/{sid}/analytics").json()["status"] == "error"
         assert client.get(f"/api/analytics/models/{mode}").json()["training"]["status"] == "error"
         assert client.get("/api/investigations/running-ai").json()["status"] == "interrupted"
-        assert client.get("/api/investigations/running-ai/tools").json()["items"][0]["status"] == "error"
+        assert (
+            client.get("/api/investigations/running-ai/tools").json()["items"][0]["status"]
+            == "error"
+        )
         assert client.get("/api/reports/running-report").json()["status"] == "interrupted"
-        assert client.get("/api/investigations/pending-ai").json()["approval"]["status"] == "pending"
+        assert (
+            client.get("/api/investigations/pending-ai").json()["approval"]["status"] == "pending"
+        )
         # Pending but tampered proposal still cannot execute after restart.
-        assert client.post("/api/approvals/pending/decision", json={"decision": "approve"}).status_code == 409
+        assert (
+            client.post("/api/approvals/pending/decision", json={"decision": "approve"}).status_code
+            == 409
+        )
 
 
 def test_unexpected_analytics_failure_is_sanitized(settings, monkeypatch, caplog):

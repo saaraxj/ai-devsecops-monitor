@@ -5,7 +5,7 @@ const python = process.platform === 'win32' ? '.\\.venv\\Scripts\\python.exe' : 
 export default defineConfig({
   testDir: './integration-e2e', timeout: 90000, workers: 1,
   use: {
-    baseURL: 'http://127.0.0.1:5173', browserName: 'chromium',
+    baseURL: 'http://127.0.0.1:5173', browserName: 'chromium', actionTimeout: 15000,
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {},
   },
   webServer: [

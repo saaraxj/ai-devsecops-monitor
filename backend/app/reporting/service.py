@@ -255,8 +255,11 @@ class ReportService:
 
     def get(self, identifier):
         with self.database.session() as db:
-            columns = [column for column in Report.__table__.columns
-                       if column.name not in {"snapshot", "active_key"}]
+            columns = [
+                column
+                for column in Report.__table__.columns
+                if column.name not in {"snapshot", "active_key"}
+            ]
             row = db.execute(select(*columns).where(Report.id == identifier)).mappings().first()
             if row is None:
                 raise HTTPException(404, "Report not found")
