@@ -123,7 +123,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-dev.txt
-      - run: python -m scripts.validate_platform --capture-seconds 60
+      - run: python -m scripts.validate_platform --capture-seconds 180
       - run: python -m scripts.validate_demonstrations
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

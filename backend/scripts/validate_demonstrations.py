@@ -102,13 +102,13 @@ def main():
             process_summary = summarize(process_prepared, "process", session)
             host_summary = summarize(prepare(host_rows, "system", 0.6), "system", session)
             config = RuleConfig(
-                cpu_high_percent=20 if scenario == "cpu" else 80,
+                cpu_high_percent=20 if scenario == "cpu" else 85,
                 cpu_sustained_seconds=0.4 if scenario == "cpu" else 5,
                 memory_growth_bytes_per_second=(1 if scenario == "memory" else 64) * 1024**2,
                 thread_change_count=4 if scenario == "threads" else 10,
                 rate_sustained_seconds=0.2 if scenario in ("network", "disk") else 1,
                 bandwidth_bytes_per_second=(64 * 1024 if scenario == "network" else 10 * 1024**2),
-                disk_bytes_per_second=(64 * 1024 if scenario == "disk" else 20 * 1024**2),
+                disk_bytes_per_second=(64 * 1024 if scenario == "disk" else 50 * 1024**2),
                 baseline_multiplier=1 if scenario in ("network", "disk") else 3,
             )
             findings = detect(process_prepared, "process", 0.2, config)

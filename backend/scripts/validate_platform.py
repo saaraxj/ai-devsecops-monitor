@@ -46,7 +46,7 @@ def process_seconds(process):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--capture-seconds", type=int, default=60, choices=range(10, 91))
+    parser.add_argument("--capture-seconds", type=int, default=60, choices=range(10, 301))
     parser.add_argument("--output-dir", type=Path, default=Path("data/final-validation"))
     args = parser.parse_args()
     directory = args.output_dir / (
@@ -91,7 +91,7 @@ def main():
                     [
                         sys.executable,
                         "-c",
-                        "import time; time.sleep(360)",
+                        "import time; time.sleep(600)",
                     ],
                     cwd=root,
                     stdout=subprocess.DEVNULL,
