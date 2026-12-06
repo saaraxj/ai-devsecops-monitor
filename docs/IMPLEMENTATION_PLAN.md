@@ -185,3 +185,24 @@ PDF/CSV examples and dashboard screenshots as review artifacts. Backend tests cl
 inherited Gemini credentials; browser report tests disable new AI investigations,
 so local regression runs cannot accidentally spend a real provider key.
 The master specification and Gemini adapter/protocol are unchanged. M6 is deferred.
+
+
+### M5 report readability refinement
+
+Continue on feature/report-generation / PR #8 after the user's confirmation that
+PDF generation/download works locally. Replace backend-dump presentation with the
+requested ten-section stakeholder/engineer report in PDF and dashboard.
+
+- Share a deterministic presentation document: executive summary, KPI cards,
+  human labels/units/UTC times, graph interpretations, readable detector/AI/security
+  findings, source confidence and practical next steps.
+- Keep UUIDs, full model metadata, raw diagnostic evidence and exact audit precision
+  in the appendix/detail view. Short report-local evidence references preserve links.
+- Preserve old report snapshots/artifacts and CSVs; legacy previews are read-only,
+  and Regenerate produces a new immutable PDF version.
+- Add formatter, evidence-reference, missing-data, detector-severity, PDF and UI
+  coverage; retain and rerun all prior regressions.
+- Produce actual application/system captures and PDFs with rendered page images,
+  automated bounds checks and visual review. Formatting adds no Gemini request.
+- Follow docs/MILESTONE_5_REPORT_DESIGN.md for design, Windows commands and limits.
+  Update actual validation results after CI. M6 and merging main remain excluded.

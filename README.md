@@ -27,8 +27,9 @@ Windows testing, including the latest Gemini fixes.
 Stop either monitoring mode to queue a background report after analytics. The
 capture is saved immediately; monitoring can continue while the report waits and
 renders. Select **View reports for this capture**, or open **Reports** and choose
-a completed Application or System & Network session. Preview recorded statistics,
-graphs/anomaly markers, counter deltas, available AI evidence and limitations.
+a completed Application or System & Network session. Preview an executive summary, readable KPI cards, interpreted graphs, anomaly
+findings, saved AI hypotheses/recommendations and limitations. The technical appendix
+retains short evidence references, model provenance and expandable redacted records.
 Download **PDF** or **Export metrics CSV**. **Generate Report** supports historical
 captures; **Regenerate Report** creates a new immutable version, preserving older
 downloads. A report does not rerun existing completed analytics: rerun Analytics
@@ -59,7 +60,12 @@ within the existing 100,000-sample analysis bound. Reports disclose unavailable
 sources and bounded anomaly/tool excerpts. Process CPU retains its one-logical-CPU
 scope; system network/disk counters are never attributed to a process.
 
-See [M5 architecture, API, limits and exact Windows validation steps](docs/MILESTONE_5.md).
+Existing PDF versions remain unchanged. Regenerate creates a new PDF using the
+redesigned layout; legacy previews explain the difference. Presentation formatting
+uses saved findings and makes no additional Gemini request.
+
+See [M5 architecture, API, limits and exact Windows validation steps](docs/MILESTONE_5.md)
+and [readable report design and real PDF example generation](docs/MILESTONE_5_REPORT_DESIGN.md).
 
 ## AI investigations (Milestone 4)
 

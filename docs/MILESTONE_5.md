@@ -1,5 +1,27 @@
 # Milestone 5 — AI-powered report generation
 
+## Human-readable report refinement
+
+PDF and dashboard reports now share a deterministic presentation document with ten
+sections: Executive Summary; Monitoring Overview; Key Performance Indicators;
+Performance Analysis with Graphs; Anomaly Detection Findings; AI Root Cause
+Analysis; Security and Diagnostic Findings; Actionable Recommendations;
+Verification, Uncertainty and Limitations; Technical Appendix.
+
+KPI cards, human-readable labels, binary memory/transfer units, UTC dates, readable
+precision, graph interpretations and short evidence references replace raw fields
+and serialized objects in the main narrative. Technical metadata and full bounded
+redacted records remain available in the dashboard appendix. This formatting
+requires no additional Gemini request. Existing validated AI findings are reused
+verbatim, with source references and explicit hypothesis/confidence qualifications.
+
+Existing completed artifacts and snapshots are not rewritten. Their preview can
+derive the readable layout from saved evidence, with an explicit legacy-PDF notice.
+Regenerate creates a new immutable version with the new PDF layout. Source metrics,
+CSV values, redaction, M4 validation, approvals and artifact hashes are preserved.
+
+See [report design, traceability, examples and review steps](MILESTONE_5_REPORT_DESIGN.md).
+
 ## Scope and data flow
 
 M5 extends the existing process and system session lifecycle. After terminal

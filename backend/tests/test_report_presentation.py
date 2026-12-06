@@ -227,7 +227,12 @@ def test_detector_severity_duration_and_measured_evidence_are_preserved(settings
 def test_ml_feature_evidence_uses_its_recorded_values_and_units():
     from app.reporting.presentation import evidence_rows
 
-    values = evidence_rows({"metrics": ["cpu_percent", "rss_bytes"], "evidence": {
-        "feature_values_at_minimum_score": {"cpu_percent": 90, "rss_bytes": 4096},
-    }})
+    values = evidence_rows(
+        {
+            "metrics": ["cpu_percent", "rss_bytes"],
+            "evidence": {
+                "feature_values_at_minimum_score": {"cpu_percent": 90, "rss_bytes": 4096},
+            },
+        }
+    )
     assert values == [["CPU usage", "90.0%"], ["Application memory (RSS)", "4.00 KiB"]]

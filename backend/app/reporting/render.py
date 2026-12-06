@@ -177,7 +177,7 @@ def pdf_bytes(snapshot, figures):
             textColor=colors.HexColor(INK),
             spaceBefore=7,
             spaceAfter=5,
-            keepWithNext=True,
+            keepWithNext=False,
         ),
         "title": ParagraphStyle(
             "ReportTitle",
@@ -239,7 +239,7 @@ def pdf_bytes(snapshot, figures):
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
             ]
         )
-        return [text(value["title"], "subheading"), grid, Spacer(1, 9)]
+        return [CondPageBreak(100), text(value["title"], "subheading"), grid, Spacer(1, 9)]
 
     def cards(values):
         cells = []
