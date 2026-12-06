@@ -206,3 +206,15 @@ requested ten-section stakeholder/engineer report in PDF and dashboard.
   automated bounds checks and visual review. Formatting adds no Gemini request.
 - Follow docs/MILESTONE_5_REPORT_DESIGN.md for design, Windows commands and limits.
   Update actual validation results after CI. M6 and merging main remain excluded.
+
+
+Refinement validation: all 159 existing backend regressions plus 23 new cases pass
+on Linux and Windows (182 total). Frontend: 28 unit cases; Chromium: 11 regression/
+report and 2 agent cases. Ruff lint/format, Bandit, pip check, frontend lint/build
+and npm audit pass (zero vulnerabilities). CI generates actual application/system
+PDFs and CSVs, rasterizes every page, checks text bounds and retains page images/
+contact sheets for review. Visual inspection corrected numeric wrapping, graph
+loading and table pagination. Formatting uses stored evidence without a new AI
+request; examples disclose AI/ML unavailability. Native Windows visual checks and
+new live Gemini validation remain local verification steps. Details and artifact
+links: MILESTONE_5.md and MILESTONE_5_REPORT_DESIGN.md. Main remains unmerged.

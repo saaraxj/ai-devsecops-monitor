@@ -157,6 +157,9 @@ inspected for visual hierarchy, readable narrative, clipped content, blank space
 table widths and numeric wrapping. This is separate from automatic text/PDF bounds
 checks. Native Windows visual verification and live Gemini requests are not implied.
 
-Final check results and review artifact links are recorded in the PR and the M5
-validation record after the revised implementation completes CI. No M6 changes or
+Actual revised results: 182 backend tests on both Linux and Windows, 28 frontend
+unit tests, 11 Chromium regression/report cases and 2 agent browser cases pass.
+Lint, format, build, Bandit, dependency checks and npm audit pass. Real example
+PDFs rasterize with zero text-bound violations; first pages and full contact sheets
+are visually reviewed. See the PR and M5 validation record for current artifact links. No M6 changes or
 merge into main are part of this work.

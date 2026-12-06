@@ -240,3 +240,38 @@ successful workflow run for review. Browser checks verify graph image loading,
 downloads, original-version preservation and mobile overflow. They do not establish
 manual native Windows visual/PDF rendering or live Gemini success. The Vite build
 retains the existing advisory about the main JavaScript chunk exceeding 500 kB.
+
+
+### Readability refinement validation
+
+The refinement preserves all 159 prior backend cases and adds 23 tests for readable
+units/precision, timezone formatting, evidence references, missing/empty data,
+diagnostic outcomes, detector severity/duration, ML feature units, read-only legacy
+previews, PDF sections/traceability, saved AI confidence and unchanged approvals.
+The new UI component adds four cases; original dashboard assertions remain.
+
+Actual revised CI results: 182 backend tests pass on Linux and Windows; 28 frontend
+unit tests, 11 Chromium regression/report tests and 2 agent browser tests pass.
+Ruff lint/format, Bandit, pip check, frontend lint/build and npm audit pass; zero
+npm vulnerabilities. The report-review job separately passes example-script lint/
+format, real process/system capture, PDF rasterization and text bounds checks.
+
+Visual review used generated first-page images and complete contact sheets from
+both actual capture modes. It identified and corrected long appendix numbers,
+lazy-image sizing/loading and excessive first-page whitespace from table grouping.
+Reviewed pages have clear hierarchy, scoped KPI values, readable UTC timestamps,
+titled/interpreted graphs and explicit AI/ML unavailability; all PDF text lies within
+the checked page bounds. Empty end-page area is normal where the document ends;
+graph/caption blocks stay together and continued tables repeat their headers.
+
+[Review artifacts](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/47680413394/artifacts/16000134191)
+contain actual application/system PDFs, page images, contact sheets, raw CSVs and
+the manifest (14-day retention). Fresh CI runs regenerate example measurements,
+so sample counts/values/page counts vary; layout-review.json is authoritative for
+each artifact. The latest PR description links the final reviewed examples.
+
+The selected cloud executor was unavailable; validation and capture ran in CI.
+Rendered PDF pages were visually inspected here; native Windows PDF viewers and
+new live Gemini responses were not tested in this environment. No AI was simulated
+in the example reports and formatting required no provider call. The final Vite
+bundle still emits its existing >500 kB chunk advisory. No M6 work or main merge.

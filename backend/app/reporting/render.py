@@ -177,7 +177,7 @@ def pdf_bytes(snapshot, figures):
             textColor=colors.HexColor(INK),
             spaceBefore=7,
             spaceAfter=5,
-            keepWithNext=False,
+            keepWithNext=True,
         ),
         "title": ParagraphStyle(
             "ReportTitle",
@@ -204,6 +204,10 @@ def pdf_bytes(snapshot, figures):
             spaceAfter=5,
         ),
     }
+
+    styles["tabletitle"] = ParagraphStyle(
+        "ReportTableTitle", parent=styles["subheading"], keepWithNext=False
+    )
 
     def text(value, style="body"):
         return Paragraph(escape(str(value)).replace("\n", "<br/>"), styles[style])
@@ -235,11 +239,11 @@ def pdf_bytes(snapshot, figures):
                 ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#bed6d8")),
                 ("LEFTPADDING", (0, 0), (-1, -1), 7),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 7),
-                ("TOPPADDING", (0, 0), (-1, -1), 7),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
             ]
         )
-        return [CondPageBreak(100), text(value["title"], "subheading"), grid, Spacer(1, 9)]
+        return [CondPageBreak(100), text(value["title"], "tabletitle"), grid, Spacer(1, 9)]
 
     def cards(values):
         cells = []
@@ -278,7 +282,7 @@ def pdf_bytes(snapshot, figures):
     ]
     pictures = dict(figures)
     for part in document["sections"]:
-        body.append(CondPageBreak(85))
+        body.append(CondPageBreak(160 if part["tables"] else 85))
         body.append(text(f"{part['number']:02}  {part['title']}", "heading"))
         if part["cards"]:
             body.extend([cards(part["cards"]), Spacer(1, 10)])
