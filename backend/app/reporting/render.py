@@ -1,7 +1,6 @@
-"""Bounded, headless reports. No client file paths, HTML or external resources."""
+"""Headless PDF/PNG layout of a deterministic, redacted report document."""
 
 import io
-import json
 import threading
 from datetime import UTC, datetime
 from html import escape
@@ -11,76 +10,73 @@ from matplotlib import get_data_path, rc_context
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.dates import DateFormatter
 from matplotlib.figure import Figure
+from matplotlib.ticker import MaxNLocator
 from reportlab.lib import colors
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.units import inch
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
-    Image,
-    LongTable,
-    PageBreak,
-    Paragraph,
-    SimpleDocTemplate,
-    Spacer,
+    CondPageBreak, Image, KeepTogether, LongTable, Paragraph, SimpleDocTemplate, Spacer, Table,
 )
 
 from app.reporting.data import csv_bytes
+from app.reporting.presentation import build_presentation, label, number, scope_text
 
 RENDER_LOCK = threading.Lock()
+INK, MUTED, TEAL = "#172e42", "#526779", "#087f80"
+WIDTH = 516
 
 
-def measured(value):
-    if value is None:
-        return "Unavailable"
-    if isinstance(value, float):
-        return f"{value:,.3f}"
-    if isinstance(value, (dict, list)):
-        return json.dumps(value, ensure_ascii=False)
-    return str(value)
-
-
-def counter_rows(value, prefix=""):
-    result = []
-    for key, item in value.items():
-        name = f"{prefix}{key}"
-        if isinstance(item, dict):
-            result.extend(counter_rows(item, name + " / "))
-        else:
-            result.append((name, measured(item)))
-    return result
+def chart_scale(key, maximum):
+    if "bytes" not in key:
+        return 1, "%" if "percent" in key else "Threads" if key == "threads" else "Count"
+    divisor, unit = 1, "B"
+    for candidate in ("KiB", "MiB", "GiB", "TiB"):
+        if not number(maximum) or abs(maximum / divisor) < 1024:
+            break
+        divisor *= 1024
+        unit = candidate
+    return divisor, unit + ("/s" if key.endswith("per_second") else "")
 
 
 def charts(snapshot):
     result = []
     summary = snapshot["summary"]
-    series = summary.get("series", [])
-    for field, statistics in summary.get("metrics", {}).items():
-        if not series or not statistics["count"]:
+    series = summary.get("series") or []
+    gap = snapshot["session"]["sample_interval_seconds"] * 3
+    for field, statistics in (summary.get("metrics") or {}).items():
+        if not series or not statistics.get("count"):
             continue
-        figure = Figure(figsize=(9, 2.8), constrained_layout=True)
+        figure = Figure(figsize=(9, 2.6), constrained_layout=True)
         axis = figure.subplots()
-        times = [datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")) for row in series]
-        divisor = 1024**2 if statistics["unit"].startswith("bytes") else 1
-        unit = statistics["unit"].replace("bytes", "MiB") if divisor != 1 else statistics["unit"]
-        values = [
-            row[field] / divisor if isinstance(row.get(field), (float, int)) else float("nan")
-            for row in series
-        ]
-        axis.plot(
-            times, values, color="#087f80", linewidth=1.3, marker="." if len(times) == 1 else None
-        )
+        divisor, unit = chart_scale(field, statistics.get("max"))
+        times, values = [], []
+        previous = None
+        for row in series:
+            time = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+            if previous and (time - previous).total_seconds() > gap and not summary.get("series_downsampled"):
+                times.append(previous + (time - previous) / 2)
+                values.append(float("nan"))
+            times.append(time)
+            values.append(row[field] / divisor if number(row.get(field)) else float("nan"))
+            previous = time
+        axis.plot(times, values, color=TEAL, linewidth=1.5,
+                  marker="." if len(times) < 8 else None, markersize=5)
         for finding in snapshot["anomalies"]["items"]:
-            if field in finding["metrics"]:
+            if field in finding.get("metrics", []):
                 time = datetime.fromisoformat(finding["timestamp"].replace("Z", "+00:00"))
-                axis.axvline(time, color="#ba4435", alpha=0.6, linestyle="--", linewidth=0.8)
-        axis.set(
-            title=field.replace("_", " "),
-            ylabel=f"{unit} / {statistics['scope']}",
-            xlabel="UTC capture time",
-        )
+                axis.axvline(time, color="#b14c3e", alpha=0.7, linestyle="--", linewidth=0.9)
+        axis.set(title=label(field), ylabel=unit, xlabel="Recorded capture time · UTC")
+        axis.title.set_fontsize(11)
+        axis.title.set_fontweight("bold")
+        axis.text(1, 1.02, scope_text(snapshot["mode"], field), transform=axis.transAxes,
+                  ha="right", color=MUTED, fontsize=7)
+        axis.tick_params(labelsize=8, colors=MUTED)
+        axis.xaxis.set_major_locator(MaxNLocator(5))
         axis.xaxis.set_major_formatter(DateFormatter("%H:%M:%S", tz=UTC))
-        axis.grid(alpha=0.2)
+        axis.yaxis.set_major_locator(MaxNLocator(5, integer=field == "threads"))
+        axis.grid(axis="y", color="#e2e8ee", linewidth=0.7)
+        axis.spines[["top", "right"]].set_visible(False)
         output = io.BytesIO()
         FigureCanvasAgg(figure).print_png(output)
         result.append((field, output.getvalue()))
@@ -89,196 +85,142 @@ def charts(snapshot):
 
 
 def pdf_bytes(snapshot, figures):
+    document = snapshot.get("presentation") or build_presentation(snapshot)
     output = io.BytesIO()
-    # Bundle a Unicode font from Matplotlib, never load a client-specified file.
     if "ReportSans" not in pdfmetrics.getRegisteredFontNames():
         fonts = Path(get_data_path()) / "fonts" / "ttf"
         pdfmetrics.registerFont(TTFont("ReportSans", str(fonts / "DejaVuSans.ttf")))
         pdfmetrics.registerFont(TTFont("ReportSansBold", str(fonts / "DejaVuSans-Bold.ttf")))
-    styles = getSampleStyleSheet()
-    for name in ("BodyText", "Heading1", "Heading2", "Title"):
-        style = styles[name]
-        style.fontName = "ReportSansBold" if "Bold" in style.fontName else "ReportSans"
-    styles["BodyText"].fontSize = 9
-    styles["BodyText"].leading = 12
-    styles["Heading1"].textColor = colors.HexColor("#087f80")
-    body = []
+    styles = {
+        "body": ParagraphStyle("ReportBody", fontName="ReportSans", fontSize=9,
+                              leading=13.2, textColor=colors.HexColor(INK), spaceAfter=7),
+        "small": ParagraphStyle("ReportSmall", fontName="ReportSans", fontSize=7.8,
+                               leading=10.5, textColor=colors.HexColor(MUTED), spaceAfter=5),
+        "table": ParagraphStyle("ReportTable", fontName="ReportSans", fontSize=7.5,
+                               leading=10.3, textColor=colors.HexColor(INK), spaceAfter=0),
+        "tablehead": ParagraphStyle("ReportTableHead", fontName="ReportSansBold", fontSize=7.6,
+                                   leading=10, textColor=colors.HexColor(INK)),
+        "heading": ParagraphStyle("ReportHeading", fontName="ReportSansBold", fontSize=15,
+                                 leading=20, textColor=colors.HexColor(TEAL), spaceBefore=15,
+                                 spaceAfter=9, keepWithNext=True),
+        "subheading": ParagraphStyle("ReportSubheading", fontName="ReportSansBold", fontSize=10,
+                                    leading=14, textColor=colors.HexColor(INK), spaceBefore=7,
+                                    spaceAfter=5, keepWithNext=True),
+        "title": ParagraphStyle("ReportTitle", fontName="ReportSansBold", fontSize=25,
+                               leading=31, textColor=colors.HexColor(INK), spaceAfter=10),
+        "brand": ParagraphStyle("ReportBrand", fontName="ReportSansBold", fontSize=10,
+                               leading=14, textColor=colors.HexColor(TEAL), spaceAfter=8),
+        "kpi": ParagraphStyle("ReportKpi", fontName="ReportSansBold", fontSize=17,
+                             leading=24, textColor=colors.HexColor(INK), spaceAfter=5),
+    }
 
-    def text(value, style="BodyText"):
-        return Paragraph(escape(measured(value)).replace("\n", "<br/>"), styles[style])
+    def text(value, style="body"):
+        return Paragraph(escape(str(value)).replace("\n", "<br/>"), styles[style])
 
-    def heading(value):
-        body.extend([Spacer(1, 12), text(value, "Heading2"), Spacer(1, 5)])
-
-    def paragraph(value):
-        body.append(text(value))
-
-    def table(headers, rows, widths=None):
-        items = [[text(value) for value in headers]]
-        items.extend([[text(value) for value in row] for row in rows])
-        if len(items) == 1:
-            paragraph("No recorded entries.")
-            return
+    def table(value):
+        if not value["rows"]:
+            return []
+        columns = value["columns"]
+        count = len(columns)
+        widths = {
+            2: [155, 361], 3: [40, 140, 336], 4: [32, 125, 70, 289],
+            5: [180, 84, 84, 84, 84], 6: [156, 72, 72, 72, 72, 72],
+        }.get(count, [WIDTH / count] * count)
+        if value["title"].startswith("Statistics and trends"):
+            widths = [216, 75, 75, 75, 75]
+        if value["title"] == "Last observed storage":
+            widths = [180, 84, 84, 84, 84]
+        items = [[text(value, "tablehead") for value in columns]]
+        items.extend([[text(value, "table") for value in row] for row in value["rows"]])
         grid = LongTable(items, colWidths=widths, repeatRows=1, hAlign="LEFT", splitInRow=1)
-        grid.setStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6f2f2")),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#d5dfe3")),
-                ("LEFTPADDING", (0, 0), (-1, -1), 6),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        grid.setStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8f3f3")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f7f9fb")]),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#bed6d8")),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ])
+        return [text(value["title"], "subheading"), grid, Spacer(1, 9)]
+
+    def cards(values):
+        cells = []
+        for value in values:
+            cells.append([text(value["label"], "small"), text(value["value"], "kpi"),
+                          text(value["detail"] + " [" + value["reference"] + "]", "small")])
+        if len(cells) % 3:
+            cells += [""] * (3 - len(cells) % 3)
+        rows = [cells[index:index + 3] for index in range(0, len(cells), 3)]
+        grid = Table(rows, colWidths=[172] * 3, hAlign="LEFT")
+        grid.setStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#eef6f6")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#d5e6e7")),
+            ("INNERGRID", (0, 0), (-1, -1), 4, colors.white),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ("TOPPADDING", (0, 0), (-1, -1), 9),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+        ])
+        return grid
+
+    body = [text("APPMONITOR AI / SESSION REPORT", "brand"),
+            text(document["title"], "title"), text(document["subtitle"]),
+            text("Generated " + document["generated_at"] + " · Saved evidence", "small"),
+            Spacer(1, 5)]
+    pictures = dict(figures)
+    for part in document["sections"]:
+        body.append(CondPageBreak(85))
+        body.append(text(f"{part['number']:02}  {part['title']}", "heading"))
+        if part["cards"]:
+            body.extend([cards(part["cards"]), Spacer(1, 10)])
+        body.extend(text(value) for value in part["paragraphs"])
+        for value in part["tables"]:
+            body.extend(table(value))
+        for graph in part["graphs"]:
+            if graph["name"] not in pictures:
+                continue
+            block = [
+                text(graph["title"] + " [" + graph["reference"] + "]", "subheading"),
+                Image(io.BytesIO(pictures[graph["name"]]), width=WIDTH, height=149),
+                text(graph["caption"], "small"), Spacer(1, 6),
             ]
-        )
-        body.append(grid)
+            body.append(KeepTogether(block))
+        if part["number"] == 4 and not part["graphs"]:
+            body.append(text("No numeric samples are available for graphs."))
+        for item in part["items"]:
+            title = item["title"] + (f" · {item['badge']}" if item.get("badge") else "")
+            title += " [" + item["reference"] + "]" if item.get("reference") else ""
+            body.append(text(title, "subheading"))
+            body.append(text(item["text"]))
+            if item.get("detail"):
+                body.append(text(item["detail"], "small"))
+            if item.get("significance"):
+                body.append(text("Why it matters: " + item["significance"]))
+            if item.get("evidence"):
+                body.extend(table({"title": "Measured evidence", "columns": ["Measurement", "Recorded value"],
+                                   "rows": item["evidence"]}))
 
-    body.append(text("AppMonitor AI", "Title"))
-    body.append(text("Performance & Investigation Report", "Heading1"))
-    session, summary = snapshot["session"], snapshot["summary"]
-    paragraph(f"{snapshot['mode'].upper()} monitoring | Generated {snapshot['generated_at']}")
-    heading("Capture details")
-    table(
-        ["Field", "Recorded value"],
-        [
-            (key.replace("_", " "), value)
-            for key, value in session.items()
-            if key not in {"counter_totals", "counter_coverage"}
-        ],
-        [1.7 * inch, 5.2 * inch],
-    )
-    paragraph(
-        f"Duration: {measured(summary.get('duration_seconds'))} seconds. "
-        f"Samples: {summary.get('sample_count', 0)}. "
-        f"Observed sample window: {measured(summary.get('observed_seconds'))} seconds."
-    )
-    paragraph(f"Sampling details: {measured(summary.get('sampling'))}")
-    heading("Statistics and trends")
-    table(
-        ["Metric / scope / unit", "Mean", "Min", "Peak", "P95", "Change"],
-        [
-            (
-                f"{name} / {stat['scope']} / {stat['unit']}",
-                stat["mean"],
-                stat["min"],
-                stat["max"],
-                stat["p95"],
-                stat["net_change"],
-            )
-            for name, stat in summary.get("metrics", {}).items()
-        ],
-        [2.4 * inch, *([0.9 * inch] * 5)],
-    )
-    heading("Known counter deltas")
-    table(
-        ["Counter / scope", "Known change"],
-        counter_rows(summary.get("counter_totals", {})),
-        [4.5 * inch, 2.4 * inch],
-    )
-    heading("Last observed telemetry (not an interval average)")
-    table(
-        ["Metric", "Recorded value"], snapshot["latest_metrics"].items(), [3.4 * inch, 3.5 * inch]
-    )
-    if snapshot["storage"]:
-        heading("Last observed storage")
-        for volume in snapshot["storage"]:
-            paragraph(measured(volume))
-    heading("Data availability and limitations")
-    for item in snapshot["limitations"]:
-        paragraph(item)
-    body.append(PageBreak())
-    heading("Performance graphs")
-    paragraph(
-        "Dashed red lines mark the included anomalies relevant to each metric. "
-        "Missing samples remain gaps. Graphs are distinct from cumulative counter deltas."
-    )
-    if not figures:
-        paragraph("No numeric samples are available for graphs.")
-    for _name, content in figures:
-        body.append(Image(io.BytesIO(content), width=6.9 * inch, height=2.15 * inch))
-    heading("Rule-based and Isolation Forest findings")
-    paragraph(
-        f"Analytics: {snapshot['analysis']['status']}. "
-        f"ML status: {measured(snapshot['analysis'].get('ml_status'))}. "
-        f"Included anomalies: {len(snapshot['anomalies']['items'])} / "
-        f"{snapshot['anomalies']['total']}."
-    )
-    for finding in snapshot["anomalies"]["items"]:
-        paragraph(
-            f"{finding['severity']} | {finding['method']} | {finding['kind']} | "
-            f"{finding['timestamp']} - {finding['ended_at']}"
-        )
-        paragraph(finding["explanation"])
-        paragraph("Measured evidence: " + measured(finding["evidence"]))
-    if not snapshot["anomalies"]["items"]:
-        paragraph("No stored findings. This is not proof of problem-free operation.")
-    ai = snapshot["investigation"]
-    heading("AI investigation and supporting evidence")
-    paragraph(
-        f"Status at generation: {ai['status']}; investigation ID: {ai.get('id', 'unavailable')}"
-    )
-    if ai.get("reason"):
-        paragraph(ai["reason"])
-    conclusion = ai.get("conclusion", {})
-    for key, label in [
-        ("observations", "AI observations (evidence-linked interpretations)"),
-        ("hypotheses", "Possible root causes (unverified hypotheses)"),
-        ("recommendations", "Recommendations"),
-    ]:
-        heading(label)
-        for item in conclusion.get(key, []):
-            paragraph(item["text"])
-            paragraph(
-                f"Evidence: {', '.join(item['evidence_ids'])}. "
-                f"AI confidence: {item.get('confidence', 'not provided')}"
-            )
-        if not conclusion.get(key):
-            paragraph("No AI findings available in this section.")
-    for item in conclusion.get("uncertainties", []):
-        paragraph("AI uncertainty: " + item)
-    heading("Diagnostic tool evidence and security observations")
-    for tool in ai.get("tools", []):
-        paragraph(f"{tool['id']} | {tool['name']} | {tool['status']}")
-        result = tool.get("result", {})
-        if tool["name"] == "run_security_scan":
-            paragraph(
-                f"Scanner: {result.get('scanner', 'unavailable')}; "
-                f"findings: {result.get('finding_count', 'unavailable')}; "
-                f"coverage: {measured(result.get('coverage'))}"
-            )
-            for finding in result.get("findings", []):
-                paragraph(measured(finding))
-        else:
-            paragraph("Validated inputs: " + measured(tool.get("arguments", {})))
-            evidence = measured(result)
-            paragraph("Recorded result: " + evidence[:5000])
-            if len(evidence) > 5000:
-                paragraph(
-                    "PDF evidence excerpt is limited to 5000 characters; the dashboard "
-                    "preview retains the full bounded redacted tool record."
-                )
-    paragraph(
-        "Static security findings do not establish performance causation or complete security."
-    )
-    heading("Approval and verification")
-    paragraph(measured(ai.get("approval", "No proposed action/decision available.")))
-    paragraph(measured(ai.get("verification", "No verification available.")))
-    paragraph("Report generation never approves actions or implies successful remediation.")
-
-    def footer(canvas, document):
-        canvas.setFont("ReportSans", 8)
-        canvas.setFillColor(colors.HexColor("#61707e"))
-        canvas.drawString(40, 24, "AppMonitor AI | Stored evidence | UTC")
-        canvas.drawRightString(570, 24, f"Page {document.page}")
+    def chrome(canvas, page):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.HexColor("#cddce2"))
+        canvas.line(48, 756, 564, 756)
+        canvas.setFont("ReportSans", 7)
+        canvas.setFillColor(colors.HexColor(MUTED))
+        canvas.drawString(48, 765, "AppMonitor AI  |  " + snapshot["mode"].title() + " monitoring")
+        canvas.drawRightString(564, 765, "Performance & investigation")
+        canvas.line(48, 34, 564, 34)
+        canvas.drawString(48, 22, "Recorded evidence · AI hypotheses are unverified · UTC")
+        canvas.drawRightString(564, 22, f"Page {page.page}")
+        canvas.restoreState()
 
     SimpleDocTemplate(
-        output,
-        pagesize=(612, 792),
-        rightMargin=40,
-        leftMargin=40,
-        topMargin=38,
-        bottomMargin=40,
-        title="AppMonitor AI Performance Report",
+        output, pagesize=(612, 792), rightMargin=48, leftMargin=48,
+        topMargin=49, bottomMargin=48, title="AppMonitor AI Performance Report",
         author="AppMonitor AI",
-    ).build(body, onFirstPage=footer, onLaterPages=footer)
+    ).build(body, onFirstPage=chrome, onLaterPages=chrome)
     return output.getvalue()
 
 
@@ -293,6 +235,7 @@ def render(snapshot, records):
             snapshot["limitations"].append(
                 "Full CSV exceeds the 32 MiB export bound; use the paginated metrics API."
             )
+        snapshot["presentation"] = build_presentation(snapshot)
         artifacts.append(("pdf", "report", "application/pdf", pdf_bytes(snapshot, figures)))
         if any(len(content) > 32 * 1024**2 for _, _, _, content in artifacts):
             raise ValueError("Artifact exceeds size limit")

@@ -74,3 +74,31 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - run: npm run test:agent-e2e
+
+  report-review:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check scripts/generate_report_examples.py
+      - run: python -m ruff format --check --diff scripts/generate_report_examples.py
+        if: ${{ !cancelled() }}
+      - run: python -m scripts.generate_report_examples --output-dir data/report-review --emit-review-images
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: milestone-5-readable-reports
+          path: |
+            backend/data/report-review/**/*.pdf
+            backend/data/report-review/**/*.png
+            backend/data/report-review/**/*.csv
+            backend/data/report-review/**/layout-review.json
+          if-no-files-found: error
+          retention-days: 14

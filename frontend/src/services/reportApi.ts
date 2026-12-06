@@ -8,9 +8,23 @@ export interface ReportInfo {
   created_at: string; completed_at: string | null; error: string | null; investigation_id: string | null
   artifacts: { id: string; kind: string; name: string; bytes: number; sha256: string }[]
 }
+export interface ReadableReport {
+  schema_version: number; title: string; subtitle: string; generated_at: string
+  references: { ref: string; id: string; type: string; description: string }[]
+  sections: {
+    number: number; title: string; paragraphs: string[]
+    cards: { label: string; value: string; detail: string; reference: string }[]
+    tables: { title: string; columns: string[]; rows: string[][] }[]
+    graphs: { name: string; title: string; reference: string; scope: string; caption: string }[]
+    items: { title: string; text: string; detail?: string; badge?: string; reference?: string; significance?: string; evidence?: string[][] }[]
+  }[]
+}
 export interface ReportPreview {
+  presentation?: ReadableReport
+  legacy_layout?: boolean
   report: ReportInfo
   snapshot: {
+    presentation?: ReadableReport
     mode: AnalysisMode; generated_at: string; session: Record<string, unknown>; summary: Analysis['summary']
     analysis: { status: string; ml_status: Record<string, unknown>; config: Record<string, unknown>; error?: string | null }
     anomalies: { items: Anomaly[]; total: number; limit: number }
