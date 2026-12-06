@@ -222,3 +222,42 @@ class AgentApproval(Base):
     decided_at: Mapped[str | None] = mapped_column(String)
     status: Mapped[str] = mapped_column(String)
     result: Mapped[dict] = mapped_column(JSON)
+
+
+
+class Report(Base):
+    __tablename__ = "reports"
+    __table_args__ = (
+        CheckConstraint(
+            "(process_session_id IS NOT NULL AND system_session_id IS NULL) OR "
+            "(process_session_id IS NULL AND system_session_id IS NOT NULL)"
+        ),
+        UniqueConstraint("scope_key", "version"),
+    )
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    scope_key: Mapped[str] = mapped_column(String, index=True)
+    active_key: Mapped[str | None] = mapped_column(String, unique=True)
+    mode: Mapped[str] = mapped_column(String)
+    process_session_id: Mapped[str | None] = mapped_column(ForeignKey("sessions.id"))
+    system_session_id: Mapped[str | None] = mapped_column(ForeignKey("system_sessions.id"))
+    version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String, index=True)
+    created_at: Mapped[str] = mapped_column(String)
+    completed_at: Mapped[str | None] = mapped_column(String)
+    use_ai: Mapped[bool] = mapped_column()
+    automatic: Mapped[bool] = mapped_column()
+    investigation_id: Mapped[str | None] = mapped_column(ForeignKey("investigations.id"))
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(String)
+
+
+class ReportArtifact(Base):
+    __tablename__ = "report_artifacts"
+    __table_args__ = (UniqueConstraint("report_id", "kind", "name"),)
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    report_id: Mapped[str] = mapped_column(ForeignKey("reports.id"), index=True)
+    kind: Mapped[str] = mapped_column(String)
+    name: Mapped[str] = mapped_column(String)
+    media_type: Mapped[str] = mapped_column(String)
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    sha256: Mapped[str] = mapped_column(String)

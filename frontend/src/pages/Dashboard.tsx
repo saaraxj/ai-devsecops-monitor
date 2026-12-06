@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CircleStop, Play, RefreshCw, Search } from 'lucide-react'
 import { Sidebar, type MonitoringMode } from '../components/Sidebar'
+import { ReportProgress } from '../components/ReportProgress'
 import { MetricChart } from '../components/MetricChart'
 import { useSessionStream } from '../hooks/useSessionStream'
 import { api, errorMessage, type ProcessInfo, type Session } from '../services/api'
 
-export default function Dashboard({ onModeChange }: { onModeChange?: (mode: MonitoringMode) => void }) {
+export default function Dashboard({ onModeChange, onOpenReport }: { onModeChange?: (mode: MonitoringMode) => void; onOpenReport?: (sessionId: string) => void }) {
   const [processes, setProcesses] = useState<ProcessInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -85,6 +86,7 @@ export default function Dashboard({ onModeChange }: { onModeChange?: (mode: Moni
         {error || streamError || session?.error}
       </div>}
 
+      {session && session.state !== 'running' && <ReportProgress mode="process" sessionId={session.id} onOpen={() => onOpenReport?.(session.id)} />}
       <section className="panel mt-7" aria-labelledby="target-heading">
         <div className="flex items-center justify-between gap-3 mb-5"><h2 id="target-heading">Target process</h2>
           <button className="button-secondary" onClick={() => void refreshProcesses()} disabled={loading}>

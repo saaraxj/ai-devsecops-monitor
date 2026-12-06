@@ -59,3 +59,5 @@ footer { font-size: 10px; color: #7c8a9c; margin-top: 28px; line-height: 1.7; }
 @media (max-width: 1250px) { .process-controls { grid-template-columns: 1fr 1fr 100px; } .process-controls button { justify-self: start; } }
 @media (max-width: 960px) { .app-shell { grid-template-columns: 1fr; } .sidebar { padding: 16px 24px; flex-direction: row; align-items: center; flex-wrap: wrap; } .sidebar-caption, .sidebar-note { display: none; } .nav-active { margin-left: auto; } .chart-grid { grid-template-columns: 1fr; } .chart { height: 210px; } }
 @media (max-width: 560px) { main { padding: 25px 16px; } .sidebar { padding: 14px 16px; } .brand { width: 100%; } .nav-active { margin-left: 0; } .process-controls { grid-template-columns: 1fr; } .process-controls button { width: 100%; } .session-strip { grid-template-columns: 1fr 1fr; } .panel { padding: 17px; } }
+
+.report-figure { display: block; width: 100%; max-width: 100%; height: auto; margin-top: 18px; }

@@ -9,16 +9,20 @@ from app.agents.service import InvestigationService
 from app.analytics.service import AnalyticsService
 from app.api.analytics_routes import router as analytics_router
 from app.api.investigation_routes import router as investigation_router
+from app.api.report_routes import router as report_router
 from app.api.routes import router
 from app.api.system_routes import router as system_router
 from app.core.config import Settings
 from app.db.database import Database
 from app.monitoring.service import MonitoringService
 from app.monitoring.system_service import SystemMonitoringService
+from app.reporting.config import ReportConfig
+from app.reporting.service import ReportService
 
 
 def create_app(
-    settings: Settings | None = None, agent_config=None, agent_provider_factory=None
+    settings: Settings | None = None, agent_config=None, agent_provider_factory=None,
+    report_config=None
 ) -> FastAPI:
     settings = settings or Settings.from_env()
 
@@ -32,6 +36,9 @@ def create_app(
             database, agent_config or AgentConfig.from_env(), agent_provider_factory
         )
         investigations.recover()
+        reports = ReportService(database, analytics, investigations,
+                                report_config or ReportConfig.from_env())
+        reports.recover()
         monitor = MonitoringService(database)
         monitor.recover()
         system_monitor = SystemMonitoringService(database)
@@ -40,14 +47,18 @@ def create_app(
         application.state.system_monitor = system_monitor
         application.state.analytics = analytics
         application.state.investigations = investigations
+        application.state.reports = reports
         monitor.analytics = analytics
         system_monitor.analytics = analytics
+        monitor.reports = reports
+        system_monitor.reports = reports
         try:
             yield
         finally:
             await monitor.shutdown()
             await system_monitor.shutdown()
             await analytics.shutdown()
+            await reports.shutdown()
             await investigations.shutdown()
             database.engine.dispose()
 
@@ -71,6 +82,7 @@ def create_app(
     application.include_router(system_router)
     application.include_router(analytics_router)
     application.include_router(investigation_router)
+    application.include_router(report_router)
     return application
 
 

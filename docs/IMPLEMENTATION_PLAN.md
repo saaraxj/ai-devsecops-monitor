@@ -50,7 +50,7 @@ or master-specification edits. Windows M2 verification remains pending.
 
 ## Deferred
 
-Milestone 5 reports and exports, Milestone 6 final integration.
+Milestone 6 final integration. Milestone 5 is implemented below.
 Do not change the master specification.
 
 ## Milestone 3 — complete, merged
@@ -81,7 +81,7 @@ training status. Added nullable process I/O with repeatable legacy migration,
 Analytics/Anomalies UI with historical charts/markers, and bounded workloads.
 Actual validation and remaining Windows limits: MILESTONE_3_VALIDATION.md.
 
-## Milestone 4 — implemented, awaiting review
+## Milestone 4 — complete, merged and locally Windows-tested
 
 Base main 1e10541 includes merged M3 and the user's frontend dependency updates. Uploaded
 M4 request and master agent/security/API/UI sections read. Preserve M1–M3 and the
@@ -137,5 +137,38 @@ full Conclusion schema is rejected with 400 in both structured paths. Keep the
 working native protocol/model and the internal strict Conclusion model unchanged.
 Use one shared conservative provider schema, add incremental and independent
 schema-feature probes, and validate every generated conclusion internally before
-the existing evidence/approval checks. Verify through CI; corrected live requests
-still require local confirmation. See GEMINI_DIAGNOSTICS.md for exact commands.
+the existing evidence/approval checks. Verify through CI; the user subsequently confirmed successful local Windows testing, including the
+latest Gemini fixes. M4 is complete; this change preserves that adapter/protocol. See GEMINI_DIAGNOSTICS.md for exact commands.
+
+
+## Milestone 5 — implemented; validation and review in progress
+
+Base main 65e2d33 includes merged PR #7 and Gemini schema/protocol fixes. Read the
+master specification (especially section 10), README, plan and M4 architecture
+before extending the existing lifecycle, analytics and investigation services.
+M4 completion is based on the user's local Windows confirmation, not a new live
+provider claim from this environment.
+
+- Queue reports automatically after a terminal capture/Stop in both modes.
+  Wait for M3 analysis and bounded M4 findings asynchronously, using actual stored
+  data and deterministic fallback when AI/ML/analytics is unavailable.
+- Reuse the latest session investigation, or start the genuine M4 LangGraph flow
+  when configured. Do not modify tool selection, evidence validation or approvals.
+- Persist immutable versioned report snapshots, metadata, status and hash-checked
+  PDF/CSV/PNG artifacts in additive SQLite tables; unique active keys deduplicate.
+- Render ReportLab PDF and Matplotlib charts, scoped statistical tables, counter
+  deltas, rule/Isolation Forest findings, redacted AI/tool/security evidence,
+  qualified hypotheses/recommendations, approval status and explicit limitations.
+- Add generation/regeneration/history/status/preview/download APIs without client
+  filesystem paths. CSV contains original recorded metrics, not chart downsampling.
+- Add Reports selection/history/progress/preview/download controls and post-Stop
+  progress access while preserving running monitoring views.
+- Test both modes, real Stop flows, AI reuse/failure/incomplete/approval safeguards,
+  empty/no-model cases, artifact validity, redaction, integrity, persistence,
+  duplicate jobs and regeneration. Preserve existing M1–M4 regression assertions.
+- Update Windows setup and validation instructions. Master specification unchanged;
+  no M6 work. See MILESTONE_5.md for bounds and actual validation record.
+
+The selected Cloud executor failed provisioning. Repository edits use the GitHub
+connector on feature/report-generation; actual execution is through GitHub Actions.
+Native Windows manual UI testing and new live Gemini validation are not assumed.

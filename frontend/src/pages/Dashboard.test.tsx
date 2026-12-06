@@ -8,6 +8,7 @@ vi.mock('../services/api', async importOriginal => ({
   ...await importOriginal<typeof import('../services/api')>(),
   api: { processes: vi.fn(), sessions: vi.fn(), start: vi.fn(), stop: vi.fn() },
 }))
+vi.mock('../components/ReportProgress', () => ({ ReportProgress: () => null }))
 vi.mock('../components/MetricChart', () => ({
   MetricChart: ({ title, metrics }: { title: string; metrics: unknown[] }) =>
     <section aria-label={`${title} chart`}>{title}: {metrics.length} samples</section>,

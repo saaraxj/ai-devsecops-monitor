@@ -27,6 +27,7 @@ class MonitoringService:
         self.tasks: dict[str, tuple[asyncio.Task, asyncio.Event]] = {}
         self.lock = asyncio.Lock()
         self.analytics = None
+        self.reports = None
 
     def recover(self):
         with self.database.session.begin() as db:
@@ -179,6 +180,11 @@ class MonitoringService:
                     self.analytics.schedule(self.analysis_mode, session.id)
                 except Exception:
                     logger.exception("Unable to schedule analysis for %s", session.id)
+            if self.reports and self.reports.config.automatic:
+                try:
+                    self.reports.schedule(self.analysis_mode, session.id, automatic=True)
+                except Exception:
+                    logger.warning("Unable to queue automatic report for %s", session.id)
 
     async def stop(self, session_id: str) -> SessionInfo:
         self.get(session_id)

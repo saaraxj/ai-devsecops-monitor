@@ -11,3 +11,5 @@ langgraph>=1,<2
 langchain-core>=1.8.5,<2
 langchain-google-genai>=4.5.4,<5
 google-genai>=3.3.0,<4
+reportlab>=4.4,<5
+matplotlib>=3.10,<4
