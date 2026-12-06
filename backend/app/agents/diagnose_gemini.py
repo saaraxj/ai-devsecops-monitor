@@ -139,7 +139,9 @@ class NativeProbes:
             validate_conclusion(result)
         except Exception as exc:
             raise failure_for(
-                exc, "structured_output_parse", self.config.model,
+                exc,
+                "structured_output_parse",
+                self.config.model,
                 Redactor([self.config.api_key.get_secret_value()]),
             ) from exc
 
@@ -157,7 +159,9 @@ class NativeProbes:
             return result
         except Exception as exc:
             raise failure_for(
-                exc, "structured_output_parse", self.config.model,
+                exc,
+                "structured_output_parse",
+                self.config.model,
                 Redactor([self.config.api_key.get_secret_value()]),
             ) from exc
 
@@ -211,12 +215,16 @@ async def run_schema_probes(native, config, selection, redactor, emit):
             failures.append(name)
         result["elapsed_seconds"] = round(time.monotonic() - started, 3)
         emit(json.dumps(result))
-    emit(json.dumps({
-        "stage": "schema_summary",
-        "failed_probes": failures,
-        "first_failed_probe": failures[0] if failures else None,
-        "live_requests_requested": True,
-    }))
+    emit(
+        json.dumps(
+            {
+                "stage": "schema_summary",
+                "failed_probes": failures,
+                "first_failed_probe": failures[0] if failures else None,
+                "live_requests_requested": True,
+            }
+        )
+    )
     return 1 if failures else 0
 
 

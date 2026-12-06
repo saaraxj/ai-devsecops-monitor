@@ -65,9 +65,17 @@ def test_wire_schema_is_inline_non_nullable_and_preserves_every_internal_field()
 @pytest.mark.parametrize(
     "case",
     [
-        "unknown_root", "unknown_claim", "empty_evidence", "long_claim", "too_many_claims",
-        "invalid_confidence", "unsafe_action", "samples_out_of_bounds",
-        "interval_out_of_bounds", "unknown_action_argument", "long_reason",
+        "unknown_root",
+        "unknown_claim",
+        "empty_evidence",
+        "long_claim",
+        "too_many_claims",
+        "invalid_confidence",
+        "unsafe_action",
+        "samples_out_of_bounds",
+        "interval_out_of_bounds",
+        "unknown_action_argument",
+        "long_reason",
     ],
 )
 def test_wire_simplification_does_not_relax_backend_validation(case):
@@ -83,9 +91,9 @@ def test_wire_simplification_does_not_relax_backend_validation(case):
     elif case == "too_many_claims":
         value["observations"] *= 13
     elif case == "invalid_confidence":
-        value["hypotheses"] = [{
-            "text": "Possible cause.", "evidence_ids": ["tool:actual"], "confidence": "certain"
-        }]
+        value["hypotheses"] = [
+            {"text": "Possible cause.", "evidence_ids": ["tool:actual"], "confidence": "certain"}
+        ]
     else:
         value["proposal"] = proposal()
         if case == "unsafe_action":
@@ -107,10 +115,15 @@ def test_both_sdk_paths_use_only_the_shared_compatible_response_schema():
     provider = GeminiProvider(config, ToolRegistry(None, config))
     wire = provider_conclusion_schema()
     request = provider.client._prepare_request(
-        provider.messages({
-            "context": {"mode": "system", "session_id": "capture"},
-            "capabilities": {}, "evidence": [], "round": 0, "limits": {},
-        }),
+        provider.messages(
+            {
+                "context": {"mode": "system", "session_id": "capture"},
+                "capabilities": {},
+                "evidence": [],
+                "round": 0,
+                "limits": {},
+            }
+        ),
         response_json_schema=wire,
         response_mime_type="application/json",
     )
@@ -123,11 +136,15 @@ def test_both_sdk_paths_use_only_the_shared_compatible_response_schema():
 
     def generate(contents, **options):
         captured.append(options)
-        return types.GenerateContentResponse(candidates=[
-            types.Candidate(content=types.Content(role="model", parts=[
-                types.Part.from_text(text=json.dumps(payload()))
-            ]))
-        ])
+        return types.GenerateContentResponse(
+            candidates=[
+                types.Candidate(
+                    content=types.Content(
+                        role="model", parts=[types.Part.from_text(text=json.dumps(payload()))]
+                    )
+                )
+            ]
+        )
 
     native.generate = generate
     try:
@@ -141,7 +158,12 @@ def test_incremental_probes_isolate_components_then_compare_single_features():
     probes = structured_probes()
     names = list(probes)
     assert names[:6] == [
-        "minimal", "observations", "hypotheses", "recommendations", "uncertainties", "production"
+        "minimal",
+        "observations",
+        "hypotheses",
+        "recommendations",
+        "uncertainties",
+        "production",
     ]
     assert probes["production"] == provider_conclusion_schema()
     assert set(probes["minimal"]["properties"]) == {"summary"}
@@ -176,16 +198,21 @@ def test_probe_runner_continues_after_provider_error_without_exposing_payloads()
         def schema_probe(self, schema):
             self.seen.append(deepcopy(schema))
             if "additionalProperties" in schema:
-                raise ClientError(400, {"error": {
-                    "code": 400, "status": "INVALID_ARGUMENT", "message": f"{KEY} {PRIVATE}"
-                }})
+                raise ClientError(
+                    400,
+                    {
+                        "error": {
+                            "code": 400,
+                            "status": "INVALID_ARGUMENT",
+                            "message": f"{KEY} {PRIVATE}",
+                        }
+                    },
+                )
             return payload()
 
     native = Probe()
     lines = []
-    assert asyncio.run(run_schema_probes(
-        native, config, "all", Redactor([KEY]), lines.append
-    )) == 1
+    assert asyncio.run(run_schema_probes(native, config, "all", Redactor([KEY]), lines.append)) == 1
     records = [json.loads(line) for line in lines]
     assert len(native.seen) == len(structured_probes())
     assert next(item for item in records if item.get("probe") == "production")["status"] == "passed"
