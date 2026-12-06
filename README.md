@@ -67,7 +67,7 @@ flowchart TD
 Stop commits terminal measurements before scheduling analytics and reports.
 Numerical analysis and rendering run in worker threads; report jobs have bounded
 waits for M3/M4 findings. Reports reuse validated investigations; formatting makes
-no additional Gemini request. Shutdown drains report producers before analytics,
+no additional Gemini request. Shutdown stops report producers before waiting for analytics,
 and startup marks unfinished jobs interrupted instead of replaying actions.
 
 Testing uses pytest, Vitest, Playwright/Chromium, Ruff, ESLint, Bandit, Semgrep,
@@ -201,8 +201,9 @@ Actionable Recommendations, Verification/Limitations and a Technical Appendix.
 Short evidence references retain traceability; raw records remain in the expanded
 dashboard appendix. Readable labels, units and UTC timestamps do not alter data.
 
-History survives backend restarts. Graceful shutdown drains bounded jobs;
-unclean restart marks running captures/jobs interrupted with retry guidance.
+History survives backend restarts. Graceful shutdown stops captures, cancels
+outstanding report/investigation jobs and waits for analytics. An unclean restart
+marks running captures/jobs interrupted with retry guidance.
 A pending approval is never automatically executed after restart. Generate or
 regenerate explicitly when needed.
 

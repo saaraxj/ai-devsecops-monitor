@@ -33,7 +33,7 @@ being deferred describe their original scope, not current status.
   native history handling, tool boundaries, and redesigned reports.
 - Capture a terminal **actual** application sample on Stop, including immediate
   Stop; preserve idempotency, PID identity and ongoing system capture.
-- Drain report producers before analytics on shutdown. Validate restart recovery
+- Stop/cancel report producers before waiting for analytics on shutdown. Validate recovery
   for running captures, analysis/training, tools, investigations and report jobs;
   pending human approval never auto-executes.
 - Reject oversized analysis/report jobs with a count query before loading metric

@@ -251,7 +251,8 @@ missing metrics must produce explicit limitations instead of simulated findings.
 - Stop the local backend, then load/refresh the dashboard. It must show a useful
   connection error and empty/unavailable data rather than a blank page. Restore
   the backend and refresh. Post-Stop report status retries transient failures.
-- Ctrl+C gracefully drains bounded capture/report/analytics work. For a reproducible
+- Ctrl+C stops collectors, cancels outstanding report/investigation jobs with an
+  interrupted state, and waits for analytics. For a reproducible
   **unclean** restart, use the owned-server validator below, which kills only its
   own subprocess, never your running operator service. Interrupted work is marked
   interrupted on restart; explicit retry does not overwrite completed versions.

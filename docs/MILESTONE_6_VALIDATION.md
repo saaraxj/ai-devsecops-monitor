@@ -22,7 +22,7 @@ The PR remains subject to review and the Windows acceptance checklist; no merge.
 | Issue | Fix | Evidence |
 |---|---|---|
 | Immediate application Stop could leave no sample before the first interval | Capture one actual terminal sample, as system mode already does; no repeated-Stop duplicate | Real short-capture test, RSS > 0, persisted WebSocket replay and idempotency |
-| Report work can still produce/await analysis during shutdown | Drain report producers before draining analytics, after both collectors stop | Lifecycle ordering regression plus actual-server crash/restart check |
+| Report work can still produce/await analysis during shutdown | Stop/cancel report producers before waiting for analytics, after both collectors stop | Lifecycle ordering regression plus actual-server crash/restart check |
 | Analysis/report enqueue decoded up to 100,000 metric JSON records on the API event loop | Validate scope/completion and count rows before enqueue; load full measurements only in worker work | Both-mode oversized-bound tests; no measurement deletion |
 | Status/history/PDF downloads hydrated entire saved report snapshots | Select metadata columns only; download checks completion without preview construction | SQL query listener verifies no reports.snapshot read; existing artifact hash/binding tests |
 | Unexpected analytics exception text could expose private evidence | Log exception class and job key, expose sanitized guidance; preserve known backend-authored baseline validation errors | Regression injects private text and asserts it is absent from API/logs |
