@@ -116,3 +116,26 @@ master spec are unchanged. Actual checks: 100 backend, 14 frontend, 9 regression
 browser + 2 agent browser tests pass; Ruff/Bandit/dependency/lint/build checks pass.
 Actual Semgrep local-rule smoke scan also passes. No live Gemini key/native Windows
 verification in this workspace. Details: MILESTONE_4.md and MILESTONE_4_VALIDATION.md.
+
+
+## Milestone 4 live Gemini compatibility follow-up
+
+Preserve M1–M4 and the master specification. Fix native tool-history/response pairing,
+explicit no-argument declarations, JSON-output selection/parsing and sanitized
+stage-specific diagnostics. Update the configurable default to gemini-3.5-flash-lite
+and SDK compatibility floors. Add no-key regressions and a standalone live diagnostic
+for text, native functions, tool-response continuation, full Conclusion JSON schema
+and the production adapter. No M5 work. The Cloud executor failed to provision for
+this task: code and validation are handled through the repository/CI; no local or
+live provider success is assumed. See GEMINI_DIAGNOSTICS.md for Windows commands.
+
+
+### Structured-output schema follow-up on PR #7
+
+User live Windows diagnostics confirm text/tools/continuation succeed and the old
+full Conclusion schema is rejected with 400 in both structured paths. Keep the
+working native protocol/model and the internal strict Conclusion model unchanged.
+Use one shared conservative provider schema, add incremental and independent
+schema-feature probes, and validate every generated conclusion internally before
+the existing evidence/approval checks. Verify through CI; corrected live requests
+still require local confirmation. See GEMINI_DIAGNOSTICS.md for exact commands.

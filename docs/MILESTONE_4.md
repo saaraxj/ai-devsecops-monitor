@@ -80,7 +80,8 @@ Default investigation limits: four Gemini selection rounds, eight diagnostic cal
 (including initial evidence and final integrity check), 150 seconds overall, 30
 seconds per Gemini call, one provider retry, and 20 seconds per scanner. Tool
 cleanup has a bounded grace period; queued jobs wait for a worker. Provider output
-is capped at 3,072 tokens per request. Rate limits, malformed responses, timeouts
+is capped at 8,192 tokens per request by default (`AGENT_MAX_OUTPUT_TOKENS`, validated
+256–32,768). Model sampling/thinking defaults are preserved. Rate limits, malformed responses, timeouts
 and SDK failures produce sanitized failures, not fabricated findings.
 
 ## Approval and verification
@@ -107,8 +108,9 @@ and back up SQLite before upgrading. Edit `backend/.env` (never commit the key):
 
 ```dotenv
 GEMINI_API_KEY=your-backend-only-key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 AGENT_AI_TIMEOUT_SECONDS=30
+AGENT_MAX_OUTPUT_TOKENS=8192
 AGENT_AI_RETRIES=1
 AGENT_TIMEOUT_SECONDS=150
 AGENT_TOOL_TIMEOUT_SECONDS=20
@@ -226,6 +228,17 @@ The first suite includes existing M1–M3 workflows and the missing-key UI. The 
 suite verifies both modes, live progress/evidence, approval/rejection, actual
 follow-up, persisted history after reload, and desktop/mobile layout. Browser tests
 must run on the same host as the backend to discover their actual Node process.
+
+## Live Gemini troubleshooting
+
+See [the staged Gemini diagnostic guide](GEMINI_DIAGNOSTICS.md) for SDK compatibility,
+exact PowerShell commands, sanitized failure stages and known protocol fixes. The
+selection conversation preserves original native model messages and opaque thought
+signatures in memory, followed by a matching native tool response for every call.
+Budget-skipped calls receive an explicit denial, never fabricated evidence. Final
+findings use a separate, explicit native JSON-schema request with strict backend
+validation. Missing keys and failures remain honest; live success requires actual
+provider requests.
 
 ## APIs
 

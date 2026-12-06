@@ -9,8 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, f
 class AgentConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     api_key: SecretStr = Field(default=SecretStr(""), repr=False)
-    model: str = Field(default="gemini-2.5-flash", min_length=1, max_length=120)
+    model: str = Field(default="gemini-3.5-flash-lite", min_length=1, max_length=120)
     ai_timeout_seconds: float = Field(default=30, ge=0.1, le=120)
+    ai_max_output_tokens: int = Field(default=8192, ge=256, le=32768)
     ai_retries: int = Field(default=1, ge=0, le=2)
     investigation_timeout_seconds: float = Field(default=150, ge=1, le=600)
     tool_timeout_seconds: float = Field(default=20, ge=1, le=60)
@@ -36,8 +37,9 @@ class AgentConfig(BaseModel):
         try:
             return cls(
                 api_key=SecretStr(os.getenv("GEMINI_API_KEY", "")),
-                model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+                model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
                 ai_timeout_seconds=os.getenv("AGENT_AI_TIMEOUT_SECONDS", "30"),
+                ai_max_output_tokens=os.getenv("AGENT_MAX_OUTPUT_TOKENS", "8192"),
                 ai_retries=os.getenv("AGENT_AI_RETRIES", "1"),
                 investigation_timeout_seconds=os.getenv("AGENT_TIMEOUT_SECONDS", "150"),
                 tool_timeout_seconds=os.getenv("AGENT_TOOL_TIMEOUT_SECONDS", "20"),
