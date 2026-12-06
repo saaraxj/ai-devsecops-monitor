@@ -226,7 +226,8 @@ def main():
                 elapsed = time.monotonic() - rendering_started
                 manifest = {
                     "measurement": (
-                        "Real Uvicorn subprocess, two owned idle Python targets and one system capture"
+                        "Real Uvicorn subprocess, two owned idle Python targets"
+                        " and one system capture"
                     ),
                     "platform": platform.platform(),
                     "python": platform.python_version(),
@@ -253,12 +254,16 @@ def main():
                     "api_latency_ms": {key: summarize(values) for key, values in latencies.items()},
                     "sessions": results,
                     "limits": [
-                        ("Single bounded CI/local run; not a benchmark SLA"
-                         " or proof of hours-long stability."),
-                        ("CPU is percent of one logical CPU; baseline differences"
-                         " include API polling and host noise."),
-                        "RSS includes Python/SDK/analytics/rendering libraries, not just the collector.",
-                        "No Gemini key, live provider request or model training in this performance run.",
+                        (
+                            "Single bounded CI/local run; not a benchmark SLA"
+                            " or proof of hours-long stability."
+                        ),
+                        (
+                            "CPU is percent of one logical CPU; baseline differences"
+                            " include API polling and host noise."
+                        ),
+                        "RSS includes Python, SDK, analytics and rendering libraries.",
+                        "No Gemini request or model training in this performance run.",
                         "Windows conclusions require running the same command on Windows.",
                     ],
                 }

@@ -95,7 +95,7 @@ def run(args):
                                     "level": "ERROR",
                                     "event": "controlled_failure",
                                     "iteration": index,
-                                    "message": "Handled demonstration exception; no remediation claimed",
+                                    "message": "Handled demo exception; no remediation claimed",
                                 }
                             ),
                             flush=True,
