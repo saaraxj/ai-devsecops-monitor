@@ -4,6 +4,7 @@ import Dashboard from './pages/Dashboard'
 import SystemDashboard from './pages/SystemDashboard'
 import AnalyticsDashboard from './pages/AnalyticsDashboard'
 import ReportsDashboard from './pages/ReportsDashboard'
+import SettingsDashboard from './pages/SettingsDashboard'
 import InvestigationDashboard from './pages/InvestigationDashboard'
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
     <div hidden={mode !== 'system'}><SystemDashboard onModeChange={setMode} onOpenReport={sessionId => openReport('system', sessionId)} /></div>
     {(mode === 'analytics' || mode === 'anomalies') && <AnalyticsDashboard view={mode} onModeChange={setMode} />}
     {mode === 'reports' && <ReportsDashboard onModeChange={setMode} initialSelection={reportSelection} />}
+    {mode === 'settings' && <SettingsDashboard onModeChange={setMode} />}
     {mode === 'investigation' && <InvestigationDashboard onModeChange={setMode} />}
   </>
 }

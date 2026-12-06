@@ -2,6 +2,11 @@ import axios from 'axios'
 import type { Analysis, AnalysisMode, Anomaly } from './analyticsApi'
 import type { AgentClaim, AgentToolCall, Approval } from './investigationApi'
 
+export interface ReportAvailability {
+  automatic: boolean; new_ai_investigations: boolean; reason: string | null
+  artifact_storage: string; analysis_wait_seconds: number; investigation_wait_seconds: number
+}
+
 export const REPORT_ACTIVE = new Set(['queued', 'waiting_for_analysis', 'waiting_for_investigation', 'generating'])
 export interface ReportInfo {
   id: string; mode: AnalysisMode; session_id: string; version: number; status: string
@@ -44,6 +49,11 @@ function report(value: unknown): ReportInfo {
   return value as unknown as ReportInfo
 }
 export const reportApi = {
+  status: async (): Promise<ReportAvailability> => {
+    const { data } = await client.get('/api/reports/status')
+    if (!record(data) || typeof data.automatic !== 'boolean' || typeof data.new_ai_investigations !== 'boolean') throw new Error('Report configuration unavailable.')
+    return data as unknown as ReportAvailability
+  },
   history: async (mode: AnalysisMode, session_id?: string, offset = 0): Promise<{ items: ReportInfo[]; total: number }> => {
     const { data } = await client.get('/api/reports', { params: { mode, session_id, offset, limit: 25 } })
     if (!record(data) || !Array.isArray(data.items) || typeof data.total !== 'number') throw new Error('Report history unavailable.')

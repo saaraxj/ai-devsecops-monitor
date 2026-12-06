@@ -6,8 +6,8 @@ from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select, update
 
-from app.analytics.data import load_session
-from app.analytics.ml import ModelManager
+from app.analytics.data import load_session, validate_analysis_size
+from app.analytics.ml import BaselineValidationError, ModelManager
 from app.analytics.rules import RuleConfig, detect
 from app.analytics.statistics import prepare, summarize
 from app.db.models import Anomaly, ModelTraining, SessionAnalysis, utc_now
@@ -43,7 +43,7 @@ class AnalyticsService:
             return self.get(mode, session_id)
         config = config or RuleConfig()
         # Validate completion and enforce resource bounds before scheduling work.
-        load_session(self.database, mode, session_id)
+        validate_analysis_size(self.database, mode, session_id)
         with self.database.session.begin() as db:
             row = db.get(SessionAnalysis, key)
             if row is None:
@@ -67,18 +67,25 @@ class AnalyticsService:
             async with self.workers:
                 await asyncio.to_thread(function, *args)
         except Exception as exc:
-            logger.exception("Analytics job failed: %s", key)
+            logger.error("Analytics job failed: key=%s type=%s", key, type(exc).__name__)
+            error = (
+                str(exc.detail)
+                if isinstance(exc, HTTPException)
+                else str(exc)
+                if isinstance(exc, BaselineValidationError)
+                else "Analytics failed; check backend diagnostics and rerun"
+            )
             with self.database.session.begin() as db:
                 if key.startswith("training:"):
                     row = db.get(ModelTraining, key.removeprefix("training:"))
                     row.status, row.error, row.ended_at = (
                         "error",
-                        str(getattr(exc, "detail", exc)),
+                        error,
                         utc_now(),
                     )
                 else:
                     row = db.get(SessionAnalysis, key)
-                    row.status, row.error = "error", str(getattr(exc, "detail", exc))
+                    row.status, row.error = "error", error
         finally:
             self.tasks.pop(key, None)
 

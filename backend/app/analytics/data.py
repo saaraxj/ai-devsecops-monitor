@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.db.models import MetricSample, MonitoringSession, SystemMetricSample, SystemSession
 
@@ -38,3 +38,16 @@ def load_session(database, mode, session_id, include_metrics=True):
             for row in rows
         ]
         return metadata, records
+
+
+def validate_analysis_size(database, mode, session_id):
+    """Validate a closed capture without decoding every measurement on the API loop."""
+    metadata, _ = load_session(database, mode, session_id, include_metrics=False)
+    model = MetricSample if mode == "process" else SystemMetricSample
+    with database.session() as db:
+        count = db.scalar(
+            select(func.count()).select_from(model).where(model.session_id == session_id)
+        )
+    if count > MAX_SAMPLES:
+        raise HTTPException(422, f"Analysis supports at most {MAX_SAMPLES} samples per session")
+    return metadata

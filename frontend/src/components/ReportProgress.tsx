@@ -19,7 +19,9 @@ export function ReportProgress({ mode, sessionId, onOpen }: {
         if (disposed) return
         setReport(page.items[0]); setError(false); setChecked(true); attempts += 1
         if ((!page.items[0] && attempts < 3) || (page.items[0] && REPORT_ACTIVE.has(page.items[0].status))) timer = setTimeout(() => void poll(), 1200)
-      } catch { if (!disposed) setError(true) }
+      } catch {
+        if (!disposed) { setError(true); timer = setTimeout(() => void poll(), 3000) }
+      }
     }
     void poll()
     return () => { disposed = true; clearTimeout(timer) }

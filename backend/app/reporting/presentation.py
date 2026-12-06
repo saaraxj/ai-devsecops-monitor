@@ -447,9 +447,11 @@ def build_presentation(data):
             item.get("id"), "Anomaly", ANOMALIES.get(item.get("kind"), "Recorded anomaly"), "A"
         )
     for tool in tools:
-        reference(
+        short = reference(
             tool.get("id"), "Diagnostic record", TOOLS.get(tool.get("name"), "Diagnostic"), "D"
         )
+        if tool.get("id"):
+            aliases["tool:" + tool["id"]] = short
     inv_ref = reference(ai.get("id"), "Investigation", "Saved, validated M4 investigation", "I")
 
     def claims(key):
@@ -463,7 +465,8 @@ def build_presentation(data):
             ]
             confidence = claim.get("confidence")
             claim_text = claim.get("text", "")
-            for identifier, short in aliases.items():
+            for identifier in sorted(aliases, key=len, reverse=True):
+                short = aliases[identifier]
                 if len(identifier) >= 32 and identifier.count("-") == 4:
                     claim_text = claim_text.replace(identifier, "[" + short + "]")
             result.append(
