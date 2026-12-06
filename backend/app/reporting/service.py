@@ -14,8 +14,8 @@ from app.agents.service import fields
 from app.analytics.data import load_session
 from app.db.models import Report, ReportArtifact, utc_now
 from app.reporting.data import snapshot
-from app.reporting.render import render
 from app.reporting.presentation import build_presentation
+from app.reporting.render import render
 
 logger = logging.getLogger(__name__)
 ACTIVE = {"queued", "waiting_for_analysis", "waiting_for_investigation", "generating"}
@@ -305,9 +305,12 @@ class ReportService:
         with self.database.session() as db:
             data = db.get(Report, identifier).snapshot
         data = self.redactor.clean(data)
-        return {"report": result, "snapshot": data,
-                "presentation": data.get("presentation") or build_presentation(data),
-                "legacy_layout": "presentation" not in data}
+        return {
+            "report": result,
+            "snapshot": data,
+            "presentation": data.get("presentation") or build_presentation(data),
+            "legacy_layout": "presentation" not in data,
+        }
 
     def artifact(self, identifier, kind, name):
         self.preview(identifier)

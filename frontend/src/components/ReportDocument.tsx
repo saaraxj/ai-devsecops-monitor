@@ -30,7 +30,7 @@ export function ReportDocument({ preview }: { preview: ReportPreview }) {
           <p className="muted text-xs">{graph.scope}</p>
           {report.artifacts.some(item => item.kind === 'figure' && item.name === graph.name)
             ? <img className="report-figure" src={reportApi.figure(report.id, graph.name)}
-                alt={graph.title + ' report graph with anomaly markers'} loading="lazy" />
+                alt={graph.title + ' report graph with anomaly markers'} width={900} height={260} loading="lazy" />
             : <p className="muted">Graph artifact unavailable in this saved version.</p>}
           <figcaption>{graph.caption}</figcaption>
         </figure>)}
@@ -64,7 +64,7 @@ function TechnicalEvidence({ preview }: { preview: ReportPreview }) {
     <summary>Detailed technical evidence · redacted saved records</summary>
     <p className="muted text-sm mt-3">Original identifiers, model metadata, thresholds and bounded tool records. These source records are distinct from AI interpretations.</p>
     <h3 className="mt-4">Report and session provenance</h3>
-    <pre className="evidence-json mt-2">{JSON.stringify({ report: preview.report, session: snapshot.session, analysis: snapshot.analysis }, null, 2)}</pre>
+    <pre className="evidence-json mt-2">{JSON.stringify({ report: preview.report, session: snapshot.session, summary: snapshot.summary, analysis: snapshot.analysis }, null, 2)}</pre>
     <h3 className="mt-4">Original anomaly evidence</h3>
     <pre className="evidence-json mt-2">{JSON.stringify(snapshot.anomalies, null, 2)}</pre>
     <h3 className="mt-4">Original investigation, tool evidence and approvals</h3>

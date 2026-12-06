@@ -47,6 +47,7 @@ for (const mode of ['process', 'system'] as const) {
     expect(exported).toContain('cpu_percent')
     expect(exported).toContain(mode === 'process' ? 'rss_bytes' : 'network_bytes_sent')
     const graph = page.getByRole('img', { name: /report graph with anomaly markers/ }).first()
+    await graph.scrollIntoViewIfNeeded()
     await expect(graph).toBeVisible()
     await expect.poll(() => graph.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
     await expect(page.getByText('No stored AI findings;', { exact: false }).first()).toBeVisible()
@@ -55,6 +56,11 @@ for (const mode of ['process', 'system'] as const) {
     await expect(page.getByRole('status')).toContainText('Version 2', { timeout: 30000 })
     await expect(page.getByRole('status')).toContainText('completed', { timeout: 30000 })
     expect((await (await request.get(pdfUrl!)).body()).equals(await pdf.body())).toBe(true)
+    await expect(page.getByRole('article', { name: 'Report preview' })).toBeVisible()
+    for (const image of await page.locator('.report-graph img').all()) {
+      await image.scrollIntoViewIfNeeded()
+      await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    }
     await page.setViewportSize({ width: 390, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.screenshot({ path: 'test-results/reports-' + mode + '.png', fullPage: true })

@@ -51,7 +51,11 @@ def review_pdf(content, directory, name, emit_images):
                 try:
                     for character in range(text.count_chars()):
                         left, bottom, right, top = text.get_charbox(character)
-                        if right > left and top > bottom and (left < 44 or right > 568 or bottom < 15 or top > 780):
+                        if (
+                            right > left
+                            and top > bottom
+                            and (left < 44 or right > 568 or bottom < 15 or top > 780)
+                        ):
                             outside += 1
                 finally:
                     text.close()
@@ -67,10 +71,12 @@ def review_pdf(content, directory, name, emit_images):
         if emit_images:
             # Chunked, public CI-generated review images; never print evidence or credentials.
             for suffix in ("page-01", "contact-sheet"):
-                encoded = base64.b64encode((directory / f"{name}-{suffix}.png").read_bytes()).decode("ascii")
+                encoded = base64.b64encode(
+                    (directory / f"{name}-{suffix}.png").read_bytes()
+                ).decode("ascii")
                 print(f"REPORT_IMAGE_BEGIN {name}-{suffix}", flush=True)
                 for start in range(0, len(encoded), 6000):
-                    print(encoded[start:start + 6000], flush=True)
+                    print(encoded[start : start + 6000], flush=True)
                 print("REPORT_IMAGE_END", flush=True)
         if outside:
             raise AssertionError(f"PDF has {outside} glyphs outside the page's text bounds")
@@ -90,31 +96,42 @@ def main():
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
     directory = args.output_dir / stamp
     directory.mkdir(parents=True, exist_ok=False)
-    settings = Settings("sqlite:///" + (directory.resolve() / "review.db").as_posix(),
-                        ("http://localhost:5173",))
+    settings = Settings(
+        "sqlite:///" + (directory.resolve() / "review.db").as_posix(), ("http://localhost:5173",)
+    )
     config = ReportConfig(automatic=False, use_ai=False)
-    manifest = {"source": "Actual local psutil measurements, no AI provider request",
-                "reports": {}, "database": "review.db"}
+    manifest = {
+        "source": "Actual local psutil measurements, no AI provider request",
+        "reports": {},
+        "database": "review.db",
+    }
     with TestClient(create_app(settings, AgentConfig(), report_config=config)) as client:
-        process = client.post("/api/sessions", json={
-            "pid": os.getpid(), "process_create_time": psutil.Process().create_time(),
-            "sample_interval_seconds": 0.2,
-        })
+        process = client.post(
+            "/api/sessions",
+            json={
+                "pid": os.getpid(),
+                "process_create_time": psutil.Process().create_time(),
+                "sample_interval_seconds": 0.2,
+            },
+        )
         process.raise_for_status()
         system = client.post("/api/system/sessions", json={"sample_interval_seconds": 0.2})
         system.raise_for_status()
-        sessions = {"application": ("process", "/api/sessions", process.json()["id"]),
-                    "system": ("system", "/api/system/sessions", system.json()["id"])}
+        sessions = {
+            "application": ("process", "/api/sessions", process.json()["id"]),
+            "system": ("system", "/api/system/sessions", system.json()["id"]),
+        }
         end = time.monotonic() + args.seconds
         while time.monotonic() < end:
             # Small, bounded real work while actual collectors sample this process/host.
             sum(value * value for value in range(30000))
             time.sleep(0.01)
-        for name, (mode, prefix, identifier) in sessions.items():
+        for _name, (_mode, prefix, identifier) in sessions.items():
             client.post(f"{prefix}/{identifier}/stop").raise_for_status()
         for name, (mode, _, identifier) in sessions.items():
-            queued = client.post("/api/reports", json={"mode": mode, "session_id": identifier,
-                                                      "use_ai": False})
+            queued = client.post(
+                "/api/reports", json={"mode": mode, "session_id": identifier, "use_ai": False}
+            )
             queued.raise_for_status()
             report = wait_report(client, queued.json()["id"])
             preview = client.get(f"/api/reports/{report['id']}/preview").json()
@@ -124,12 +141,17 @@ def main():
             export = client.get(f"/api/reports/{report['id']}/csv")
             export.raise_for_status()
             (directory / f"{name}.csv").write_bytes(export.content)
-            manifest["reports"][name] = {**review, "report_id": report["id"],
-                                         "session_id": identifier,
-                                         "sample_count": preview["snapshot"]["summary"]["sample_count"],
-                                         "cpu_mean": preview["snapshot"]["summary"]["metrics"]["cpu_percent"]["mean"],
-                                         "ai_status": preview["snapshot"]["investigation"]["status"]}
-    (directory / "layout-review.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            manifest["reports"][name] = {
+                **review,
+                "report_id": report["id"],
+                "session_id": identifier,
+                "sample_count": preview["snapshot"]["summary"]["sample_count"],
+                "cpu_mean": preview["snapshot"]["summary"]["metrics"]["cpu_percent"]["mean"],
+                "ai_status": preview["snapshot"]["investigation"]["status"],
+            }
+    (directory / "layout-review.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
     print(f"Review files: {directory}", flush=True)
     print(json.dumps(manifest, indent=2), flush=True)
 
