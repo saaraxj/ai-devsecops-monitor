@@ -10,11 +10,18 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from app.agents.conclusion_schema import (
+    PROBE_PROMPT,
+    provider_conclusion_schema,
+    schema_metadata,
+    structured_probes,
+    validate_conclusion,
+)
 from app.agents.config import AgentConfig
 from app.agents.diagnostics import GeminiResponseError, failure_for, sdk_versions
 from app.agents.provider import GeminiProvider, gemini_tools
 from app.agents.redaction import Redactor
-from app.agents.schemas import Conclusion, EmptyArguments
+from app.agents.schemas import EmptyArguments
 from app.agents.tools import ToolRegistry
 
 CLOCK = {
@@ -127,14 +134,32 @@ class NativeProbes:
             raise GeminiResponseError("empty_response")
 
     def structured(self):
+        result = self.schema_probe(provider_conclusion_schema())
+        try:
+            validate_conclusion(result)
+        except Exception as exc:
+            raise failure_for(
+                exc, "structured_output_parse", self.config.model,
+                Redactor([self.config.api_key.get_secret_value()]),
+            ) from exc
+
+    def schema_probe(self, schema):
         response = self.generate(
-            "No monitoring capture is supplied. Return empty claims, explicitly state "
-            "this missing evidence in uncertainties, and propose no action.",
+            PROBE_PROMPT,
             response_mime_type="application/json",
-            response_json_schema=Conclusion.model_json_schema(),
+            response_json_schema=schema,
         )
-        self.content(response)
-        Conclusion.model_validate_json(response.text or "")
+        try:
+            self.content(response)
+            result = json.loads(response.text or "")
+            if not isinstance(result, dict):
+                raise GeminiResponseError("invalid_response")
+            return result
+        except Exception as exc:
+            raise failure_for(
+                exc, "structured_output_parse", self.config.model,
+                Redactor([self.config.api_key.get_secret_value()]),
+            ) from exc
 
 
 async def adapter_probe(config):
@@ -165,7 +190,37 @@ async def adapter_probe(config):
     await provider.conclude(state)
 
 
-async def run(config, stage, emit=print):
+async def run_schema_probes(native, config, selection, redactor, emit):
+    probes = structured_probes()
+    names = list(probes) if selection == "all" else [selection]
+    failures = []
+    for name in names:
+        started = time.monotonic()
+        result = {"stage": "schema", "probe": name, **schema_metadata(probes[name])}
+        try:
+            async with asyncio.timeout(config.ai_timeout_seconds * 2):
+                value = await asyncio.to_thread(native.schema_probe, probes[name])
+            if name == "production":
+                validate_conclusion(value)
+            result["status"] = "passed"
+        except Exception as exc:
+            failure = failure_for(exc, "structured_output", config.model, redactor)
+            result.update(
+                status="failed", diagnostic=failure.metadata, error=failure.public_message
+            )
+            failures.append(name)
+        result["elapsed_seconds"] = round(time.monotonic() - started, 3)
+        emit(json.dumps(result))
+    emit(json.dumps({
+        "stage": "schema_summary",
+        "failed_probes": failures,
+        "first_failed_probe": failures[0] if failures else None,
+        "live_requests_requested": True,
+    }))
+    return 1 if failures else 0
+
+
+async def run(config, stage, emit=print, schema_probe="all"):
     redactor = Redactor([config.api_key.get_secret_value()])
     model = redactor.text(config.model)
     emit(
@@ -180,6 +235,8 @@ async def run(config, stage, emit=print):
     native = None
     try:
         native = NativeProbes(config)
+        if stage == "schema":
+            return await run_schema_probes(native, config, schema_probe, redactor, emit)
         probes = {
             "text": ("basic_text", native.text),
             "tools": ("native_function_call", native.tool_call),
@@ -238,11 +295,14 @@ def main(argv=None):
     parser.add_argument("--model")
     parser.add_argument(
         "--stage",
-        choices=["all", "text", "tools", "continuation", "structured", "adapter"],
+        choices=["all", "text", "tools", "continuation", "structured", "adapter", "schema"],
         default="all",
     )
     parser.add_argument("--versions-only", action="store_true")
+    parser.add_argument("--schema-probe", choices=["all", *structured_probes()], default="all")
     args = parser.parse_args(argv)
+    if args.schema_probe != "all" and args.stage != "schema":
+        parser.error("--schema-probe requires --stage schema")
     if args.versions_only:
         print(json.dumps({"sdk_versions": sdk_versions(), "live_requests_requested": False}))
         return 0
@@ -261,7 +321,7 @@ def main(argv=None):
             )
         )
         return 2
-    return asyncio.run(run(config, args.stage))
+    return asyncio.run(run(config, args.stage, schema_probe=args.schema_probe))
 
 
 if __name__ == "__main__":

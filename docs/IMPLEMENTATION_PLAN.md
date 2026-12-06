@@ -128,3 +128,14 @@ for text, native functions, tool-response continuation, full Conclusion JSON sch
 and the production adapter. No M5 work. The Cloud executor failed to provision for
 this task: code and validation are handled through the repository/CI; no local or
 live provider success is assumed. See GEMINI_DIAGNOSTICS.md for Windows commands.
+
+
+### Structured-output schema follow-up on PR #7
+
+User live Windows diagnostics confirm text/tools/continuation succeed and the old
+full Conclusion schema is rejected with 400 in both structured paths. Keep the
+working native protocol/model and the internal strict Conclusion model unchanged.
+Use one shared conservative provider schema, add incremental and independent
+schema-feature probes, and validate every generated conclusion internally before
+the existing evidence/approval checks. Verify through CI; corrected live requests
+still require local confirmation. See GEMINI_DIAGNOSTICS.md for exact commands.

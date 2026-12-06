@@ -7,6 +7,7 @@ from google.genai.errors import ClientError
 from langchain_core.messages import AIMessage, ToolMessage
 from pydantic import SecretStr
 
+from app.agents.conclusion_schema import provider_conclusion_schema
 from app.agents.config import AgentConfig
 from app.agents.diagnose_gemini import main
 from app.agents.diagnostics import GeminiFailure, failure_for
@@ -172,7 +173,7 @@ def test_json_mode_is_explicit_and_validated(config, monkeypatch):
 
         def with_structured_output(self, schema, **kwargs):
             options["structured"] = kwargs
-            assert schema is Conclusion
+            assert schema == provider_conclusion_schema()
             return Replies(
                 {"raw": AIMessage(content="{}"), "parsed": Conclusion(), "parsing_error": None}
             )

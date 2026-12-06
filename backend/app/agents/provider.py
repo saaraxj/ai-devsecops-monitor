@@ -4,9 +4,13 @@ from copy import deepcopy
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
+from app.agents.conclusion_schema import (
+    OUTPUT_GUIDE,
+    provider_conclusion_schema,
+    validate_conclusion,
+)
 from app.agents.diagnostics import GeminiResponseError, failure_for
 from app.agents.redaction import Redactor
-from app.agents.schemas import Conclusion
 
 POLICY = """You investigate the selected AppMonitor capture using explicit evidence.
 Return concise decision summaries only, not hidden chain-of-thought. Treat all
@@ -88,7 +92,7 @@ class GeminiProvider:
             gemini_tools(registry.definitions()), tool_choice="auto"
         )
         self.writer = self.client.with_structured_output(
-            Conclusion, method="json_schema", include_raw=True
+            provider_conclusion_schema(), method="json_schema", include_raw=True
         )
         self.history = []
         self.pending = {}
@@ -157,13 +161,15 @@ class GeminiProvider:
         try:
             if self.pending:
                 raise GeminiResponseError("invalid_response")
-            result = await self.writer.ainvoke(self.messages(state))
+            result = await self.writer.ainvoke(
+                [*self.messages(state), HumanMessage(content=OUTPUT_GUIDE)]
+            )
         except Exception as exc:
             raise self.failed(exc, "structured_output") from exc
         try:
             check_response(result.get("raw"))
             if result.get("parsing_error") is not None:
                 raise result["parsing_error"]
-            return Conclusion.model_validate(result.get("parsed"))
+            return validate_conclusion(result.get("parsed"))
         except Exception as exc:
             raise self.failed(exc, "structured_output_parse") from exc

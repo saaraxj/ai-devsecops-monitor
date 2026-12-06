@@ -96,10 +96,11 @@ not that it passed. Read each subsequent status.
 - **continuation**: first obtains a real native call, then sends its exact original
   model Content, signatures and call ID with the actual clock result. No reconstructed
   model message, simulated monitoring data or source-file access is involved.
-- **structured**: requests the full production Conclusion JSON schema and validates
-  the returned JSON. With no monitoring capture supplied it requests explicit
+- **structured**: requests the shared compatibility schema used by the production
+  adapter, then validates the returned JSON against the complete internal Conclusion model. With no monitoring capture supplied it requests explicit
   uncertainty and no action, rather than inventing measurements.
-- **adapter**: uses the actual LangChain GeminiProvider for two tool-selection rounds,
+- **adapter**: uses the actual LangChain GeminiProvider and the same compatible JSON
+  schema for two tool-selection rounds,
   real clock results and its JSON conclusion path. Only the first capability call
   is forced here; production investigations retain autonomous AUTO tool selection.
 
@@ -117,6 +118,107 @@ Restart FastAPI from the same terminal/environment and reproduce one investigati
 Inspect the backend's "Gemini diagnostic" line and the investigation's actionable
 error. GET /api/investigations/status also reports installed SDK versions, with no
 live-connection success claim.
+
+## Structured-output 400 follow-up: incremental schema probes
+
+The user's live Windows results with google-genai 3.7.0, langchain-google-genai
+4.5.4, langchain-core 1.9.1 and langgraph 1.2.25 establish that text, native tool
+selection and tool-response continuation work for gemini-3.5-flash-lite. The old
+full-Pydantic structured request returns 400 INVALID_ARGUMENT in both SDK paths.
+Those are user-reported live results, not a live run in this Cloud environment.
+
+The original schema contains nested $defs/$ref, nullable anyOf, const, default,
+additionalProperties:false, string minLength/maxLength, array minItems/maxItems
+and numeric bounds. A 400 without field diagnostics does not establish a single
+offending keyword: support and complexity limits differ by request path/model.
+The working native selection and continuation code is preserved.
+
+The [current generation API contract](https://github.com/googleapis/googleapis/blob/master/google/ai/generativelanguage/v1beta/generative_service.proto)
+lists a JSON Schema subset. The old model emits const, default, minLength and
+maxLength, which are outside that declared list. It does list references, anyOf,
+additionalProperties, array limits and numeric bounds; those should not be called
+universally unsupported. The feature probes distinguish unsupported keywords,
+model-specific limits and interactions instead of guessing which caused this 400.
+
+The production writer now receives provider_conclusion_schema(), a projection of
+the original model using only type/properties/required/items/enum. References are
+inlined, the nullable proposal union becomes an optional non-null object, and
+single-value constants become enums. All nested object fields are explicit. When
+there is no proposed action, omit proposal rather than emitting an empty object.
+Every internal field remains represented, including hypotheses, evidence IDs,
+recommendations, uncertainty, full action arguments, reason, impact and risks.
+
+Only the provider-facing generation schema is simplified. Conclusion itself is
+unchanged: unknown fields, invalid/oversized claims, missing evidence IDs, invalid
+confidence, unsafe actions and out-of-bounds action parameters remain rejected.
+Session-scoped evidence validation and explicit approval still execute afterward.
+There is no fallback to text-only output, invented conclusions or another model.
+
+From the repository root, on the existing PR branch:
+
+```powershell
+git fetch origin
+git switch fix/gemini-integration
+git pull --ff-only
+cd backend
+.\.venv\Scripts\python.exe -m pip install --upgrade -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m app.agents.diagnose_gemini --env-file .env --stage schema --schema-probe minimal
+.\.venv\Scripts\python.exe -m app.agents.diagnose_gemini --env-file .env --stage schema --schema-probe production
+.\.venv\Scripts\python.exe -m app.agents.diagnose_gemini --env-file .env --stage structured
+.\.venv\Scripts\python.exe -m app.agents.diagnose_gemini --env-file .env --stage adapter
+```
+
+Keep GEMINI_MODEL=gemini-3.5-flash-lite in .env. The same --model override remains
+available. No key is passed on the command line or included in diagnostics.
+To isolate the incompatible element, run the complete independent comparison:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.agents.diagnose_gemini --env-file .env --stage schema
+```
+
+This intentionally makes **17 actual provider requests** and can incur usage.
+It is separate from --stage all, which retains its five normal capability checks.
+Run individual probes if project quota is limited; a 429, timeout or network error
+is not evidence of an unsupported schema feature.
+
+| Probe | Schema change |
+| --- | --- |
+| minimal | One required summary string; no production nesting. |
+| observations | Adds an array of claim objects with text and evidence-ID arrays. |
+| hypotheses | Adds confidence enum to the next claim section. |
+| recommendations | Adds the recommendation claim array. |
+| uncertainties | Adds the uncertainty string array. |
+| production | Adds the optional full proposal/arguments object; this is the exact corrected production schema. |
+| closed_objects | Production plus additionalProperties:false on objects. |
+| constraint_minLength / constraint_maxLength | Production plus only that original string constraint category. |
+| constraint_minItems / constraint_maxItems | Production plus only that original array constraint category. |
+| constraint_minimum / constraint_maximum | Production plus only that original numeric bound category. |
+| nullable_proposal | Production plus only the nullable anyOf proposal union. |
+| references | Production plus only a local $defs/$ref for the proposal. |
+| const_action | Production with the action enum expressed as a single-value const. |
+| legacy_full | Original unmodified Pydantic schema as an explicit diagnostic comparison only. |
+
+For example, run one suspect feature at a time:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.agents.diagnose_gemini --env-file .env --stage schema --schema-probe constraint_maxItems
+.\.venv\Scripts\python.exe -m app.agents.diagnose_gemini --env-file .env --stage schema --schema-probe nullable_proposal
+.\.venv\Scripts\python.exe -m app.agents.diagnose_gemini --env-file .env --stage schema --schema-probe legacy_full
+```
+
+Each record includes the probe name, static schema fingerprint/size/keyword list,
+status and sanitized failure metadata. Later probes continue after a failure.
+The summary lists all failed probes and the first failure. Exit 1 can be expected
+when an intentionally incompatible legacy/feature probe fails even if production,
+structured and adapter pass. If production passes and one independent feature
+returns 400, that implicates the feature for this configuration. If independent
+features pass but legacy_full fails, the combination/complexity needs investigation.
+If minimal also fails, inspect structured request/API configuration before blaming
+nested Conclusion fields. There are no raw provider bodies or evidence in output.
+
+The corrected production paths do not call the legacy probes automatically.
+Live success remains unclaimed until these corrected requests succeed locally.
 
 ## Interpreting the sanitized diagnostic
 
