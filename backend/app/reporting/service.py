@@ -235,7 +235,11 @@ class ReportService:
             frame, line = list(walk_tb(exc.__traceback__))[-1]
             logger.error(
                 "Report generation failed: id=%s stage=%s type=%s at=%s:%s",
-                identifier, stage, type(exc).__name__, frame.f_code.co_name, line,
+                identifier,
+                stage,
+                type(exc).__name__,
+                frame.f_code.co_name,
+                line,
             )
             self._fail(
                 identifier, "error", "Report generation failed; retry or check backend diagnostics"

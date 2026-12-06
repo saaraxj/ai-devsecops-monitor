@@ -100,3 +100,11 @@ it('keeps a selected preview when the same capture is selected again', async () 
   await userEvent.selectOptions(screen.getByLabelText('Report session'), 'capture')
   expect(screen.getByRole('article', { name: 'Report preview' })).toBeInTheDocument()
 })
+
+
+it('honors a requested historical capture outside the first history page', async () => {
+  render(<ReportsDashboard initialSelection={{ mode: 'system', sessionId: 'older-capture' }} />)
+  await screen.findByRole('article', { name: 'Report preview' })
+  expect(screen.getByLabelText('Report session')).toHaveValue('older-capture')
+  expect(reportApi.history).toHaveBeenCalledWith('system', 'older-capture', 0)
+})

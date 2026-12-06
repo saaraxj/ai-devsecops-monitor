@@ -96,7 +96,8 @@ def pdf_bytes(snapshot, figures):
         pdfmetrics.registerFont(TTFont("ReportSans", str(fonts / "DejaVuSans.ttf")))
         pdfmetrics.registerFont(TTFont("ReportSansBold", str(fonts / "DejaVuSans-Bold.ttf")))
     styles = getSampleStyleSheet()
-    for style in styles.byName.values():
+    for name in ("BodyText", "Heading1", "Heading2", "Title"):
+        style = styles[name]
         style.fontName = "ReportSansBold" if "Bold" in style.fontName else "ReportSans"
     styles["BodyText"].fontSize = 9
     styles["BodyText"].leading = 12

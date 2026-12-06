@@ -42,11 +42,13 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
       if (disposed) return
       const complete = page.items.filter(item => item.state !== 'running')
       setSessions(complete); setSessionTotal(page.total)
-      setSessionId(previous => complete.some(item => item.id === previous) ? previous : complete[0]?.id || '')
+      setSessionId(previous => complete.some(item => item.id === previous)
+        || (initialSelection?.mode === mode && initialSelection.sessionId === previous && sessionOffset === 0)
+        ? previous : complete[0]?.id || '')
     }).catch(cause => { if (!disposed) setError(analyticsError(cause)) })
       .finally(() => { if (!disposed) setLoading(false) })
     return () => { disposed = true }
-  }, [mode, sessionOffset, refresh])
+  }, [mode, sessionOffset, refresh, initialSelection?.mode, initialSelection?.sessionId])
 
   useEffect(() => {
     setSelectedId(''); setReport(undefined); setPreview(undefined); setOffset(0)
@@ -114,6 +116,7 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
             if (event.target.value === sessionId) return
             setSessionId(event.target.value); setHistory([]); clearReport()
           }}><option value="">{loading ? 'Loading captures…' : 'Select completed capture'}</option>
+            {sessionId && !sessions.some(item => item.id === sessionId) && <option value={sessionId}>Selected capture · {sessionId}</option>}
             {sessions.map(item => <option key={item.id} value={item.id}>{item.process_name ?? 'System'} · {new Date(item.started_at).toLocaleString()} · {item.id.slice(0, 8)}</option>)}</select></div>
           <button className="button-primary" disabled={!sessionId || busy || !!active} onClick={() => void generate()}>{history.length ? 'Regenerate Report' : 'Generate Report'}</button>
           <button className="button-secondary" onClick={() => { setError(null); setRefresh(value => value + 1) }}>Refresh reports</button>

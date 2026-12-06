@@ -392,3 +392,37 @@ def test_renderer_directly_builds_real_pdf_from_stored_data(settings, mode):
         artifacts = render(data, records)
         document = next(value for kind, _, _, value in artifacts if kind == "pdf")
         assert len(PdfReader(io.BytesIO(document)).pages) >= 2
+
+
+def test_report_configuration_is_safe_and_explicit(monkeypatch):
+    monkeypatch.setenv("REPORTS_AUTOMATIC", "false")
+    monkeypatch.setenv("REPORTS_USE_AI", "false")
+    config = ReportConfig.from_env()
+    assert not config.automatic and not config.use_ai and config.configuration_error is None
+    monkeypatch.setenv("REPORTS_AI_WAIT_SECONDS", "not-a-number")
+    config = ReportConfig.from_env()
+    assert not config.automatic and not config.use_ai
+    assert config.configuration_error
+
+
+@pytest.mark.parametrize("mode", ["process", "system"])
+def test_reports_include_actual_scanner_evidence_and_redacted_logs(settings, agent_config, mode):
+    from test_agents import KEY, ScriptedProvider, wait
+
+    with TestClient(create_app(settings, agent_config, ScriptedProvider, CONFIG)) as client:
+        seed(client, mode)
+        investigation = client.post(
+            "/api/investigations", json={"mode": mode, "session_id": "capture"}
+        ).json()
+        assert wait(client, investigation["id"])["status"] == "completed"
+        report = generate(client, mode, use_ai=False)
+        data = client.get(f"/api/reports/{report['id']}/preview").json()["snapshot"]
+        scan = next(
+            tool for tool in data["investigation"]["tools"] if tool["name"] == "run_security_scan"
+        )
+        assert scan["result"]["finding_count"] > 0
+        pdf = client.get(f"/api/reports/{report['id']}/pdf").content
+        text = "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
+        assert "bandit" in text.lower() and "observed-event" in text
+        serialized = text + json.dumps(data)
+        assert "private-password" not in serialized and KEY not in serialized
