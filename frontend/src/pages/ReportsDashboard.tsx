@@ -112,7 +112,7 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
           <div><label htmlFor="report-mode">Report monitoring mode</label><select id="report-mode" value={mode} onChange={event => {
             setMode(event.target.value as AnalysisMode); setSessionId(''); setSessions([]); setHistory([]); setSessionOffset(0); clearReport()
           }}><option value="process">Application</option><option value="system">System &amp; Network</option></select></div>
-          <div className="flex-1"><label htmlFor="report-session">Report session</label><select id="report-session" value={sessionId} onChange={event => {
+          <div className="flex-1 min-w-0"><label htmlFor="report-session">Report session</label><select id="report-session" value={sessionId} onChange={event => {
             if (event.target.value === sessionId) return
             setSessionId(event.target.value); setHistory([]); clearReport()
           }}><option value="">{loading ? 'Loading captures…' : 'Select completed capture'}</option>
@@ -139,6 +139,7 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
           {report.artifacts.some(item => item.kind === 'csv') && <a className="text-button" href={reportApi.csv(report.id)}>Export metrics CSV</a>}
         </div>
       </section>}
+      {report?.status === 'completed' && !preview && !error && <p className="muted mt-5">Loading report preview…</p>}
       {data && <article aria-label="Report preview">
         <section className="panel mt-5"><h2>Session details</h2><div className="overflow-x-auto mt-3"><table><tbody>
           {Object.entries(data.session).filter(([key]) => !['counter_totals', 'counter_coverage'].includes(key)).map(([key, item]) => <tr key={key}><th>{key.replaceAll('_', ' ')}</th><td>{value(item)}</td></tr>)}

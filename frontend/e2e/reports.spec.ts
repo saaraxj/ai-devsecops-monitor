@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 for (const mode of ['process', 'system'] as const) {
-  test(mode + ' Stop generates a real report with graphs and downloadable PDF/CSV', async ({ page, request }) => {
+  test(mode + ' Stop generates a real report with graphs and downloadable PDF/CSV', async ({ page, request }, testInfo) => {
     test.setTimeout(60000)
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
@@ -36,6 +36,8 @@ for (const mode of ['process', 'system'] as const) {
     const csvUrl = await page.getByRole('link', { name: 'Export metrics CSV' }).getAttribute('href')
     const csv = await request.get(csvUrl!)
     const exported = await csv.text()
+    await testInfo.attach(mode + '-report.pdf', { body: await pdf.body(), contentType: 'application/pdf' })
+    await testInfo.attach(mode + '-metrics.csv', { body: await csv.body(), contentType: 'text/csv' })
     expect(exported).toContain('cpu_percent')
     expect(exported).toContain(mode === 'process' ? 'rss_bytes' : 'network_bytes_sent')
     const graph = page.getByRole('img', { name: /report graph with anomaly markers/ }).first()

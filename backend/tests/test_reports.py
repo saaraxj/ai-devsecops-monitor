@@ -427,3 +427,30 @@ def test_reports_include_actual_scanner_evidence_and_redacted_logs(settings, age
         assert "bandit" in text.lower() and "observed-event" in text
         serialized = text + json.dumps(data)
         assert "private-password" not in serialized and KEY not in serialized
+
+
+@pytest.mark.parametrize("mode", ["process", "system"])
+def test_waiting_report_allows_another_live_capture(settings, target, monkeypatch, mode):
+    from app.reporting.service import ReportService
+
+    gate = asyncio.Event()
+
+    async def wait_for_gate(self, *args):
+        await asyncio.wait_for(gate.wait(), timeout=10)
+
+    monkeypatch.setattr(ReportService, "_analysis", wait_for_gate)
+    with TestClient(create_app(settings, report_config=CONFIG)) as client:
+        prefix = "/api/sessions" if mode == "process" else "/api/system/sessions"
+        parameters = target[0] if mode == "process" else {"sample_interval_seconds": 0.2}
+        first = client.post(prefix, json=parameters).json()
+        time.sleep(0.3)
+        client.post(f"{prefix}/{first['id']}/stop")
+        page = client.get(f"/api/reports?mode={mode}&session_id={first['id']}").json()
+        pending = page["items"][0]
+        assert pending["status"] in {"queued", "waiting_for_analysis"}
+        second = client.post(prefix, json=parameters).json()
+        assert second["state"] == "running" and second["id"] != first["id"]
+        assert client.get("/api/health").status_code == 200
+        client.post(f"{prefix}/{second['id']}/stop")
+        client.portal.call(gate.set)
+        assert wait_report(client, pending["id"])["status"] == "completed"
