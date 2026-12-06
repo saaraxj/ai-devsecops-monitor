@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CircleStop, Play, RefreshCw } from 'lucide-react'
 import { Sidebar, type MonitoringMode } from '../components/Sidebar'
+import { ReportProgress } from '../components/ReportProgress'
 import { MetricChart } from '../components/MetricChart'
 import { useSessionStream } from '../hooks/useSessionStream'
 import { errorMessage } from '../services/api'
@@ -9,7 +10,7 @@ import { systemApi, type SystemInfo, type SystemMetric, type SystemSession } fro
 const value = (number: number | null | undefined, divisor = 1) => number == null
   ? 'Unavailable' : (number / divisor).toLocaleString(undefined, { maximumFractionDigits: 1 })
 
-export default function SystemDashboard({ onModeChange }: { onModeChange?: (mode: MonitoringMode) => void }) {
+export default function SystemDashboard({ onModeChange, onOpenReport }: { onModeChange?: (mode: MonitoringMode) => void; onOpenReport?: (sessionId: string) => void }) {
   const [info, setInfo] = useState<SystemInfo>()
   const [session, setSession] = useState<SystemSession>()
   const [history, setHistory] = useState<SystemSession[]>([])
@@ -78,6 +79,7 @@ export default function SystemDashboard({ onModeChange }: { onModeChange?: (mode
       </header>
       {(error || streamError || session?.error) && <div role="alert" className="alert">
         {error || streamError || session?.error}</div>}
+      {session && session.state !== 'running' && <ReportProgress mode="system" sessionId={session.id} onOpen={() => onOpenReport?.(session.id)} />}
       <section className="panel mt-7" aria-label="System capture controls">
         <div className="flex flex-wrap gap-4 items-end">
           <div><label htmlFor="system-interval">System sampling (seconds)</label>

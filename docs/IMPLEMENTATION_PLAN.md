@@ -50,7 +50,7 @@ or master-specification edits. Windows M2 verification remains pending.
 
 ## Deferred
 
-Milestone 5 reports and exports, Milestone 6 final integration.
+Milestone 6 final integration. Milestone 5 is implemented below.
 Do not change the master specification.
 
 ## Milestone 3 — complete, merged
@@ -81,7 +81,7 @@ training status. Added nullable process I/O with repeatable legacy migration,
 Analytics/Anomalies UI with historical charts/markers, and bounded workloads.
 Actual validation and remaining Windows limits: MILESTONE_3_VALIDATION.md.
 
-## Milestone 4 — implemented, awaiting review
+## Milestone 4 — complete, merged and locally Windows-tested
 
 Base main 1e10541 includes merged M3 and the user's frontend dependency updates. Uploaded
 M4 request and master agent/security/API/UI sections read. Preserve M1–M3 and the
@@ -137,5 +137,84 @@ full Conclusion schema is rejected with 400 in both structured paths. Keep the
 working native protocol/model and the internal strict Conclusion model unchanged.
 Use one shared conservative provider schema, add incremental and independent
 schema-feature probes, and validate every generated conclusion internally before
-the existing evidence/approval checks. Verify through CI; corrected live requests
-still require local confirmation. See GEMINI_DIAGNOSTICS.md for exact commands.
+the existing evidence/approval checks. The user subsequently confirmed successful local Windows testing, including the
+latest Gemini fixes. M4 is complete; this change preserves that adapter/protocol.
+See GEMINI_DIAGNOSTICS.md for exact commands.
+
+
+## Milestone 5 — complete, ready for review
+
+Base main 65e2d33 includes merged PR #7 and Gemini schema/protocol fixes. Read the
+master specification (especially section 10), README, plan and M4 architecture
+before extending the existing lifecycle, analytics and investigation services.
+M4 completion is based on the user's local Windows confirmation, not a new live
+provider claim from this environment.
+
+- Queue reports automatically after a terminal capture/Stop in both modes.
+  Wait for M3 analysis and bounded M4 findings asynchronously, using actual stored
+  data and deterministic fallback when AI/ML/analytics is unavailable.
+- Reuse the latest session investigation, or start the genuine M4 LangGraph flow
+  when configured. Do not modify tool selection, evidence validation or approvals.
+- Persist immutable versioned report snapshots, metadata, status and hash-checked
+  PDF/CSV/PNG artifacts in additive SQLite tables; unique active keys deduplicate.
+- Render ReportLab PDF and Matplotlib charts, scoped statistical tables, counter
+  deltas, rule/Isolation Forest findings, redacted AI/tool/security evidence,
+  qualified hypotheses/recommendations, approval status and explicit limitations.
+- Add generation/regeneration/history/status/preview/download APIs without client
+  filesystem paths. CSV contains original recorded metrics, not chart downsampling.
+- Add Reports selection/history/progress/preview/download controls and post-Stop
+  progress access while preserving running monitoring views.
+- Test both modes, real Stop flows, AI reuse/failure/incomplete/approval safeguards,
+  empty/no-model cases, artifact validity, redaction, integrity, persistence,
+  duplicate jobs and regeneration. Preserve existing M1–M4 regression assertions.
+- Update Windows setup and validation instructions. Master specification unchanged;
+  no M6 work. See MILESTONE_5.md for bounds and actual validation record.
+
+The selected Cloud executor failed provisioning. Repository edits use the GitHub
+connector on feature/report-generation; actual execution is through GitHub Actions.
+Native Windows manual UI testing and new live Gemini validation are not assumed.
+
+
+Actual M5 validation: 159 backend tests pass on both Linux and Windows (all 135
+existing regressions plus 24 M5 cases), 24 frontend unit tests, 11 real Chromium
+regression/report tests and 2 agent browser tests pass. Ruff lint/format, Bandit,
+pip check, frontend lint/build and npm audit pass (zero npm vulnerabilities).
+Patched the existing cross-spawn/ws/typescript-eslint transitive dependency tree
+within declared ranges after audit exposed existing advisories. CI retains M5
+PDF/CSV examples and dashboard screenshots as review artifacts. Backend tests clear
+inherited Gemini credentials; browser report tests disable new AI investigations,
+so local regression runs cannot accidentally spend a real provider key.
+The master specification and Gemini adapter/protocol are unchanged. M6 is deferred.
+
+
+### M5 report readability refinement
+
+Continue on feature/report-generation / PR #8 after the user's confirmation that
+PDF generation/download works locally. Replace backend-dump presentation with the
+requested ten-section stakeholder/engineer report in PDF and dashboard.
+
+- Share a deterministic presentation document: executive summary, KPI cards,
+  human labels/units/UTC times, graph interpretations, readable detector/AI/security
+  findings, source confidence and practical next steps.
+- Keep UUIDs, full model metadata, raw diagnostic evidence and exact audit precision
+  in the appendix/detail view. Short report-local evidence references preserve links.
+- Preserve old report snapshots/artifacts and CSVs; legacy previews are read-only,
+  and Regenerate produces a new immutable PDF version.
+- Add formatter, evidence-reference, missing-data, detector-severity, PDF and UI
+  coverage; retain and rerun all prior regressions.
+- Produce actual application/system captures and PDFs with rendered page images,
+  automated bounds checks and visual review. Formatting adds no Gemini request.
+- Follow docs/MILESTONE_5_REPORT_DESIGN.md for design, Windows commands and limits.
+  Update actual validation results after CI. M6 and merging main remain excluded.
+
+
+Refinement validation: all 159 existing backend regressions plus 23 new cases pass
+on Linux and Windows (182 total). Frontend: 28 unit cases; Chromium: 11 regression/
+report and 2 agent cases. Ruff lint/format, Bandit, pip check, frontend lint/build
+and npm audit pass (zero vulnerabilities). CI generates actual application/system
+PDFs and CSVs, rasterizes every page, checks text bounds and retains page images/
+contact sheets for review. Visual inspection corrected numeric wrapping, graph
+loading and table pagination. Formatting uses stored evidence without a new AI
+request; examples disclose AI/ML unavailability. Native Windows visual checks and
+new live Gemini validation remain local verification steps. Details and artifact
+links: MILESTONE_5.md and MILESTONE_5_REPORT_DESIGN.md. Main remains unmerged.

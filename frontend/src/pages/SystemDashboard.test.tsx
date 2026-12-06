@@ -7,6 +7,7 @@ import { systemApi, type SystemSession } from '../services/systemApi'
 vi.mock('../services/systemApi', () => ({
   systemApi: { info: vi.fn(), sessions: vi.fn(), start: vi.fn(), stop: vi.fn() },
 }))
+vi.mock('../components/ReportProgress', () => ({ ReportProgress: () => null }))
 vi.mock('../components/MetricChart', () => ({
   MetricChart: ({ title, metrics }: { title: string; metrics: unknown[] }) =>
     <section aria-label={`${title} chart`}>{title}: {metrics.length} samples</section>,

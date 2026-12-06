@@ -59,3 +59,45 @@ footer { font-size: 10px; color: #7c8a9c; margin-top: 28px; line-height: 1.7; }
 @media (max-width: 1250px) { .process-controls { grid-template-columns: 1fr 1fr 100px; } .process-controls button { justify-self: start; } }
 @media (max-width: 960px) { .app-shell { grid-template-columns: 1fr; } .sidebar { padding: 16px 24px; flex-direction: row; align-items: center; flex-wrap: wrap; } .sidebar-caption, .sidebar-note { display: none; } .nav-active { margin-left: auto; } .chart-grid { grid-template-columns: 1fr; } .chart { height: 210px; } }
 @media (max-width: 560px) { main { padding: 25px 16px; } .sidebar { padding: 14px 16px; } .brand { width: 100%; } .nav-active { margin-left: 0; } .process-controls { grid-template-columns: 1fr; } .process-controls button { width: 100%; } .session-strip { grid-template-columns: 1fr 1fr; } .panel { padding: 17px; } }
+
+.report-figure { display: block; width: 100%; max-width: 100%; height: auto; margin-top: 18px; }
+
+
+.report-document { max-width: 1150px; margin: 24px auto 0; color: #233044; }
+.report-document-header { padding: 30px 0 20px; border-bottom: 2px solid #087f80; }
+.report-document-header h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.035em; line-height: 1.25; }
+.report-contents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 24px; padding: 20px 0 0; }
+.report-contents a { color: #087f80; font-size: 12px; text-decoration: none; line-height: 1.5; }
+.report-chapter { padding: clamp(18px, 3vw, 30px); scroll-margin-top: 20px; }
+.report-chapter > h2 { display: flex; gap: 14px; align-items: baseline; font-size: 20px; color: #172e42; margin-bottom: 18px; line-height: 1.4; }
+.report-chapter-number { color: #087f80; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.report-prose { font-size: 14px; line-height: 1.8; margin: 12px 0; max-width: 88ch; overflow-wrap: anywhere; }
+.report-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.report-kpi { background: #eef6f6; border: 1px solid #d5e6e7; border-radius: 9px; padding: 18px; min-width: 0; }
+.report-kpi p { color: #526779; font-size: 11px; line-height: 1.5; }
+.report-kpi strong { display: block; color: #172e42; font-size: clamp(20px, 2.4vw, 29px); font-weight: 650; margin: 8px 0; white-space: nowrap; }
+.report-kpi small { display: block; color: #526779; font-size: 10px; line-height: 1.5; }
+.report-table { margin: 22px 0; min-width: 0; }
+.report-table h3 { margin: 0 0 10px; font-size: 13px; font-weight: 650; }
+.report-table table { white-space: normal; min-width: 500px; }
+.report-table th, .report-table td { vertical-align: top; line-height: 1.6; }
+.report-table td:first-child { font-weight: 550; }
+.report-table td { font-size: 12px; overflow-wrap: anywhere; }
+.report-table tbody tr:nth-child(even) { background: #fafcfd; }
+.report-graph { margin: 24px 0; padding-top: 12px; border-top: 1px solid #e1e9ee; }
+.report-graph h3 { font-size: 14px; font-weight: 650; margin-bottom: 5px; }
+.report-graph figcaption { font-size: 12px; color: #526779; line-height: 1.8; max-width: 90ch; }
+.report-finding { margin: 18px 0; padding: 18px 0 4px; border-top: 1px solid #e1e9ee; }
+.report-finding-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+.report-finding h3 { font-size: 14px; font-weight: 650; }
+.report-badge { background: #f0f4f7; border-radius: 4px; color: #41596d; font-size: 10px; padding: 4px 8px; }
+.report-technical { margin-top: 24px; border: 1px solid #d4dfe5; border-radius: 7px; padding: 16px; }
+.report-technical summary { cursor: pointer; font-size: 12px; color: #526779; font-weight: 600; }
+.report-technical pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-legacy-notice { background: #eef6f6; padding: 16px; border-radius: 8px; line-height: 1.7; font-size: 12px; }
+@media (max-width: 700px) {
+  .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-kpi { padding: 12px; }
+  .report-kpi strong { font-size: 20px; }
+  .report-contents { grid-template-columns: 1fr; }
+}

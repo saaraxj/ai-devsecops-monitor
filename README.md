@@ -7,13 +7,65 @@ psutil backend and React/Vite/Tailwind dashboard. Milestone 3 adds stored-sessio
 analytics, configurable rule anomalies and separate Isolation Forest baselines
 for application/system captures. Milestone 4 adds Gemini + LangGraph investigations,
 validated diagnostics, evidence history and explicit read-only follow-up approvals.
-Connected flows use real data.
+Milestone 5 adds automatic PDF reports, raw metric CSV exports and a Reports view
+for both monitoring modes. Connected flows use real data.
 
 Monitoring measures **the machine running the backend**. Running in a cloud
 workspace shows cloud-host processes; to monitor Windows applications, run the
 backend on that Windows machine. No dummy monitoring data or AI credentials are
 needed for monitoring and analytics. AI investigations require a backend Gemini key;
-HTTP probes and PDF reports remain outside the implemented scope.
+Reports remain available without Gemini. HTTP monitoring probes remain outside the
+implemented scope.
+
+## Reports (Milestone 5)
+
+Reinstall backend requirements to add ReportLab and headless Matplotlib. Back up
+SQLite before upgrading; startup creates additive report/artifact tables without
+rewriting M1–M4 measurements. M4 is complete based on the user's successful local
+Windows testing, including the latest Gemini fixes.
+
+Stop either monitoring mode to queue a background report after analytics. The
+capture is saved immediately; monitoring can continue while the report waits and
+renders. Select **View reports for this capture**, or open **Reports** and choose
+a completed Application or System & Network session. Preview an executive summary, readable KPI cards, interpreted graphs, anomaly
+findings, saved AI hypotheses/recommendations and limitations. The technical appendix
+retains short evidence references, model provenance and expandable redacted records.
+Download **PDF** or **Export metrics CSV**. **Generate Report** supports historical
+captures; **Regenerate Report** creates a new immutable version, preserving older
+downloads. A report does not rerun existing completed analytics: rerun Analytics
+first if thresholds/model availability changed, then regenerate.
+
+When configured, reports reuse a session's latest M4 investigation or start a new
+bounded Gemini investigation. This can send authorized, redacted evidence to Gemini
+and consume provider quota after Stop. Set the following in backend/.env and restart
+to disable new automatic/manual report investigations while retaining stored findings:
+
+~~~dotenv
+REPORTS_USE_AI=false
+~~~
+
+REPORTS_AUTOMATIC=false disables automatic jobs; manual generation still works.
+The Reports checkbox can additionally disable new AI for an individual request.
+Neither report generation nor regeneration approves a proposed action. Use the
+existing AI Investigation approval flow for human decisions. Missing Gemini, failed
+or incomplete investigations, and absent ML baselines are explicitly disclosed;
+deterministic reports use stored measurements without simulated conclusions.
+
+Artifacts and snapshots persist in SQLite, with immutable versions and SHA-256
+integrity checks. Keep one backend worker and back up the database to retain them.
+PDF/CSV exports are bounded to 32 MiB each; oversized CSV is explicitly unavailable
+with a paginated metrics API fallback, never silently truncated. Graphs reuse M3's
+at-most-1000-point series; statistics and ordinary CSV include all stored samples
+within the existing 100,000-sample analysis bound. Reports disclose unavailable
+sources and bounded anomaly/tool excerpts. Process CPU retains its one-logical-CPU
+scope; system network/disk counters are never attributed to a process.
+
+Existing PDF versions remain unchanged. Regenerate creates a new PDF using the
+redesigned layout; legacy previews explain the difference. Presentation formatting
+uses saved findings and makes no additional Gemini request.
+
+See [M5 architecture, API, limits and exact Windows validation steps](docs/MILESTONE_5.md)
+and [readable report design and real PDF example generation](docs/MILESTONE_5_REPORT_DESIGN.md).
 
 ## AI investigations (Milestone 4)
 
