@@ -19,7 +19,7 @@ class MonitoringService:
     metric_model = MetricSample
     session_schema = SessionInfo
     metric_schema = MetricInfo
-    capture_on_stop = False
+    capture_on_stop = True
     analysis_mode = "process"
 
     def __init__(self, database: Database):

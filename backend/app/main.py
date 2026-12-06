@@ -60,8 +60,9 @@ def create_app(
         finally:
             await monitor.shutdown()
             await system_monitor.shutdown()
-            await analytics.shutdown()
+            # Reports may queue/shield analytics; stop those producers before draining analysis.
             await reports.shutdown()
+            await analytics.shutdown()
             await investigations.shutdown()
             database.engine.dispose()
 

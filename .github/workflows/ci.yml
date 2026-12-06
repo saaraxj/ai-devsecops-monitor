@@ -7,6 +7,7 @@ permissions:
 jobs:
   backend:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -19,8 +20,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements-dev.txt
-      - run: python -m ruff check app tests
-      - run: python -m ruff format --check --diff app tests
+      - run: python -m ruff check app tests sample_apps scripts
+      - run: python -m ruff format --check --diff app tests sample_apps scripts
         if: ${{ !cancelled() }}
       - run: python -m pytest -q
         if: ${{ !cancelled() }}
@@ -59,7 +60,7 @@ jobs:
         with:
           node-version: '22'
       - run: python -m venv ../backend/.venv
-      - run: ../backend/.venv/bin/python -m pip install -r ../backend/requirements.txt
+      - run: ../backend/.venv/bin/python -m pip install -r ../backend/requirements-dev.txt
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -74,6 +75,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - run: npm run test:agent-e2e
+      - run: npm run test:integration-e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: milestone-6-integration-browser
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
   report-review:
     runs-on: ubuntu-latest
@@ -100,5 +109,65 @@ jobs:
             backend/data/report-review/**/*.png
             backend/data/report-review/**/*.csv
             backend/data/report-review/**/layout-review.json
+          if-no-files-found: error
+          retention-days: 14
+
+  final-performance:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m scripts.validate_platform --capture-seconds 60
+      - run: python -m scripts.validate_demonstrations
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: milestone-6-performance-and-demonstrations
+          path: |
+            backend/data/final-validation/**/*.json
+            backend/data/final-demonstrations.json
+          if-no-files-found: error
+          retention-days: 14
+
+  final-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements-dev.txt
+      - name: Audit resolved backend and development dependencies
+        run: |
+          python -m pip freeze > "$RUNNER_TEMP/appmonitor-resolved.txt"
+          python -m venv "$RUNNER_TEMP/appmonitor-audit"
+          "$RUNNER_TEMP/appmonitor-audit/bin/python" -m pip install pip-audit
+          mkdir -p backend/data
+          "$RUNNER_TEMP/appmonitor-audit/bin/pip-audit" --disable-pip --no-deps -r "$RUNNER_TEMP/appmonitor-resolved.txt" --format json --output backend/data/final-dependency-audit.json
+      - name: Install isolated optional Semgrep scanner
+        if: ${{ !cancelled() }}
+        run: |
+          python -m venv "$RUNNER_TEMP/appmonitor-semgrep"
+          "$RUNNER_TEMP/appmonitor-semgrep/bin/python" -m pip install semgrep
+      - name: Semgrep application source with repository-local rules
+        if: ${{ !cancelled() }}
+        run: '"$RUNNER_TEMP/appmonitor-semgrep/bin/semgrep" scan --config backend/app/agents/semgrep_rules.yml --metrics=off --disable-version-check --no-git-ignore --error backend/app frontend/src'
+      - name: Verify the actual Semgrep agent adapter
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: 'python -m scripts.validate_security --semgrep-executable "$RUNNER_TEMP/appmonitor-semgrep/bin/semgrep"'
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: milestone-6-security
+          path: |
+            backend/data/final-dependency-audit.json
+            backend/data/final-security-smoke.json
           if-no-files-found: error
           retention-days: 14

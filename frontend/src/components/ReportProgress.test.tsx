@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { ReportProgress } from './ReportProgress'
@@ -36,4 +36,19 @@ it('reports no queued job honestly when automatic generation is disabled', async
   render(<ReportProgress mode="system" sessionId="capture" />)
   expect(await screen.findByText('Report: not queued')).toBeInTheDocument()
   expect(screen.getByText('No automatic report is queued.', { exact: false })).toBeInTheDocument()
+})
+
+
+it('resumes automatic report status after a temporary backend disconnection', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.mocked(reportApi.history).mockRejectedValueOnce(new Error('offline')).mockResolvedValue({
+      items: [{ id: 'restored', status: 'completed', artifacts: [] } as unknown as ReportInfo], total: 1,
+    })
+    render(<ReportProgress mode="system" sessionId="capture" />)
+    await act(async () => {})
+    expect(screen.getByText('Report: status unavailable')).toBeInTheDocument()
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+    expect(screen.getByText('Report: completed')).toBeInTheDocument()
+  } finally { vi.useRealTimers() }
 })

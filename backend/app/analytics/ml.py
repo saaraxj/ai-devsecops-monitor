@@ -33,6 +33,10 @@ PIPELINE_VERSION = 1
 TRUSTED_MODEL_TYPES = ["numpy.dtype", "sklearn.tree._tree.Tree"]
 
 
+class BaselineValidationError(ValueError):
+    """Safe, backend-authored baseline guidance for API consumers."""
+
+
 class ModelManager:
     def __init__(self, database):
         self.database = database
@@ -71,7 +75,7 @@ class ModelManager:
         for session_id in session_ids:
             session, rows = load_session(self.database, mode, session_id)
             if session["state"] != "stopped":
-                raise ValueError(
+                raise BaselineValidationError(
                     "Choose successfully stopped, predominantly normal baseline sessions"
                 )
             rows = prepare(rows, mode, session["sample_interval_seconds"] * 3)
@@ -79,11 +83,11 @@ class ModelManager:
                 anomaly["severity"] in ("High", "Critical")
                 for anomaly in detect(rows, mode, session["sample_interval_seconds"], RuleConfig())
             ):
-                raise ValueError(
+                raise BaselineValidationError(
                     "Baseline contains high-severity rule events; select normal historical runs"
                 )
             if len(records) + len(rows) > MAX_TRAINING_ROWS:
-                raise ValueError(f"Training is limited to {MAX_TRAINING_ROWS} rows")
+                raise BaselineValidationError(f"Training is limited to {MAX_TRAINING_ROWS} rows")
             records.extend(rows)
             sources.append(
                 {
@@ -93,7 +97,7 @@ class ModelManager:
                 }
             )
         if len(records) > MAX_TRAINING_ROWS:
-            raise ValueError(
+            raise BaselineValidationError(
                 f"Training is limited to {MAX_TRAINING_ROWS} rows; select fewer baselines"
             )
         frame = pd.DataFrame(
@@ -103,11 +107,11 @@ class ModelManager:
         )
         features = [field for field in FEATURES[mode] if frame[field].notna().mean() >= 0.5]
         if not features:
-            raise ValueError("No sufficiently available baseline features")
+            raise BaselineValidationError("No sufficiently available baseline features")
         frame = frame[features]
         frame = frame.loc[frame.notna().sum(axis=1) >= max(1, (len(features) + 1) // 2)]
         if len(frame) < 50 or not (frame.nunique() > 1).any():
-            raise ValueError(
+            raise BaselineValidationError(
                 "Need at least 50 usable, varying baseline samples (not evaluation anomalies)"
             )
         pipeline = Pipeline(

@@ -10,8 +10,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.agents.schemas import InvestigationRequest
-from app.agents.service import fields
-from app.analytics.data import load_session
+from app.analytics.data import validate_analysis_size
 from app.db.models import Report, ReportArtifact, utc_now
 from app.reporting.data import snapshot
 from app.reporting.presentation import build_presentation
@@ -56,7 +55,7 @@ class ReportService:
         }
 
     def schedule(self, mode, session_id, regenerate=False, use_ai=True, automatic=False):
-        load_session(self.database, mode, session_id, include_metrics=False)
+        validate_analysis_size(self.database, mode, session_id)
         scope = f"{mode}:{session_id}"
         with self.database.session() as db:
             active = db.scalar(select(Report).where(Report.active_key == scope))
@@ -256,13 +255,13 @@ class ReportService:
 
     def get(self, identifier):
         with self.database.session() as db:
-            row = db.get(Report, identifier)
+            columns = [column for column in Report.__table__.columns
+                       if column.name not in {"snapshot", "active_key"}]
+            row = db.execute(select(*columns).where(Report.id == identifier)).mappings().first()
             if row is None:
                 raise HTTPException(404, "Report not found")
-            result = fields(row)
-            result.pop("snapshot")
-            result.pop("active_key")
-            result["session_id"] = row.process_session_id or row.system_session_id
+            result = dict(row)
+            result["session_id"] = row["process_session_id"] or row["system_session_id"]
             result["artifacts"] = [
                 dict(item._mapping)
                 for item in db.execute(
@@ -313,7 +312,8 @@ class ReportService:
         }
 
     def artifact(self, identifier, kind, name):
-        self.preview(identifier)
+        if self.get(identifier)["status"] != "completed":
+            raise HTTPException(409, "Report is not complete")
         with self.database.session() as db:
             artifact = db.scalar(
                 select(ReportArtifact).where(
