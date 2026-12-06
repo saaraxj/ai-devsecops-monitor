@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import logging
 from time import monotonic
+from traceback import walk_tb
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -32,15 +33,23 @@ class ReportService:
 
     def recover(self):
         with self.database.session.begin() as db:
-            db.execute(update(Report).where(Report.status.in_(ACTIVE)).values(
-                status="interrupted", active_key=None, completed_at=utc_now(),
-                error="Backend restarted during generation; regenerate this report",
-            ))
+            db.execute(
+                update(Report)
+                .where(Report.status.in_(ACTIVE))
+                .values(
+                    status="interrupted",
+                    active_key=None,
+                    completed_at=utc_now(),
+                    error="Backend restarted during generation; regenerate this report",
+                )
+            )
 
     def availability(self):
         return {
-            "automatic": self.config.automatic, "new_ai_investigations": self.config.use_ai,
-            "reason": self.config.configuration_error, "artifact_storage": "SQLite",
+            "automatic": self.config.automatic,
+            "new_ai_investigations": self.config.use_ai,
+            "reason": self.config.configuration_error,
+            "artifact_storage": "SQLite",
             "analysis_wait_seconds": self.config.analysis_wait_seconds,
             "investigation_wait_seconds": self.config.investigation_wait_seconds,
         }
@@ -50,8 +59,12 @@ class ReportService:
         scope = f"{mode}:{session_id}"
         with self.database.session() as db:
             active = db.scalar(select(Report).where(Report.active_key == scope))
-            latest = db.scalar(select(Report).where(Report.scope_key == scope)
-                               .order_by(Report.version.desc()).limit(1))
+            latest = db.scalar(
+                select(Report)
+                .where(Report.scope_key == scope)
+                .order_by(Report.version.desc())
+                .limit(1)
+            )
             existing = active or (latest if not regenerate else None)
             if existing:
                 return self.get(existing.id)
@@ -62,15 +75,26 @@ class ReportService:
         identifier = str(uuid4())
         try:
             with self.database.session.begin() as db:
-                version = (db.scalar(select(func.max(Report.version))
-                                     .where(Report.scope_key == scope)) or 0) + 1
-                db.add(Report(
-                    id=identifier, scope_key=scope, active_key=scope, mode=mode,
-                    process_session_id=session_id if mode == "process" else None,
-                    system_session_id=session_id if mode == "system" else None,
-                    version=version, status="queued", created_at=utc_now(),
-                    use_ai=use_ai and self.config.use_ai, automatic=automatic, snapshot={},
-                ))
+                version = (
+                    db.scalar(select(func.max(Report.version)).where(Report.scope_key == scope))
+                    or 0
+                ) + 1
+                db.add(
+                    Report(
+                        id=identifier,
+                        scope_key=scope,
+                        active_key=scope,
+                        mode=mode,
+                        process_session_id=session_id if mode == "process" else None,
+                        system_session_id=session_id if mode == "system" else None,
+                        version=version,
+                        status="queued",
+                        created_at=utc_now(),
+                        use_ai=use_ai and self.config.use_ai,
+                        automatic=automatic,
+                        snapshot={},
+                    )
+                )
         except IntegrityError as exc:
             with self.database.session() as db:
                 existing = db.scalar(select(Report).where(Report.active_key == scope))
@@ -104,7 +128,7 @@ class ReportService:
         elif not allow_new or not self.investigations.availability()["configured"]:
             return {
                 "status": "unavailable",
-                "reason": "No stored AI findings; new report investigations disabled or unconfigured.",
+                "reason": "No stored AI findings; report investigations disabled or unconfigured.",
             }
         else:
             try:
@@ -119,17 +143,31 @@ class ReportService:
         deadline = monotonic() + self.config.investigation_wait_seconds
         while True:
             result = self.investigations.get(investigation_id)
-            if result["status"] not in {
-                "queued", "collecting_evidence", "selecting_tools", "executing_tools",
-                "analyzing", "verifying",
-            } or monotonic() >= deadline:
+            if (
+                result["status"]
+                not in {
+                    "queued",
+                    "collecting_evidence",
+                    "selecting_tools",
+                    "executing_tools",
+                    "analyzing",
+                    "verifying",
+                }
+                or monotonic() >= deadline
+            ):
                 break
             self.transition(identifier, "waiting_for_investigation")
             await asyncio.sleep(0.1)
         result.pop("events", None)
         result["tools"] = self.investigations.calls(investigation_id, 0, 100)["items"]
-        if result["status"] in {"queued", "collecting_evidence", "selecting_tools",
-                                "executing_tools", "analyzing", "verifying"}:
+        if result["status"] in {
+            "queued",
+            "collecting_evidence",
+            "selecting_tools",
+            "executing_tools",
+            "analyzing",
+            "verifying",
+        }:
             result["reason"] = (
                 "AI is incomplete at the report's bounded wait limit. Regenerate later "
                 "to include newer findings; the investigation continues independently."
@@ -141,6 +179,7 @@ class ReportService:
         return self.redactor.clean(result)
 
     async def _run(self, identifier):
+        stage = "queue"
         try:
             async with self.workers:
                 with self.database.session() as db:
@@ -148,30 +187,44 @@ class ReportService:
                     mode = report.mode
                     session_id = report.process_session_id or report.system_session_id
                     allow_new = report.use_ai
+                stage = "analysis"
                 self.transition(identifier, "waiting_for_analysis")
                 try:
                     await self._analysis(mode, session_id)
                 except Exception:
                     logger.warning("Report analytics unavailable; using measured summary fallback")
+                stage = "investigation"
                 try:
                     ai = await self._investigation(identifier, mode, session_id, allow_new)
                 except Exception as exc:
                     logger.warning("Report AI unavailable: type=%s", type(exc).__name__)
-                    ai = {"status": "unavailable", "reason": "AI findings could not be retrieved; "
-                          "the report uses stored measurements. Retry investigation and regenerate."}
+                    ai = {
+                        "status": "unavailable",
+                        "reason": "AI findings could not be retrieved; "
+                        "the report uses stored measurements. Retry investigation and regenerate.",
+                    }
                 self.transition(identifier, "generating")
+                stage = "snapshot"
                 data, records = await asyncio.to_thread(
                     snapshot, self.database, mode, session_id, ai, self.redactor
                 )
+                stage = "render"
                 artifacts = await asyncio.to_thread(render, data, records)
+                stage = "persist"
                 with self.database.session.begin() as db:
                     report = db.get(Report, identifier)
                     for kind, name, media_type, content in artifacts:
-                        db.add(ReportArtifact(
-                            id=str(uuid4()), report_id=identifier, kind=kind, name=name,
-                            media_type=media_type, content=content,
-                            sha256=hashlib.sha256(content).hexdigest(),
-                        ))
+                        db.add(
+                            ReportArtifact(
+                                id=str(uuid4()),
+                                report_id=identifier,
+                                kind=kind,
+                                name=name,
+                                media_type=media_type,
+                                content=content,
+                                sha256=hashlib.sha256(content).hexdigest(),
+                            )
+                        )
                     report.snapshot = data
                     report.status, report.active_key = "completed", None
                     report.completed_at = utc_now()
@@ -179,8 +232,14 @@ class ReportService:
             self._fail(identifier, "interrupted", "Generation interrupted; regenerate the report")
         except Exception as exc:
             # Exception text may contain evidence or user paths. Only log a class name.
-            logger.error("Report generation failed: id=%s type=%s", identifier, type(exc).__name__)
-            self._fail(identifier, "error", "Report generation failed; retry or check backend diagnostics")
+            frame, line = list(walk_tb(exc.__traceback__))[-1]
+            logger.error(
+                "Report generation failed: id=%s stage=%s type=%s at=%s:%s",
+                identifier, stage, type(exc).__name__, frame.f_code.co_name, line,
+            )
+            self._fail(
+                identifier, "error", "Report generation failed; retry or check backend diagnostics"
+            )
         finally:
             self.tasks.pop(identifier, None)
 
@@ -201,11 +260,16 @@ class ReportService:
             result["session_id"] = row.process_session_id or row.system_session_id
             result["artifacts"] = [
                 dict(item._mapping)
-                for item in db.execute(select(
-                    ReportArtifact.id, ReportArtifact.kind, ReportArtifact.name,
-                    ReportArtifact.media_type, func.length(ReportArtifact.content).label("bytes"),
-                    ReportArtifact.sha256,
-                ).where(ReportArtifact.report_id == identifier)).all()
+                for item in db.execute(
+                    select(
+                        ReportArtifact.id,
+                        ReportArtifact.kind,
+                        ReportArtifact.name,
+                        ReportArtifact.media_type,
+                        func.length(ReportArtifact.content).label("bytes"),
+                        ReportArtifact.sha256,
+                    ).where(ReportArtifact.report_id == identifier)
+                ).all()
             ]
         return self.redactor.clean(result)
 
@@ -214,12 +278,20 @@ class ReportService:
         if session_id:
             filters.append(Report.scope_key == f"{mode}:{session_id}")
         with self.database.session() as db:
-            identifiers = db.scalars(select(Report.id).where(*filters)
-                                    .order_by(Report.created_at.desc())
-                                    .offset(offset).limit(limit)).all()
+            identifiers = db.scalars(
+                select(Report.id)
+                .where(*filters)
+                .order_by(Report.created_at.desc())
+                .offset(offset)
+                .limit(limit)
+            ).all()
             total = db.scalar(select(func.count()).select_from(Report).where(*filters))
-        return {"items": [self.get(identifier) for identifier in identifiers], "total": total,
-                "offset": offset, "limit": limit}
+        return {
+            "items": [self.get(identifier) for identifier in identifiers],
+            "total": total,
+            "offset": offset,
+            "limit": limit,
+        }
 
     def preview(self, identifier):
         result = self.get(identifier)
@@ -232,10 +304,13 @@ class ReportService:
     def artifact(self, identifier, kind, name):
         self.preview(identifier)
         with self.database.session() as db:
-            artifact = db.scalar(select(ReportArtifact).where(
-                ReportArtifact.report_id == identifier, ReportArtifact.kind == kind,
-                ReportArtifact.name == name,
-            ))
+            artifact = db.scalar(
+                select(ReportArtifact).where(
+                    ReportArtifact.report_id == identifier,
+                    ReportArtifact.kind == kind,
+                    ReportArtifact.name == name,
+                )
+            )
             if artifact is None:
                 raise HTTPException(404, "Artifact unavailable; inspect report limitations")
             if hashlib.sha256(artifact.content).hexdigest() != artifact.sha256:

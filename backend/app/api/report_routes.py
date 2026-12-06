@@ -27,8 +27,11 @@ async def generate(body: GenerateReport, request: Request):
 
 @router.get("/api/reports")
 def history(
-    request: Request, mode: Mode = "process", session_id: str | None = None,
-    offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+    request: Request,
+    mode: Mode = "process",
+    session_id: str | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
 ):
     return request.app.state.reports.history(mode, session_id, offset, limit)
 
@@ -47,10 +50,15 @@ def download(request, identifier, kind, name):
     content, media_type = request.app.state.reports.artifact(identifier, kind, name)
     disposition = "inline" if kind == "figure" else "attachment"
     filename = f"appmonitor-{identifier}-{name}.{kind if kind != 'figure' else 'png'}"
-    return Response(content, media_type=media_type, headers={
-        "Content-Disposition": f'{disposition}; filename="{filename}"',
-        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=0",
-    })
+    return Response(
+        content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=0",
+        },
+    )
 
 
 @router.get("/api/reports/{identifier}/pdf")

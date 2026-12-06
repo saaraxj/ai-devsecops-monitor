@@ -14,7 +14,12 @@ from sqlalchemy import select
 from app.agents.config import AgentConfig
 from app.analytics.rules import RuleConfig
 from app.db.models import (
-    AgentApproval, Anomaly, MetricSample, Report, ReportArtifact, SessionAnalysis,
+    AgentApproval,
+    Anomaly,
+    MetricSample,
+    Report,
+    ReportArtifact,
+    SessionAnalysis,
     SystemMetricSample,
 )
 from app.main import create_app
@@ -39,7 +44,10 @@ def wait_report(client, identifier):
     while time.monotonic() < deadline:
         result = client.get(f"/api/reports/{identifier}").json()
         if result["status"] not in {
-            "queued", "waiting_for_analysis", "waiting_for_investigation", "generating",
+            "queued",
+            "waiting_for_analysis",
+            "waiting_for_investigation",
+            "generating",
         }:
             return result
         time.sleep(0.03)
@@ -47,9 +55,15 @@ def wait_report(client, identifier):
 
 
 def generate(client, mode, regenerate=False, use_ai=True):
-    response = client.post("/api/reports", json={
-        "mode": mode, "session_id": "capture", "regenerate": regenerate, "use_ai": use_ai,
-    })
+    response = client.post(
+        "/api/reports",
+        json={
+            "mode": mode,
+            "session_id": "capture",
+            "regenerate": regenerate,
+            "use_ai": use_ai,
+        },
+    )
     assert response.status_code == 200, response.text
     result = wait_report(client, response.json()["id"])
     assert result["status"] == "completed", result
@@ -66,7 +80,9 @@ def test_report_pdf_csv_graphs_snapshot_regeneration_and_restart(settings, mode)
         assert preview["summary"]["metrics"]["cpu_percent"]["mean"] == 90
         assert preview["investigation"]["status"] == "unavailable"
         assert not preview["analysis"]["ml_status"].get("ready")
-        assert any("system aggregates" in text for text in preview["limitations"]) == (mode == "system")
+        assert any("system aggregates" in text for text in preview["limitations"]) == (
+            mode == "system"
+        )
         pdf = client.get(f"/api/reports/{report['id']}/pdf")
         assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
         assert b"%%EOF" in pdf.content[-100:]
@@ -92,9 +108,11 @@ def test_report_pdf_csv_graphs_snapshot_regeneration_and_restart(settings, mode)
         assert client.get(f"/api/reports?mode={mode}&session_id=capture").json()["total"] == 2
         assert client.get(f"/api/reports/{report['id']}/pdf").content == pdf.content
         with database.session() as db:
-            artifact = db.scalar(select(ReportArtifact).where(
-                ReportArtifact.report_id == report["id"], ReportArtifact.kind == "pdf"
-            ))
+            artifact = db.scalar(
+                select(ReportArtifact).where(
+                    ReportArtifact.report_id == report["id"], ReportArtifact.kind == "pdf"
+                )
+            )
             assert artifact.sha256 == hashlib.sha256(pdf.content).hexdigest()
     with TestClient(create_app(settings, report_config=CONFIG)) as client:
         assert client.get(f"/api/reports/{report['id']}").json()["status"] == "completed"
@@ -116,7 +134,9 @@ def test_stop_automatically_queues_report_without_blocking_capture(settings, tar
         assert report["status"] == "completed"
         assert client.get("/api/health").json()["status"] == "ok"
         client.post(f"{prefix}/{session['id']}/stop")
-        assert client.get(f"/api/reports?mode={mode}&session_id={session['id']}").json()["total"] == 1
+        assert (
+            client.get(f"/api/reports?mode={mode}&session_id={session['id']}").json()["total"] == 1
+        )
 
 
 @pytest.mark.parametrize("mode", ["process", "system"])
@@ -139,7 +159,9 @@ def test_reuses_ai_evidence_and_pending_approval_without_executing_action(settin
         assert data["investigation"]["approval"]["status"] == "pending"
         with database.session() as db:
             assert db.get(AgentApproval, pending["approval"]["id"]).decision is None
-        assert client.get(f"/api/investigations?mode={mode}&session_id=capture").json()["total"] == 1
+        assert (
+            client.get(f"/api/investigations?mode={mode}&session_id=capture").json()["total"] == 1
+        )
 
 
 @pytest.mark.parametrize("mode", ["process", "system"])
@@ -155,7 +177,9 @@ def test_reports_start_real_m4_workflow_with_mocked_reasoning_and_reuse(settings
         assert data["investigation"]["conclusion"]["observations"]
         assert len(data["investigation"]["tools"]) == 3
         generate(client, mode, regenerate=True)
-        assert client.get(f"/api/investigations?mode={mode}&session_id=capture").json()["total"] == 1
+        assert (
+            client.get(f"/api/investigations?mode={mode}&session_id=capture").json()["total"] == 1
+        )
 
 
 @pytest.mark.parametrize("mode", ["process", "system"])
@@ -179,7 +203,11 @@ def test_incomplete_or_failed_ai_and_analysis_still_generate_measured_report(set
         report = generate(client, mode)
         snapshot = client.get(f"/api/reports/{report['id']}/preview").json()["snapshot"]
         assert snapshot["summary"]["sample_count"] == 3
-        assert snapshot["investigation"]["status"] in {"queued", "collecting_evidence", "selecting_tools"}
+        assert snapshot["investigation"]["status"] in {
+            "queued",
+            "collecting_evidence",
+            "selecting_tools",
+        }
         assert any("incomplete" in text.lower() for text in snapshot["limitations"])
         assert snapshot["summary"]["metrics"]["cpu_percent"]["mean"] == 90
 
@@ -201,19 +229,32 @@ def test_duplicate_active_jobs_recovery_and_api_security(settings, monkeypatch):
         assert client.get(f"/api/reports/{one['id']}/pdf").status_code == 409
         assert client.post("/api/reports", json={**body, "path": "../private"}).status_code == 422
         assert client.post("/api/reports", json={**body, "mode": "system"}).status_code == 404
-        assert client.post("/api/reports", headers={"Origin": "https://evil.invalid"},
-                           json=body).status_code == 403
+        assert (
+            client.post(
+                "/api/reports", headers={"Origin": "https://evil.invalid"}, json=body
+            ).status_code
+            == 403
+        )
         assert client.get("/api/reports/missing/pdf").status_code == 404
         assert client.get(f"/api/reports/{one['id']}/figures/private").status_code == 409
         assert client.get("/api/reports?mode=unknown").status_code == 422
         with database.session.begin() as db:
             # Startup also detects genuinely abandoned active rows.
-            db.add(Report(
-                id="abandoned", mode="process", process_session_id="capture",
-                scope_key="process:capture", active_key="abandoned-key", version=2,
-                status="generating", use_ai=False, automatic=False, created_at="2026-01-01Z",
-                snapshot={},
-            ))
+            db.add(
+                Report(
+                    id="abandoned",
+                    mode="process",
+                    process_session_id="capture",
+                    scope_key="process:capture",
+                    active_key="abandoned-key",
+                    version=2,
+                    status="generating",
+                    use_ai=False,
+                    automatic=False,
+                    created_at="2026-01-01Z",
+                    snapshot={},
+                )
+            )
     with TestClient(create_app(settings, report_config=CONFIG)) as client:
         assert client.get("/api/reports/abandoned").json()["status"] == "interrupted"
 
@@ -226,14 +267,21 @@ def test_export_formula_redaction_artifact_integrity_and_anomaly_evidence(settin
             row = db.scalars(select(MetricSample)).first()
             row.process_status = "=SUM(1,1)"
             # One actual persisted rule/ML finding is included with its measured evidence.
-            db.add(Anomaly(
-                id="ml-report-event", analysis_key="process:capture",
-                timestamp="2026-01-01T00:00:01Z", ended_at="2026-01-01T00:00:02Z",
-                kind="multivariate_outlier", metrics=["cpu_percent"], method="ML-Based",
-                severity="Medium", explanation="Stored Isolation Forest finding.",
-                evidence={"features": {"cpu_percent": 90}, "password": "unit-test-secret"},
-                ml_score=-0.3,
-            ))
+            db.add(
+                Anomaly(
+                    id="ml-report-event",
+                    analysis_key="process:capture",
+                    timestamp="2026-01-01T00:00:01Z",
+                    ended_at="2026-01-01T00:00:02Z",
+                    kind="multivariate_outlier",
+                    metrics=["cpu_percent"],
+                    method="ML-Based",
+                    severity="Medium",
+                    explanation="Stored Isolation Forest finding.",
+                    evidence={"features": {"cpu_percent": 90}, "password": "unit-test-secret"},
+                    ml_score=-0.3,
+                )
+            )
         report = generate(client, "process", use_ai=False)
         data = client.get(f"/api/reports/{report['id']}/preview").json()
         assert any(item["method"] == "ML-Based" for item in data["snapshot"]["anomalies"]["items"])
@@ -241,9 +289,11 @@ def test_export_formula_redaction_artifact_integrity_and_anomaly_evidence(settin
         raw = client.get(f"/api/reports/{report['id']}/csv").content.decode("utf-8-sig")
         assert "'=SUM(1,1)" in raw
         with database.session.begin() as db:
-            row = db.scalar(select(ReportArtifact).where(
-                ReportArtifact.report_id == report["id"], ReportArtifact.kind == "pdf"
-            ))
+            row = db.scalar(
+                select(ReportArtifact).where(
+                    ReportArtifact.report_id == report["id"], ReportArtifact.kind == "pdf"
+                )
+            )
             row.content = b"tampered"
         assert client.get(f"/api/reports/{report['id']}/pdf").status_code == 409
 
@@ -327,3 +377,18 @@ def test_failed_renderer_is_sanitized_and_regenerable(settings, monkeypatch, cap
         monkeypatch.setattr(module, "render", real_render)
         regenerated = generate(client, "process", regenerate=True)
         assert regenerated["version"] == 2
+
+
+@pytest.mark.parametrize("mode", ["process", "system"])
+def test_renderer_directly_builds_real_pdf_from_stored_data(settings, mode):
+    from app.reporting.data import snapshot
+    from app.reporting.render import render
+
+    with TestClient(create_app(settings, report_config=CONFIG)) as client:
+        database = seed(client, mode)
+        data, records = snapshot(
+            database, mode, "capture", {"status": "unavailable"}, client.app.state.reports.redactor
+        )
+        artifacts = render(data, records)
+        document = next(value for kind, _, _, value in artifacts if kind == "pdf")
+        assert len(PdfReader(io.BytesIO(document)).pages) >= 2

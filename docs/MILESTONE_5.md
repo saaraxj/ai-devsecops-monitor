@@ -164,7 +164,7 @@ Browser tests start their own servers; stop both manual servers before:
 cd frontend
 npx playwright install chromium
 npm run test:e2e
-npm run test:e2e:agent
+npm run test:agent-e2e
 ~~~
 
 Do not run two browser suites concurrently: they reserve the same local ports.

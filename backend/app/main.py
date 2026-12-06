@@ -21,8 +21,10 @@ from app.reporting.service import ReportService
 
 
 def create_app(
-    settings: Settings | None = None, agent_config=None, agent_provider_factory=None,
-    report_config=None
+    settings: Settings | None = None,
+    agent_config=None,
+    agent_provider_factory=None,
+    report_config=None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
 
@@ -36,8 +38,9 @@ def create_app(
             database, agent_config or AgentConfig.from_env(), agent_provider_factory
         )
         investigations.recover()
-        reports = ReportService(database, analytics, investigations,
-                                report_config or ReportConfig.from_env())
+        reports = ReportService(
+            database, analytics, investigations, report_config or ReportConfig.from_env()
+        )
         reports.recover()
         monitor = MonitoringService(database)
         monitor.recover()

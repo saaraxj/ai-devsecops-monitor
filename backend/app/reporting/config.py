@@ -22,6 +22,9 @@ class ReportConfig(BaseModel):
             )
         except ValidationError:
             return cls(
-                automatic=False, use_ai=False,
-                configuration_error="Invalid report settings; automatic reports and report AI disabled",
+                automatic=False,
+                use_ai=False,
+                configuration_error=(
+                    "Invalid report settings; automatic reports and report AI disabled"
+                ),
             )

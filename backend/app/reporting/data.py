@@ -17,16 +17,27 @@ def snapshot(database, mode, session_id, investigation, redactor):
     session, records = load_session(database, mode, session_id)
     with database.session() as db:
         analysis = db.get(SessionAnalysis, f"{mode}:{session_id}")
-        analysis_data = fields(analysis) if analysis else {
-            "status": "not_analyzed", "error": None, "ml_status": {}, "config": {},
-        }
+        analysis_data = (
+            fields(analysis)
+            if analysis
+            else {
+                "status": "not_analyzed",
+                "error": None,
+                "ml_status": {},
+                "config": {},
+            }
+        )
         findings = db.scalars(
-            select(Anomaly).where(Anomaly.analysis_key == f"{mode}:{session_id}")
-            .order_by(Anomaly.timestamp, Anomaly.id).limit(MAX_ANOMALIES)
+            select(Anomaly)
+            .where(Anomaly.analysis_key == f"{mode}:{session_id}")
+            .order_by(Anomaly.timestamp, Anomaly.id)
+            .limit(MAX_ANOMALIES)
         ).all()
-        total = db.scalar(select(func.count()).select_from(Anomaly).where(
-            Anomaly.analysis_key == f"{mode}:{session_id}"
-        ))
+        total = db.scalar(
+            select(func.count())
+            .select_from(Anomaly)
+            .where(Anomaly.analysis_key == f"{mode}:{session_id}")
+        )
         anomalies = [fields(item) for item in findings]
     summary = analysis_data.pop("summary", {})
     limitations = [
@@ -47,9 +58,13 @@ def snapshot(database, mode, session_id, investigation, redactor):
     if not records:
         limitations.append("No samples were collected; no measurements or graphs are fabricated.")
     if total > MAX_ANOMALIES:
-        limitations.append(f"Showing {MAX_ANOMALIES} of {total} anomalies; use M3 pagination for all.")
+        limitations.append(
+            f"Showing {MAX_ANOMALIES} of {total} anomalies; use M3 pagination for all."
+        )
     if summary.get("series_downsampled"):
-        limitations.append("Graphs use at most 1000 points; statistics and CSV use all stored samples.")
+        limitations.append(
+            "Graphs use at most 1000 points; statistics and CSV use all stored samples."
+        )
     if mode == "process":
         limitations.append(
             "Process CPU is percent of one logical CPU and can exceed 100%. "
@@ -61,23 +76,31 @@ def snapshot(database, mode, session_id, investigation, redactor):
             "double-count I/O. Counter totals cover known intervals and can be partial."
         )
     if investigation["status"] != "completed":
-        limitations.append(investigation.get("reason") or
-                            f"AI investigation status at generation: {investigation['status']}.")
+        limitations.append(
+            investigation.get("reason")
+            or f"AI investigation status at generation: {investigation['status']}."
+        )
     session.pop("baseline_counters", None)
     latest = records[-1] if records else {}
     scalar_latest = {
-        key: value for key, value in latest.items()
+        key: value
+        for key, value in latest.items()
         if key not in {"id", "session_id"} and not isinstance(value, (dict, list))
     }
     storage = latest.get("storage", [])
     if len(storage) > 32:
         limitations.append(f"Storage table shows 32 of {len(storage)} last-observed volumes.")
     result = {
-        "mode": mode, "generated_at": utc_now(), "session": session, "summary": summary,
-        "analysis": analysis_data, "anomalies": {"items": anomalies, "total": total,
-                                               "limit": MAX_ANOMALIES},
-        "investigation": investigation, "latest_metrics": scalar_latest,
-        "storage": storage[:32], "limitations": list(dict.fromkeys(limitations)),
+        "mode": mode,
+        "generated_at": utc_now(),
+        "session": session,
+        "summary": summary,
+        "analysis": analysis_data,
+        "anomalies": {"items": anomalies, "total": total, "limit": MAX_ANOMALIES},
+        "investigation": investigation,
+        "latest_metrics": scalar_latest,
+        "storage": storage[:32],
+        "limitations": list(dict.fromkeys(limitations)),
     }
     return redactor.clean(result), redactor.clean(records)
 
@@ -108,7 +131,9 @@ def csv_bytes(records):
             value = row.get(key)
             if isinstance(value, (dict, list)):
                 value = json.dumps(value, ensure_ascii=False)
-            if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")):
+            if isinstance(value, str) and value.lstrip().startswith(
+                ("=", "+", "-", "@", "\t", "\r")
+            ):
                 value = "'" + value
             cells.append("" if value is None else value)
         writer.writerow(cells)

@@ -4,8 +4,8 @@ import io
 import json
 import threading
 from datetime import UTC, datetime
+from html import escape
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 from matplotlib import get_data_path, rc_context
 from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -17,7 +17,12 @@ from reportlab.lib.units import inch
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
-    Image, LongTable, PageBreak, Paragraph, SimpleDocTemplate, Spacer,
+    Image,
+    LongTable,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
 )
 
 from app.reporting.data import csv_bytes
@@ -62,13 +67,18 @@ def charts(snapshot):
             row[field] / divisor if isinstance(row.get(field), (float, int)) else float("nan")
             for row in series
         ]
-        axis.plot(times, values, color="#087f80", linewidth=1.3, marker="." if len(times) == 1 else None)
+        axis.plot(
+            times, values, color="#087f80", linewidth=1.3, marker="." if len(times) == 1 else None
+        )
         for finding in snapshot["anomalies"]["items"]:
             if field in finding["metrics"]:
                 time = datetime.fromisoformat(finding["timestamp"].replace("Z", "+00:00"))
                 axis.axvline(time, color="#ba4435", alpha=0.6, linestyle="--", linewidth=0.8)
-        axis.set(title=field.replace("_", " "), ylabel=f"{unit} / {statistics['scope']}",
-                 xlabel="UTC capture time")
+        axis.set(
+            title=field.replace("_", " "),
+            ylabel=f"{unit} / {statistics['scope']}",
+            xlabel="UTC capture time",
+        )
         axis.xaxis.set_major_formatter(DateFormatter("%H:%M:%S", tz=UTC))
         axis.grid(alpha=0.2)
         output = io.BytesIO()
@@ -109,13 +119,15 @@ def pdf_bytes(snapshot, figures):
             paragraph("No recorded entries.")
             return
         grid = LongTable(items, colWidths=widths, repeatRows=1, hAlign="LEFT", splitInRow=1)
-        grid.setStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6f2f2")),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#d5dfe3")),
-            ("LEFTPADDING", (0, 0), (-1, -1), 6),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-        ])
+        grid.setStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e6f2f2")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#d5dfe3")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
         body.append(grid)
 
     body.append(text("AppMonitor AI", "Title"))
@@ -123,26 +135,47 @@ def pdf_bytes(snapshot, figures):
     session, summary = snapshot["session"], snapshot["summary"]
     paragraph(f"{snapshot['mode'].upper()} monitoring | Generated {snapshot['generated_at']}")
     heading("Capture details")
-    table(["Field", "Recorded value"], [
-        (key.replace("_", " "), value) for key, value in session.items()
-        if key not in {"counter_totals", "counter_coverage"}
-    ], [1.7 * inch, 5.2 * inch])
-    paragraph(f"Duration: {measured(summary.get('duration_seconds'))} seconds. "
-              f"Samples: {summary.get('sample_count', 0)}. "
-              f"Observed sample window: {measured(summary.get('observed_seconds'))} seconds.")
+    table(
+        ["Field", "Recorded value"],
+        [
+            (key.replace("_", " "), value)
+            for key, value in session.items()
+            if key not in {"counter_totals", "counter_coverage"}
+        ],
+        [1.7 * inch, 5.2 * inch],
+    )
+    paragraph(
+        f"Duration: {measured(summary.get('duration_seconds'))} seconds. "
+        f"Samples: {summary.get('sample_count', 0)}. "
+        f"Observed sample window: {measured(summary.get('observed_seconds'))} seconds."
+    )
     paragraph(f"Sampling details: {measured(summary.get('sampling'))}")
     heading("Statistics and trends")
-    table(["Metric / scope / unit", "Mean", "Min", "Peak", "P95", "Change"], [
-        (f"{name} / {stat['scope']} / {stat['unit']}", stat["mean"], stat["min"],
-         stat["max"], stat["p95"], stat["net_change"])
-        for name, stat in summary.get("metrics", {}).items()
-    ], [2.4 * inch, *([0.9 * inch] * 5)])
+    table(
+        ["Metric / scope / unit", "Mean", "Min", "Peak", "P95", "Change"],
+        [
+            (
+                f"{name} / {stat['scope']} / {stat['unit']}",
+                stat["mean"],
+                stat["min"],
+                stat["max"],
+                stat["p95"],
+                stat["net_change"],
+            )
+            for name, stat in summary.get("metrics", {}).items()
+        ],
+        [2.4 * inch, *([0.9 * inch] * 5)],
+    )
     heading("Known counter deltas")
-    table(["Counter / scope", "Known change"], counter_rows(summary.get("counter_totals", {})),
-          [4.5 * inch, 2.4 * inch])
+    table(
+        ["Counter / scope", "Known change"],
+        counter_rows(summary.get("counter_totals", {})),
+        [4.5 * inch, 2.4 * inch],
+    )
     heading("Last observed telemetry (not an interval average)")
-    table(["Metric", "Recorded value"], snapshot["latest_metrics"].items(),
-          [3.4 * inch, 3.5 * inch])
+    table(
+        ["Metric", "Recorded value"], snapshot["latest_metrics"].items(), [3.4 * inch, 3.5 * inch]
+    )
     if snapshot["storage"]:
         heading("Last observed storage")
         for volume in snapshot["storage"]:
@@ -152,27 +185,35 @@ def pdf_bytes(snapshot, figures):
         paragraph(item)
     body.append(PageBreak())
     heading("Performance graphs")
-    paragraph("Dashed red lines mark the included anomalies relevant to each metric. "
-              "Missing samples remain gaps. Graphs are distinct from cumulative counter deltas.")
+    paragraph(
+        "Dashed red lines mark the included anomalies relevant to each metric. "
+        "Missing samples remain gaps. Graphs are distinct from cumulative counter deltas."
+    )
     if not figures:
         paragraph("No numeric samples are available for graphs.")
-    for name, content in figures:
+    for _name, content in figures:
         body.append(Image(io.BytesIO(content), width=6.9 * inch, height=2.15 * inch))
     heading("Rule-based and Isolation Forest findings")
-    paragraph(f"Analytics: {snapshot['analysis']['status']}. "
-              f"ML status: {measured(snapshot['analysis'].get('ml_status'))}. "
-              f"Included anomalies: {len(snapshot['anomalies']['items'])} / "
-              f"{snapshot['anomalies']['total']}.")
+    paragraph(
+        f"Analytics: {snapshot['analysis']['status']}. "
+        f"ML status: {measured(snapshot['analysis'].get('ml_status'))}. "
+        f"Included anomalies: {len(snapshot['anomalies']['items'])} / "
+        f"{snapshot['anomalies']['total']}."
+    )
     for finding in snapshot["anomalies"]["items"]:
-        paragraph(f"{finding['severity']} | {finding['method']} | {finding['kind']} | "
-                  f"{finding['timestamp']} - {finding['ended_at']}")
+        paragraph(
+            f"{finding['severity']} | {finding['method']} | {finding['kind']} | "
+            f"{finding['timestamp']} - {finding['ended_at']}"
+        )
         paragraph(finding["explanation"])
         paragraph("Measured evidence: " + measured(finding["evidence"]))
     if not snapshot["anomalies"]["items"]:
         paragraph("No stored findings. This is not proof of problem-free operation.")
     ai = snapshot["investigation"]
     heading("AI investigation and supporting evidence")
-    paragraph(f"Status at generation: {ai['status']}; investigation ID: {ai.get('id', 'unavailable')}")
+    paragraph(
+        f"Status at generation: {ai['status']}; investigation ID: {ai.get('id', 'unavailable')}"
+    )
     if ai.get("reason"):
         paragraph(ai["reason"])
     conclusion = ai.get("conclusion", {})
@@ -184,8 +225,10 @@ def pdf_bytes(snapshot, figures):
         heading(label)
         for item in conclusion.get(key, []):
             paragraph(item["text"])
-            paragraph(f"Evidence: {', '.join(item['evidence_ids'])}. "
-                      f"AI confidence: {item.get('confidence', 'not provided')}")
+            paragraph(
+                f"Evidence: {', '.join(item['evidence_ids'])}. "
+                f"AI confidence: {item.get('confidence', 'not provided')}"
+            )
         if not conclusion.get(key):
             paragraph("No AI findings available in this section.")
     for item in conclusion.get("uncertainties", []):
@@ -195,9 +238,11 @@ def pdf_bytes(snapshot, figures):
         paragraph(f"{tool['id']} | {tool['name']} | {tool['status']}")
         result = tool.get("result", {})
         if tool["name"] == "run_security_scan":
-            paragraph(f"Scanner: {result.get('scanner', 'unavailable')}; "
-                      f"findings: {result.get('finding_count', 'unavailable')}; "
-                      f"coverage: {measured(result.get('coverage'))}")
+            paragraph(
+                f"Scanner: {result.get('scanner', 'unavailable')}; "
+                f"findings: {result.get('finding_count', 'unavailable')}; "
+                f"coverage: {measured(result.get('coverage'))}"
+            )
             for finding in result.get("findings", []):
                 paragraph(measured(finding))
         else:
@@ -205,9 +250,13 @@ def pdf_bytes(snapshot, figures):
             evidence = measured(result)
             paragraph("Recorded result: " + evidence[:5000])
             if len(evidence) > 5000:
-                paragraph("PDF evidence excerpt is limited to 5000 characters; the dashboard "
-                          "preview retains the full bounded redacted tool record.")
-    paragraph("Static security findings do not establish performance causation or complete security.")
+                paragraph(
+                    "PDF evidence excerpt is limited to 5000 characters; the dashboard "
+                    "preview retains the full bounded redacted tool record."
+                )
+    paragraph(
+        "Static security findings do not establish performance causation or complete security."
+    )
     heading("Approval and verification")
     paragraph(measured(ai.get("approval", "No proposed action/decision available.")))
     paragraph(measured(ai.get("verification", "No verification available.")))
@@ -220,8 +269,13 @@ def pdf_bytes(snapshot, figures):
         canvas.drawRightString(570, 24, f"Page {document.page}")
 
     SimpleDocTemplate(
-        output, pagesize=(612, 792), rightMargin=40, leftMargin=40,
-        topMargin=38, bottomMargin=40, title="AppMonitor AI Performance Report",
+        output,
+        pagesize=(612, 792),
+        rightMargin=40,
+        leftMargin=40,
+        topMargin=38,
+        bottomMargin=40,
+        title="AppMonitor AI Performance Report",
         author="AppMonitor AI",
     ).build(body, onFirstPage=footer, onLaterPages=footer)
     return output.getvalue()

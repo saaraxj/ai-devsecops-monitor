@@ -224,7 +224,6 @@ class AgentApproval(Base):
     result: Mapped[dict] = mapped_column(JSON)
 
 
-
 class Report(Base):
     __tablename__ = "reports"
     __table_args__ = (
