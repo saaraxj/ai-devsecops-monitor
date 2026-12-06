@@ -108,3 +108,12 @@ it('honors a requested historical capture outside the first history page', async
   expect(screen.getByLabelText('Report session')).toHaveValue('older-capture')
   expect(reportApi.history).toHaveBeenCalledWith('system', 'older-capture', 0)
 })
+
+it.each(['process', 'system'] as const)('keeps %s capture options and preview when its active mode is reselected', async mode => {
+  render(<ReportsDashboard initialSelection={{ mode, sessionId: 'capture' }} />)
+  await screen.findByRole('article', { name: 'Report preview' })
+  await userEvent.selectOptions(screen.getByLabelText('Report monitoring mode'), mode)
+  expect(screen.getByLabelText('Report session')).toHaveValue('capture')
+  expect(screen.getByRole('option', { name: /python.exe/ })).toBeInTheDocument()
+  expect(screen.getByRole('article', { name: 'Report preview' })).toBeInTheDocument()
+})

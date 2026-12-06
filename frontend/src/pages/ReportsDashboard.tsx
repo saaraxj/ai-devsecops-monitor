@@ -105,6 +105,7 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
       <section className="panel mt-7" aria-label="Report selection">
         <div className="flex flex-wrap gap-4 items-end">
           <div><label htmlFor="report-mode">Report monitoring mode</label><select id="report-mode" value={mode} onChange={event => {
+            if (event.target.value === mode) return
             setMode(event.target.value as AnalysisMode); setSessionId(''); setSessions([]); setHistory([]); setSessionOffset(0); clearReport()
           }}><option value="process">Application</option><option value="system">System &amp; Network</option></select></div>
           <div className="flex-1 min-w-0"><label htmlFor="report-session">Report session</label><select id="report-session" value={sessionId} onChange={event => {
