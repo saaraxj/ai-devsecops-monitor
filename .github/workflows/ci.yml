@@ -76,6 +76,22 @@ jobs:
           retention-days: 7
       - run: npm run test:agent-e2e
       - run: npm run test:integration-e2e
+      - name: Emit dashboard images for visual review
+        if: ${{ !cancelled() }}
+        run: |
+          ../backend/.venv/bin/python - <<'PY'
+          import base64
+          import io
+          from pathlib import Path
+          from PIL import Image
+          for path in sorted(Path("test-results").glob("final-*.png")):
+              with Image.open(path) as original:
+                  picture = original.crop((0, 0, original.width, min(original.height, 1400)))
+                  picture.thumbnail((1050, 1400))
+                  encoded = io.BytesIO()
+                  picture.save(encoded, format="PNG")
+                  print("DASHBOARD_REVIEW " + path.name + " " + base64.b64encode(encoded.getvalue()).decode())
+          PY
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
