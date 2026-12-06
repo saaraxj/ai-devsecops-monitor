@@ -137,11 +137,12 @@ full Conclusion schema is rejected with 400 in both structured paths. Keep the
 working native protocol/model and the internal strict Conclusion model unchanged.
 Use one shared conservative provider schema, add incremental and independent
 schema-feature probes, and validate every generated conclusion internally before
-the existing evidence/approval checks. Verify through CI; the user subsequently confirmed successful local Windows testing, including the
-latest Gemini fixes. M4 is complete; this change preserves that adapter/protocol. See GEMINI_DIAGNOSTICS.md for exact commands.
+the existing evidence/approval checks. The user subsequently confirmed successful local Windows testing, including the
+latest Gemini fixes. M4 is complete; this change preserves that adapter/protocol.
+See GEMINI_DIAGNOSTICS.md for exact commands.
 
 
-## Milestone 5 — implemented; validation and review in progress
+## Milestone 5 — complete, ready for review
 
 Base main 65e2d33 includes merged PR #7 and Gemini schema/protocol fixes. Read the
 master specification (especially section 10), README, plan and M4 architecture
@@ -172,3 +173,15 @@ provider claim from this environment.
 The selected Cloud executor failed provisioning. Repository edits use the GitHub
 connector on feature/report-generation; actual execution is through GitHub Actions.
 Native Windows manual UI testing and new live Gemini validation are not assumed.
+
+
+Actual M5 validation: 159 backend tests pass on both Linux and Windows (all 135
+existing regressions plus 24 M5 cases), 24 frontend unit tests, 11 real Chromium
+regression/report tests and 2 agent browser tests pass. Ruff lint/format, Bandit,
+pip check, frontend lint/build and npm audit pass (zero npm vulnerabilities).
+Patched the existing cross-spawn/ws/typescript-eslint transitive dependency tree
+within declared ranges after audit exposed existing advisories. CI retains M5
+PDF/CSV examples and dashboard screenshots as review artifacts. Backend tests clear
+inherited Gemini credentials; browser report tests disable new AI investigations,
+so local regression runs cannot accidentally spend a real provider key.
+The master specification and Gemini adapter/protocol are unchanged. M6 is deferred.

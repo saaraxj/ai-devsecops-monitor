@@ -9,6 +9,12 @@ from app.core.config import Settings
 from app.main import create_app
 
 
+@pytest.fixture(autouse=True)
+def no_live_gemini(monkeypatch):
+    # Unit/regression tests must not use a developer's real provider credential.
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+
 @pytest.fixture
 def settings(tmp_path):
     return Settings(f"sqlite:///{(tmp_path / 'test.db').as_posix()}", ("http://localhost:5173",))

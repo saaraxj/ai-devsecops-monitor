@@ -19,7 +19,7 @@ export default defineConfig({
     {
       command: `${python} -m uvicorn app.main:app --host 127.0.0.1 --port 8000`,
       cwd: '../backend',
-      env: { DATABASE_URL: 'sqlite:///./data/e2e.db' },
+      env: { REPORTS_USE_AI: 'false', DATABASE_URL: 'sqlite:///./data/e2e.db' },
       url: 'http://127.0.0.1:8000/api/health',
       reuseExistingServer: false,
     },

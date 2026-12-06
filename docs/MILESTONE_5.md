@@ -53,7 +53,8 @@ Empty capture: metadata, availability notices and CSV header; no fabricated char
 - One active report per mode/session; repeated Generate/Stop reuses the report.
   Regenerate creates a new immutable version, never overwrites an older download.
   Active jobs interrupted by shutdown/restart become interrupted with retry guidance.
-  There is no distributed queue or automatic restart retry.
+  There is no distributed queue or automatic restart retry. Retained report versions
+  increase database size; M5 does not automatically prune historical reports.
 - Each artifact is limited to 32 MiB. If CSV exceeds the bound, PDF/preview remain
   available with an explicit CSV limitation; use existing paginated metric APIs
   for full exports. An artifact exceeding its bound otherwise fails the job safely.
@@ -167,6 +168,10 @@ npm run test:e2e
 npm run test:agent-e2e
 ~~~
 
+Regression tests clear inherited Gemini keys; browser report tests explicitly disable
+new AI investigations. Provider-mocked tests exercise the real M4 workflow and tools;
+only the separate live diagnostics perform intentionally configured provider requests.
+
 Do not run two browser suites concurrently: they reserve the same local ports.
 No admin rights, Linux-specific fonts, shell rendering or external PDF binaries
 are required.
@@ -177,4 +182,39 @@ Cloud provisioning failed for this task. Execution uses the repository's existin
 GitHub Actions matrix (Linux/Windows backend, frontend checks and real Chromium
 suites). M4 is complete based on the user's confirmed local Windows testing.
 M5 manual Windows UI/PDF verification and new live Gemini requests have not been
-performed in this environment. CI results will be recorded after execution.
+performed in this environment.
+
+Actual CI results (December 6, 2026; [PR checks](https://github.com/saaraxj/ai-devsecops-monitor/pull/8/checks)):
+
+| Check | Result |
+|---|---|
+| Backend pytest, Ubuntu / Python 3.12 | 159 passed |
+| Backend pytest, Windows / Python 3.12 | 159 passed |
+| Ruff lint and format (both platforms) | Passed |
+| Bandit and pip check (both platforms) | Passed |
+| Frontend unit tests | 24 passed |
+| Frontend ESLint and TypeScript/Vite production build | Passed |
+| Chromium regression and report flows | 11 passed |
+| M4 agent browser regression flows | 2 passed |
+| npm audit --audit-level=high | Passed, zero vulnerabilities |
+
+The 135 existing backend cases are preserved with 24 M5 cases. Existing frontend
+monitoring assertions remain intact; the new post-Stop component has separate unit
+coverage. New cases cover both scopes, automatic Stop, nonblocking new captures,
+PDF text/page validity and PNG signatures, actual CSV values, empty/no-model states,
+AI reuse/failed/incomplete/retrieval-failure paths, real authorized Bandit/log tool
+evidence with mocked reasoning, pending approvals, SQLite restart recovery,
+regeneration, deduplication, redaction, spreadsheet formulas, origin validation,
+artifact binding/hash integrity and explicit export bounds.
+
+The audit initially identified existing cross-spawn, ws and minimatch dependencies.
+The committed npm lock updates within existing declared ranges resolve all reported
+advisories; CI audits the committed lock without changing it. No runtime monitoring
+dependency or Gemini adapter rewrite was used to hide a failure.
+
+CI's milestone-5-report-previews artifact contains actual generated PDF/CSV examples
+and mobile Reports screenshots, retained for seven days. Download it from the
+successful workflow run for review. Browser checks verify graph image loading,
+downloads, original-version preservation and mobile overflow. They do not establish
+manual native Windows visual/PDF rendering or live Gemini success. The Vite build
+retains the existing advisory about the main JavaScript chunk exceeding 500 kB.
