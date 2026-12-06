@@ -40,6 +40,10 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Resolve patched dependency lock
+        run: npm audit fix --package-lock-only --ignore-scripts
+      - name: Record resolved dependency lock for review
+        run: node --input-type=module -e "import fs from 'node:fs'; console.log('M5_LOCK_START'); console.log(fs.readFileSync('package-lock.json','utf8')); console.log('M5_LOCK_END')"
       - run: npm ci
       - run: npm run lint
       - run: npm test

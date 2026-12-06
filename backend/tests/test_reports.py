@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from pypdf import PdfReader
 from sqlalchemy import select
+from test_agents import agent_config as agent_config
 
 from app.agents.config import AgentConfig
 from app.analytics.rules import RuleConfig
