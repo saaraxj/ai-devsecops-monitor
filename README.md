@@ -16,6 +16,11 @@ Windows/live-provider acceptance steps are in
 [the M6 validation record](docs/MILESTONE_6_VALIDATION.md).
 The master specification remains unchanged.
 
+M7.1 adds a shared visual system across the seven existing pages, collapsible
+navigation, persistent Light/Dark/System themes and interactive metric/history
+charts. Appearance controls are in Settings and the header. Active captures survive
+navigation and theme changes. See [M7.1 changes and validation](docs/MILESTONE_7_1.md).
+
 ## Features
 
 - Application discovery/search and PID + creation-time identity validation.

@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Sidebar, type MonitoringMode } from '../components/Sidebar'
+import { Moon, Sun, Monitor, Palette } from 'lucide-react'
+import { usePreferences } from '../ui/preferences'
+import type { MonitoringMode } from '../components/Sidebar'
+import { PageLayout } from '../components/AppShell'
 import { analyticsError } from '../services/analyticsApi'
 import { investigationApi, type AgentAvailability } from '../services/investigationApi'
 import { reportApi, type ReportAvailability } from '../services/reportApi'
 
 export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mode: MonitoringMode) => void }) {
+  const { theme, setTheme, motion, setMotion } = usePreferences()
   const [agent, setAgent] = useState<AgentAvailability>()
   const [reports, setReports] = useState<ReportAvailability>()
   const [error, setError] = useState<string | null>(null)
@@ -19,9 +23,20 @@ export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mo
       .finally(() => { if (!disposed) setLoading(false) })
     return () => { disposed = true }
   }, [refresh])
-  return <div className="app-shell"><Sidebar mode="settings" onModeChange={onModeChange} />
-    <main id="configuration"><p className="eyebrow">LOCAL OPERATOR CONFIGURATION</p><h1>Settings</h1>
-      <p className="muted mt-2">Read-only configuration. Monitoring and saved reports remain usable without AI.</p>
+  return <PageLayout mode="settings" onModeChange={onModeChange}><p id="configuration" className="eyebrow">LOCAL OPERATOR CONFIGURATION</p><h1>Settings</h1>
+      <p className="muted mt-2">Make the workspace yours. Review backend capabilities and reporting preferences.</p>
+      <section className="panel appearance-panel mt-7" aria-labelledby="appearance-heading">
+        <div className="section-heading"><div><p className="eyebrow">PERSONALIZE</p><h2 id="appearance-heading"><Palette size={18} /> Appearance</h2></div><span className="subtle-badge">Saved on this device</span></div>
+        <p className="muted text-sm mt-2">Choose a theme that works for your environment.</p>
+        <div className="theme-options" role="group" aria-label="Color theme">
+          {([{ value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }, { value: 'system', label: 'System', icon: Monitor }] as const).map(option =>
+            <button key={option.value} className={`theme-option theme-preview-${option.value}`} aria-pressed={theme === option.value}
+              onClick={() => setTheme(option.value)}><span className="theme-miniature" aria-hidden="true"><i /><span><b /><b /><b /></span></span>
+              <span><option.icon size={16} />{option.label}<i className="selection-dot" /></span></button>)}
+        </div>
+        <label className="motion-preference"><span><strong>Interface animations</strong><small>Subtle counter and hover transitions. Your system’s reduced-motion preference always takes priority.</small></span>
+          <input type="checkbox" aria-label="Interface animations" checked={motion} onChange={event => setMotion(event.target.checked)} /></label>
+      </section>
       {error && <div className="alert" role="alert">{error}</div>}
       <button className="button-secondary mt-5" onClick={() => setRefresh(value => value + 1)} disabled={loading}>Refresh configuration</button>
       {loading && <p role="status" className="muted mt-4">Loading configuration…</p>}
@@ -47,6 +62,5 @@ export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mo
         <p className="text-sm mt-3">Measurements describe the computer running FastAPI. Process CPU is percent of one logical CPU and can exceed 100%. Network and disk totals describe the whole host; they are not attributed to an application.</p>
         <p className="muted text-sm mt-3">Restart the backend after changing backend/.env. Use README and docs/DEMO_GUIDE.md for setup, source allowlists and Windows acceptance steps. Virtual memory, function timings and application HTTP latency are not collected by this monitor; missing optional counters remain unavailable.</p>
       </section>
-    </main>
-  </div>
+  </PageLayout>
 }

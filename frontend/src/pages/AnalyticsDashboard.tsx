@@ -1,5 +1,9 @@
+import { metricLabel } from '../ui/metrics'
+import { StatusBadge } from '../components/StatusBadge'
 import { useEffect, useState } from 'react'
-import { Sidebar, type MonitoringMode } from '../components/Sidebar'
+import type { MonitoringMode } from '../components/Sidebar'
+import { PageLayout } from '../components/AppShell'
+import { HelpTip } from '../components/HelpTip'
 import { HistoryChart } from '../components/HistoryChart'
 import { analyticsApi, analyticsError, type Analysis, type AnalysisMode, type Anomaly, type HistoricalSession, type ModelStatus } from '../services/analyticsApi'
 
@@ -9,6 +13,8 @@ const format = (value: number | null | undefined) => value == null ? 'Unavailabl
 export default function AnalyticsDashboard({ view, onModeChange }: {
   view: 'analytics' | 'anomalies'; onModeChange?: (mode: MonitoringMode) => void
 }) {
+  const [severity, setSeverity] = useState('all')
+  const [findingSearch, setFindingSearch] = useState('')
   const [mode, setMode] = useState<AnalysisMode>('process')
   const [sessions, setSessions] = useState<HistoricalSession[]>([])
   const [totalSessions, setTotalSessions] = useState(0)
@@ -91,12 +97,14 @@ export default function AnalyticsDashboard({ view, onModeChange }: {
     finally { setBusy(false) }
   }
 
-  return <div className="app-shell"><Sidebar mode={view} onModeChange={onModeChange} />
-    <main><p className="eyebrow">STORED MEASUREMENTS · {mode === 'process' ? 'APPLICATION' : 'SYSTEM-WIDE'}</p>
+  const visibleAnomalies = anomalies.filter(item => (severity === 'all' || item.severity.toLowerCase() === severity)
+    && `${item.kind} ${item.explanation} ${item.method}`.toLowerCase().includes(findingSearch.toLowerCase()))
+
+  return <PageLayout mode={view} onModeChange={onModeChange}><p className="eyebrow">STORED MEASUREMENTS · {mode === 'process' ? 'APPLICATION' : 'SYSTEM-WIDE'}</p>
       <h1>{view === 'analytics' ? 'Performance Analytics' : 'Anomalies'}</h1>
       <p className="muted mt-2">Evidence from completed captures. Statistical outliers are observations, not confirmed causes.</p>
       {error && <div className="alert" role="alert">{error}</div>}
-      <section className="panel mt-7" id="analysis-sessions" aria-label="Historical analysis selection">
+      <section className="panel mt-7" id="analysis-sessions" aria-label="Historical analysis selection" aria-busy={loading}>
         <div className="flex flex-wrap gap-4 items-end">
           <div><label htmlFor="analysis-mode">Analysis monitoring mode</label><select id="analysis-mode" value={mode}
             onChange={event => { setMode(event.target.value as AnalysisMode); setSelected(''); setAnalysis(undefined);
@@ -138,7 +146,10 @@ export default function AnalyticsDashboard({ view, onModeChange }: {
           <div><span className="label">OBSERVED WINDOW</span><strong>{format(analysis.summary.observed_seconds)}s</strong></div>
           <div><span className="label">SAMPLING GAPS</span><strong>{analysis.summary.sampling?.gap_count}</strong></div>
         </section>
-        <section className="panel mt-5"><h2>Statistics and trends</h2>
+        <div className="mt-5"><label htmlFor="history-field">Historical metric</label><select id="history-field" value={field} onChange={event => setField(event.target.value)}>
+          {Object.entries(analysis.summary.metrics ?? {}).map(([name, stat]) => <option key={name} value={name}>{metricLabel(name)} ({stat.unit})</option>)}</select></div>
+        <HistoryChart analysis={analysis} field={field} anomalies={anomalies} />
+        <section className="panel mt-5"><div className="flex items-center gap-2"><h2>Statistics and trends</h2><HelpTip label="statistics">Mean is the average observed value. P95 means 95% of recorded values fall at or below this number. Missing values are excluded, not counted as zero.</HelpTip></div>
           <p className="muted text-xs mt-2">Mean is the observed sample mean. Time mean weights valid intervals; growth is a fitted per-second slope.
             Rates are weighted over their measured intervals. Cumulative counters use deltas below.</p>
           <div className="overflow-x-auto mt-4"><table><thead><tr><th>Metric / unit</th><th>Mean</th><th>Time mean</th><th>Min</th><th>Peak</th><th>P95</th><th>Net change</th><th>Growth / s</th><th>Trend</th><th>Missing</th></tr></thead>
@@ -150,27 +161,27 @@ export default function AnalyticsDashboard({ view, onModeChange }: {
             </tr>)}</tbody></table></div>
           <p className="muted text-xs mt-3">Measured interval seconds: min {format(analysis.summary.sampling?.min_seconds)} · mean {format(analysis.summary.sampling?.mean_seconds)} · max {format(analysis.summary.sampling?.max_seconds)}</p>
         </section>
-        <div className="mt-5"><label htmlFor="history-field">Historical metric</label><select id="history-field" value={field} onChange={event => setField(event.target.value)}>
-          {Object.entries(analysis.summary.metrics ?? {}).map(([name, stat]) => <option key={name} value={name}>{name.replaceAll('_', ' ')} ({stat.unit})</option>)}</select></div>
-        <HistoryChart analysis={analysis} field={field} anomalies={anomalies} />
         <section className="panel mt-5"><h2>Known counter deltas</h2>
           <div className="overflow-x-auto mt-3"><table><thead><tr><th>Scope</th><th>Counter</th><th>Unit</th><th>Measured change</th></tr></thead>
             <tbody>{counterRows.map(item => <tr key={`${item.scope}:${item.name}`}><td>{item.scope}</td><td>{item.name}</td><td>{item.unit}</td><td>{format(item.measured)}</td></tr>)}</tbody></table></div>
           <ul className="list-disc pl-5 mt-3 muted text-sm">{analysis.summary.caveats?.map(note => <li key={note}>{note}</li>)}</ul></section>
       </>}
-      <section className="panel mt-5" aria-label="Detected anomalies"><h2>Detected anomalies · {totalAnomalies}</h2>
+      <section className="panel mt-5" aria-label="Detected anomalies"><div className="section-heading"><div><p className="eyebrow">DETECTION RESULTS</p><h2>Detected anomalies · {totalAnomalies}</h2></div><span className="subtle-badge">Rule-based + Isolation Forest</span></div>
+        {!!anomalies.length && <div className="finding-filters mt-4"><div><label htmlFor="finding-search">Search this result page</label><input id="finding-search" placeholder="Finding, explanation or method" value={findingSearch} onChange={event => setFindingSearch(event.target.value)} /></div>
+          <div><label htmlFor="finding-severity">Severity</label><select id="finding-severity" value={severity} onChange={event => setSeverity(event.target.value)}><option value="all">All severities</option>{['low', 'medium', 'high', 'critical'].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></div><span className="muted text-xs">{visibleAnomalies.length} of {anomalies.length} on this page</span></div>}
         <p className="muted text-xs mt-2">{analysis?.ml_status.reason ?? analysis?.ml_status.inference ?? 'ML detection not evaluated yet.'} Rule-based detection is independent of ML availability.</p>
         {!anomalies.length ? <p className="muted py-5">No anomalies in this result page. This does not establish that the application is issue-free.</p> :
           <div className="overflow-x-auto mt-4"><table><thead><tr><th>Timestamp / end</th><th>Severity</th><th>Method</th><th>Finding / evidence</th><th>ML score</th></tr></thead>
-            <tbody>{anomalies.map(item => <tr key={item.id}><td>{new Date(item.timestamp).toLocaleString()}<br />{new Date(item.ended_at).toLocaleTimeString()}</td>
-              <td><span className="state-badge">{item.severity}</span></td><td>{item.method}</td>
+            <tbody>{visibleAnomalies.map(item => <tr key={item.id}><td>{new Date(item.timestamp).toLocaleString()}<br />{new Date(item.ended_at).toLocaleTimeString()}</td>
+              <td><StatusBadge value={item.severity} /></td><td>{item.method}</td>
               <td className="anomaly-description"><strong>{item.kind.replaceAll('_', ' ')}</strong><p>{item.explanation}</p>
                 <details className="mt-2"><summary>Measured evidence / thresholds</summary><pre className="overflow-x-auto text-xs">{JSON.stringify(item.evidence, null, 2)}</pre></details></td>
               <td>{format(item.ml_score)}</td></tr>)}</tbody></table></div>}
+        {!!anomalies.length && !visibleAnomalies.length && <p className="empty-state">No findings match these filters. Try another severity or search.</p>}
         {totalAnomalies > 100 && <div className="flex gap-3 mt-3"><button className="button-secondary" disabled={!offset} onClick={() => setOffset(offset - 100)}>Previous anomalies</button>
           <button className="button-secondary" disabled={offset + 100 >= totalAnomalies} onClick={() => setOffset(offset + 100)}>Next anomalies</button></div>}
       </section>
-      <section className="panel mt-5" aria-label="Isolation Forest baseline"><h2>Isolation Forest baseline · {mode}</h2>
+      <section className="panel mt-5" aria-label="Isolation Forest baseline"><p className="eyebrow">BASELINE LAB</p><h2>Isolation Forest baseline · {mode}</h2>
         <p className="muted mt-3">Model: {model?.ready ? 'Ready' : 'Unavailable'} · Training: {model?.training?.status ?? 'not started'}</p>
         {model?.reason && <p className="muted text-sm mt-2">{model.reason}</p>}
         {model?.training?.error && <div className="alert" role="alert">{model.training.error}</div>}
@@ -184,6 +195,5 @@ export default function AnalyticsDashboard({ view, onModeChange }: {
         <p className="muted text-xs mt-2">At least 50 usable varying samples are required. Training sessions and overlapping captures are excluded from ML evaluation. Models and feature pipelines stay separate by mode; no Gemini key is needed.</p>
         <button className="button-primary mt-4" disabled={!confirm || !baselines.length || busy || model?.training?.status === 'running'} onClick={() => void train()}>Train baseline model</button>
       </section>
-    </main>
-  </div>
+  </PageLayout>
 }

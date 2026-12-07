@@ -1,5 +1,7 @@
+import { StatusBadge } from '../components/StatusBadge'
 import { useEffect, useState } from 'react'
-import { Sidebar, type MonitoringMode } from '../components/Sidebar'
+import type { MonitoringMode } from '../components/Sidebar'
+import { PageLayout } from '../components/AppShell'
 import { analyticsApi, analyticsError, type AnalysisMode, type Anomaly, type HistoricalSession } from '../services/analyticsApi'
 import { investigationApi, type AgentAvailability, type AgentClaim, type AgentToolCall, type Investigation } from '../services/investigationApi'
 
@@ -15,6 +17,12 @@ function Claims({ title, claims }: { title: string; claims: AgentClaim[] | undef
           href={`#tool-${reference.replace('tool:', '')}`}>Evidence {reference.slice(-8)}</a>)}</div>
       </li>)}</ul>}
   </section>
+}
+
+function ProgressEvents({ events }: { events: Investigation['events'] }) {
+  return <ol className="investigation-timeline text-sm space-y-3 mt-4">
+    {events.map(event => <li key={event.id}><span className="muted">{new Date(event.timestamp).toLocaleTimeString()} · {event.state}</span><p>{event.summary}</p></li>)}
+  </ol>
 }
 
 export default function InvestigationDashboard({ onModeChange }: { onModeChange?: (mode: MonitoringMode) => void }) {
@@ -103,8 +111,7 @@ export default function InvestigationDashboard({ onModeChange }: { onModeChange?
   const pending = approval?.status === 'pending'
   const expired = approval ? Date.parse(approval.expires_at) <= now : false
 
-  return <div className="app-shell"><Sidebar mode="investigation" onModeChange={onModeChange} />
-    <main><p className="eyebrow">BOUNDED DIAGNOSTICS · EVIDENCE FIRST</p><h1>AI Investigation</h1>
+  return <PageLayout mode="investigation" onModeChange={onModeChange}><p className="eyebrow">BOUNDED DIAGNOSTICS · EVIDENCE FIRST</p><h1>AI Investigation</h1>
       <p className="muted mt-2">Gemini selects authorized tools through LangGraph. Source records, AI interpretations and hypotheses remain distinct.</p>
       {error && <div role="alert" className="alert">{error}</div>}
       {!availability?.configured && availability?.reason && <div role="alert" className="alert">{availability.reason}</div>}
@@ -136,30 +143,32 @@ export default function InvestigationDashboard({ onModeChange }: { onModeChange?
       </section>
       {investigation && <>
         <section className="session-strip" aria-label="Investigation status">
-          <div><span className="label">STATUS</span><strong role="status">{investigation.status}</strong></div>
+          <div><span className="label">STATUS</span><strong role="status"><StatusBadge value={investigation.status} /></strong></div>
           <div><span className="label">SCOPE / SESSION</span><strong>{investigation.mode} · {(investigation.session_id ?? investigation.process_session_id ?? investigation.system_session_id)?.slice(0, 8)}</strong></div>
           <div><span className="label">TOOLS RECORDED</span><strong>{tools.length}</strong></div>
           <div><span className="label">MODEL</span><strong>{investigation.model}</strong></div>
         </section>
         {investigation.error && <div role="alert" className="alert">{investigation.error}</div>}
-        <section className="panel mt-5"><h2>Investigation progress</h2><ol className="text-sm space-y-3 mt-4">
-          {investigation.events.map(event => <li key={event.id}><span className="muted">{new Date(event.timestamp).toLocaleTimeString()} · {event.state}</span><p>{event.summary}</p></li>)}</ol></section>
+        <section className="panel mt-5"><div className="section-heading"><h2>Investigation progress</h2><span className="subtle-badge">{investigation.events.length} events recorded</span></div>
+          <ProgressEvents events={investigation.events.slice(-4)} />
+          {investigation.events.length > 4 && <details className="mt-3"><summary>Show earlier events · {investigation.events.length - 4}</summary>
+            <ProgressEvents events={investigation.events.slice(0, -4)} /></details>}</section>
         <section className="panel mt-5" aria-label="Tool execution evidence"><h2>Collected source evidence</h2>
           <p className="muted text-xs mt-2">Actual tool records; unavailable or denied diagnostics do not create findings. References validate provenance, not every AI interpretation.</p>
           {!tools.length ? <p className="muted text-sm mt-4">No diagnostic tool has executed for this investigation.</p> : tools.map(call => <article key={call.id} id={`tool-${call.id}`} className="border-t mt-4 pt-4">
-            <div className="flex gap-3 flex-wrap items-center"><h3 className="text-sm font-semibold">{call.ordinal}. {call.name.replaceAll('_', ' ')}</h3><span className="state-badge">{call.status}</span>
+            <div className="flex gap-3 flex-wrap items-center"><h3 className="text-sm font-semibold">{call.ordinal}. {call.name.replaceAll('_', ' ')}</h3><StatusBadge value={call.status} />
               <span className="muted text-xs">{new Date(call.started_at).toLocaleTimeString()}</span></div>
             <details className="text-sm mt-2"><summary>Validated inputs &amp; actual result · evidence {call.id.slice(-8)}</summary>
               <pre className="evidence-json mt-3">{JSON.stringify({ inputs: call.arguments, result: call.result }, null, 2)}</pre></details>
           </article>)}
         </section>
-        <Claims title="AI observations · evidence-linked interpretations" claims={investigation.conclusion.observations} />
+        <div className="claims-grid"><Claims title="AI observations · evidence-linked interpretations" claims={investigation.conclusion.observations} />
         <Claims title="Possible root causes · hypotheses" claims={investigation.conclusion.hypotheses} />
-        <Claims title="Recommendations" claims={investigation.conclusion.recommendations} />
+        <Claims title="Recommendations" claims={investigation.conclusion.recommendations} /></div>
         <section className="panel mt-5"><h2>Uncertainty &amp; missing evidence</h2><ul className="list-disc pl-5 mt-3 text-sm">
           {investigation.conclusion.uncertainties?.map((item, index) => <li key={index}>{item}</li>)}</ul>
           {!investigation.conclusion.uncertainties?.length && <p className="muted text-sm mt-3">No AI uncertainty summary recorded. Review the tool availability and scope.</p>}</section>
-        {approval && <section className="panel mt-5" aria-label="Human approval">
+        {approval && <section className="panel approval-panel mt-5" aria-label="Human approval">
           <h2>Human approval · read-only follow-up</h2>
           <p className="text-sm mt-3">Backend action: capture {approval.proposal.arguments.samples} new samples at {approval.proposal.arguments.interval_seconds}s intervals for this session's process identity or system scope. No target process or system settings are modified.</p>
           <dl className="text-sm mt-4 space-y-3"><div><dt className="font-semibold">AI-proposed reason</dt><dd>{approval.proposal.reason}</dd></div>
@@ -174,11 +183,10 @@ export default function InvestigationDashboard({ onModeChange }: { onModeChange?
       </>}
       <section className="panel mt-5" aria-labelledby="investigation-history"><h2 id="investigation-history">Investigation history · {historyTotal}</h2>
         {!history.length ? <p className="muted mt-4">No investigations for this monitoring mode yet.</p> : <div className="overflow-x-auto mt-4"><table><thead><tr><th>Created</th><th>Session</th><th>Status</th><th>Details</th></tr></thead>
-          <tbody>{history.map(item => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString()}</td><td>{(item.process_session_id ?? item.system_session_id)?.slice(0, 8)}</td><td>{item.status}</td>
+          <tbody>{history.map(item => <tr key={item.id}><td>{new Date(item.created_at).toLocaleString()}</td><td>{(item.process_session_id ?? item.system_session_id)?.slice(0, 8)}</td><td><StatusBadge value={item.status} /></td>
             <td><button className="text-button" aria-label={`View investigation ${item.id}`} onClick={() => { setSelectedId(item.id); setInvestigation(undefined); setTools([]); setRefresh(value => value + 1) }}>View</button></td></tr>)}</tbody></table></div>}
         {historyTotal > 25 && <div className="flex gap-3 mt-3"><button className="button-secondary" disabled={!historyOffset} onClick={() => setHistoryOffset(historyOffset - 25)}>Previous investigations</button>
           <button className="button-secondary" disabled={historyOffset + 25 >= historyTotal} onClick={() => setHistoryOffset(historyOffset + 25)}>Older investigations</button></div>}
       </section>
-    </main>
-  </div>
+  </PageLayout>
 }

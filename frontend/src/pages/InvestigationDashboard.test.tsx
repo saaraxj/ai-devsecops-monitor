@@ -90,3 +90,18 @@ it('does not offer approval for an expired persisted proposal', async () => {
   expect(await screen.findByRole('button', { name: 'Approve read-only follow-up' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Reject follow-up' })).toBeDisabled()
 })
+
+it('keeps recent progress concise and lets the operator expand the complete event history', async () => {
+  const user = userEvent.setup()
+  const events = Array.from({ length: 7 }, (_, index) => ({
+    id: index + 1, timestamp: record.created_at, state: 'selecting_tools', summary: `Recorded diagnostic step ${index + 1}`,
+  }))
+  vi.mocked(investigationApi.get).mockResolvedValue({ ...record, events })
+  render(<InvestigationDashboard />)
+  await user.click(await screen.findByRole('button', { name: 'View investigation investigation-1' }))
+  expect(await screen.findByText('Recorded diagnostic step 7')).toBeVisible()
+  expect(screen.getByText('Recorded diagnostic step 1')).not.toBeVisible()
+  await user.click(screen.getByText('Show earlier events · 3'))
+  expect(screen.getByText('Recorded diagnostic step 1')).toBeVisible()
+  expect(screen.getByText('Recorded diagnostic step 3')).toBeVisible()
+})

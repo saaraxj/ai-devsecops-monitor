@@ -78,3 +78,17 @@ it('supports system anomaly history and a backend error state', async () => {
   await user.click(screen.getByRole('button', { name: 'Refresh analytics' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Backend unavailable')
 })
+
+it('filters only the current anomaly page by severity and text, and can clear the filters', async () => {
+  const user = userEvent.setup()
+  render(<AnalyticsDashboard view="anomalies" />)
+  await screen.findByText('CPU remained above its measured threshold.')
+  await user.selectOptions(screen.getByLabelText('Severity', { exact: true }), 'low')
+  expect(screen.queryByText('CPU remained above its measured threshold.')).not.toBeInTheDocument()
+  expect(screen.getByText('No findings match these filters.', { exact: false })).toBeVisible()
+  await user.selectOptions(screen.getByLabelText('Severity', { exact: true }), 'all')
+  await user.type(screen.getByLabelText('Search this result page'), 'missing')
+  expect(screen.queryByText('CPU remained above its measured threshold.')).not.toBeInTheDocument()
+  await user.clear(screen.getByLabelText('Search this result page'))
+  expect(screen.getByText('CPU remained above its measured threshold.')).toBeVisible()
+})

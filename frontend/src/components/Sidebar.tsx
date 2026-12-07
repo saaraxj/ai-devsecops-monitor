@@ -1,29 +1,37 @@
-import { Activity, Globe, ShieldCheck } from 'lucide-react'
+import { AudioLines, ChevronLeft, ChevronRight, History, ShieldCheck } from 'lucide-react'
+import { navigation } from '../ui/navigation'
 
 export type MonitoringMode = 'process' | 'system' | 'analytics' | 'anomalies' | 'investigation' | 'reports' | 'settings'
 
-export function Sidebar({ mode, onModeChange }: {
+export function Sidebar({ mode, onModeChange, collapsed = false, onToggle }: {
   mode: MonitoringMode; onModeChange?: (mode: MonitoringMode) => void
+  collapsed?: boolean; onToggle?: () => void
 }) {
-  return <aside className="sidebar">
-    <a className="brand" href="/" aria-label="AppMonitor AI home" onClick={event => {
-      if (onModeChange) { event.preventDefault(); onModeChange('process') }
-    }}><Activity size={25} />
-      <span>AppMonitor<span className="brand-ai"> AI</span></span></a>
-    <p className="sidebar-caption">MONITORING MODES</p>
-    <button className={mode === 'process' ? 'nav-active' : 'nav-link'}
-      aria-pressed={mode === 'process'} onClick={() => onModeChange?.('process')}>
-      <Activity size={18} /> Application Monitoring</button>
-    <button className={mode === 'system' ? 'nav-active' : 'nav-link'}
-      aria-pressed={mode === 'system'} onClick={() => onModeChange?.('system')}>
-      <Globe size={18} /> System &amp; Network Monitoring</button>
-    <a href={mode === 'process' ? '#sessions' : mode === 'system' ? '#system-sessions' : mode === 'reports' ? '#report-history' : mode === 'investigation' ? '#investigation-history' : mode === 'settings' ? '#configuration' : '#analysis-sessions'} className="nav-link">Session history</a>
-    <button className={mode === 'analytics' ? 'nav-active' : 'nav-link'} aria-pressed={mode === 'analytics'} onClick={() => onModeChange?.('analytics')}>Analytics</button>
-    <button className={mode === 'anomalies' ? 'nav-active' : 'nav-link'} aria-pressed={mode === 'anomalies'} onClick={() => onModeChange?.('anomalies')}>Anomalies</button>
-    <button className={mode === 'investigation' ? 'nav-active' : 'nav-link'} aria-pressed={mode === 'investigation'} onClick={() => onModeChange?.('investigation')}>AI Investigation</button>
-    <button className={mode === 'reports' ? 'nav-active' : 'nav-link'} aria-pressed={mode === 'reports'} onClick={() => onModeChange?.('reports')}>Reports</button>
-    <button className={mode === 'settings' ? 'nav-active' : 'nav-link'} aria-pressed={mode === 'settings'} onClick={() => onModeChange?.('settings')}>Settings</button>
-    <div className="sidebar-note"><ShieldCheck size={20} /><p>Backend host telemetry</p>
-      <span>Real measurements collected locally with psutil.</span></div>
+  const historyTarget = mode === 'process' ? '#sessions' : mode === 'system' ? '#system-sessions' : mode === 'reports' ? '#report-history' : mode === 'investigation' ? '#investigation-history' : mode === 'settings' ? '#configuration' : '#analysis-sessions'
+  return <aside className="sidebar" aria-label="Application sidebar">
+    <div className="brand-row">
+      <a className="brand" href="/" aria-label="AppMonitor AI home" onClick={event => {
+        if (onModeChange) { event.preventDefault(); onModeChange('process') }
+      }}><span className="brand-mark"><AudioLines size={23} /></span>
+        <span className="brand-label">AppMonitor<span className="brand-ai">AI</span><small>OBSERVABILITY WORKSPACE</small></span></a>
+      {onToggle && <button className="icon-button collapse-button" onClick={onToggle}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="primary-navigation">
+        {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>}
+    </div>
+    <nav id="primary-navigation" aria-label="Main navigation">
+      {navigation.map(item => <div key={item.mode}>
+        {'group' in item && <p className="sidebar-caption">{item.group}</p>}
+        <button className={mode === item.mode ? 'nav-active' : 'nav-link'}
+          aria-label={item.label} aria-pressed={mode === item.mode} aria-current={mode === item.mode ? 'page' : undefined}
+          title={collapsed ? item.label : undefined} onClick={() => onModeChange?.(item.mode)}>
+          <item.icon size={19} strokeWidth={1.7} /><span className="nav-label">{item.label}</span>
+          {mode === item.mode && <span className="nav-indicator" aria-hidden="true" />}</button>
+      </div>)}
+      <a href={historyTarget} className="nav-link history-link" aria-label="Session history" title={collapsed ? 'Session history' : undefined}>
+        <History size={19} strokeWidth={1.7} /><span className="nav-label">Session history</span></a>
+    </nav>
+    <div className="sidebar-note"><ShieldCheck size={20} /><div><p>Evidence comes first.</p>
+      <span>Real telemetry. Clear decisions.</span></div></div>
+    <div className="sidebar-host"><span className="host-glyph">L</span><div className="nav-label"><strong>Local workspace</strong><span>Backend host telemetry</span></div></div>
   </aside>
 }
