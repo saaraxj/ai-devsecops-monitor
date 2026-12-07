@@ -8,14 +8,15 @@ import { MetricChart } from '../components/MetricChart'
 import { useSessionStream } from '../hooks/useSessionStream'
 import { api, errorMessage, type ProcessInfo, type Session } from '../services/api'
 
-export default function Dashboard({ onModeChange, onOpenReport }: { onModeChange?: (mode: MonitoringMode) => void; onOpenReport?: (sessionId: string) => void }) {
+export default function Dashboard({ onModeChange, onOpenReport, initialSession }: { onModeChange?: (mode: MonitoringMode) => void; onOpenReport?: (sessionId: string) => void; initialSession?: Session }) {
   const [processes, setProcesses] = useState<ProcessInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState('')
   const [interval, setIntervalSeconds] = useState(1)
-  const [session, setSession] = useState<Session>()
+  const [session, setSession] = useState<Session | undefined>(initialSession)
+  useEffect(() => { if (initialSession) setSession(initialSession) }, [initialSession])
   const [busy, setBusy] = useState(false)
   const [history, setHistory] = useState<Session[]>([])
   const [historyTotal, setHistoryTotal] = useState(0)

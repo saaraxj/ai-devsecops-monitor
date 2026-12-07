@@ -100,3 +100,21 @@ Errors use FastAPI `detail`: 403 permission denied/browser origin, 404 unknown
 process/session, 409 stale PID/concurrency limit, 422 invalid request/query.
 Inaccessible processes can be omitted from discovery; null usernames indicate
 unavailable metadata. Permissions may change between discovery and collection.
+
+
+## Home live snapshot (Milestone 7.2)
+
+`GET /api/home/snapshot` returns `scope: "system-wide"`, UTC `timestamp`, separate
+`storage_timestamp`, actual `interval_seconds`, nullable `cpu_percent`, `ram_percent`,
+`ram_used_bytes`, `ram_total_bytes`, `upload_bytes_per_second`,
+`download_bytes_per_second`, mounted `storage`, availability `warnings`, and
+`active_process_sessions` / `active_system_sessions` using the existing session
+metadata schemas. CPU/network are unavailable until two valid observations occur
+within 15 seconds. Null never means zero.
+
+This additive GET reads the backend host, creates no monitoring session or job,
+and never starts analysis, training, AI or reports. Host sampling is shared/cached
+for five seconds; storage for 30 seconds. Active-session SELECTs run on each GET.
+The response sends `Cache-Control: no-store`; existing Origin checks apply. No
+snapshot is stored in SQLite. See MILESTONE_7_2.md for polling, timestamps, scoring
+and bounded historical activity assembled from existing endpoints.

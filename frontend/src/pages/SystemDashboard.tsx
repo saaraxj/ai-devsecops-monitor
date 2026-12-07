@@ -12,9 +12,10 @@ import { systemApi, type SystemInfo, type SystemMetric, type SystemSession } fro
 const value = (number: number | null | undefined, divisor = 1) => number == null
   ? 'Unavailable' : (number / divisor).toLocaleString(undefined, { maximumFractionDigits: 1 })
 
-export default function SystemDashboard({ onModeChange, onOpenReport }: { onModeChange?: (mode: MonitoringMode) => void; onOpenReport?: (sessionId: string) => void }) {
+export default function SystemDashboard({ onModeChange, onOpenReport, initialSession }: { onModeChange?: (mode: MonitoringMode) => void; onOpenReport?: (sessionId: string) => void; initialSession?: SystemSession }) {
   const [info, setInfo] = useState<SystemInfo>()
-  const [session, setSession] = useState<SystemSession>()
+  const [session, setSession] = useState<SystemSession | undefined>(initialSession)
+  useEffect(() => { if (initialSession) setSession(initialSession) }, [initialSession])
   const [history, setHistory] = useState<SystemSession[]>([])
   const [total, setTotal] = useState(0)
   const [offset, setOffset] = useState(0)

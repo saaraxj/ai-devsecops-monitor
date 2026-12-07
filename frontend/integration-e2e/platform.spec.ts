@@ -6,6 +6,7 @@ for (const mode of ['process', 'system'] as const) {
     page.on('pageerror', error => failures.push(error.message))
     await page.goto('/')
     if (mode === 'process') {
+      await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
       const rows = await (await request.get('/api/processes')).json()
       const target = rows.find((row: { pid: number }) => row.pid === process.pid)
       expect(target).toBeTruthy()

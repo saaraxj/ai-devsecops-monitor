@@ -21,6 +21,11 @@ navigation, persistent Light/Dark/System themes and interactive metric/history
 charts. Appearance controls are in Settings and the header. Active captures survive
 navigation and theme changes. See [M7.1 changes and validation](docs/MILESTONE_7_1.md).
 
+Home is now the landing page. It shows transient read-only CPU/RAM/storage/network
+snapshots, a disclosed deterministic headroom score, measured insights and recent
+activity. It does not start or save a monitoring session. Choose a quick action to
+record a capture explicitly. [M7.2 methodology and validation](docs/MILESTONE_7_2.md).
+
 ## Features
 
 - Application discovery/search and PID + creation-time identity validation.

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const pages = [
+  ['Home', 'Your PC, at a glance'],
   ['Application Monitoring', 'Live monitoring'],
   ['System & Network Monitoring', 'System & Network Monitoring'],
   ['Analytics', 'Performance Analytics'], ['Anomalies', 'Anomalies'],
@@ -16,6 +17,7 @@ test('theme, collapsed navigation and reload preserve both real active captures'
     const processes = await (await request.get('/api/processes')).json()
     const target = processes.find((row: { pid: number }) => row.pid === process.pid)
     await page.goto('/')
+    await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
     await page.getByLabel('Running process').selectOption(`${target.pid}:${target.create_time}`)
     await page.getByLabel('Interval (seconds)').fill('0.2')
     await page.getByRole('button', { name: 'Start monitoring', exact: true }).click()
@@ -54,6 +56,7 @@ test('theme, collapsed navigation and reload preserve both real active captures'
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
     await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+    await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
     await page.getByRole('button', { name: `View ${target.name} session ${processId}` }).click()
     await expect(page.getByRole('status')).toHaveText('running')
     await page.getByRole('button', { name: 'Stop', exact: true }).click()
@@ -70,7 +73,7 @@ test('theme, collapsed navigation and reload preserve both real active captures'
   }
 })
 
-test('all seven pages render in both themes at desktop, tablet and narrow mobile widths', async ({ page }) => {
+test('all eight pages render in both themes at desktop, tablet and narrow mobile widths', async ({ page }) => {
   test.setTimeout(60000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

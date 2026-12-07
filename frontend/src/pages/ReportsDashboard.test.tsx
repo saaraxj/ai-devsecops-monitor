@@ -117,3 +117,12 @@ it.each(['process', 'system'] as const)('keeps %s capture options and preview wh
   expect(screen.getByRole('option', { name: /python.exe/ })).toBeInTheDocument()
   expect(screen.getByRole('article', { name: 'Report preview' })).toBeInTheDocument()
 })
+
+it('opens the exact version requested from Home instead of selecting a newer report', async () => {
+  vi.mocked(reportApi.history).mockResolvedValue({ items: [{ ...report, id: 'newer-report', version: 2 }, report], total: 2 })
+  render(<ReportsDashboard initialSelection={{ mode: 'process', sessionId: 'capture', reportId: report.id }} />)
+  expect(await screen.findByRole('article', { name: 'Report preview' })).toBeVisible()
+  expect(reportApi.get).toHaveBeenCalledWith(report.id)
+  expect(reportApi.get).not.toHaveBeenCalledWith('newer-report')
+  expect(reportApi.generate).not.toHaveBeenCalled()
+})

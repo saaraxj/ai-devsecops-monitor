@@ -10,16 +10,17 @@ import { analyticsApi, analyticsError, type Analysis, type AnalysisMode, type An
 const format = (value: number | null | undefined) => value == null ? 'Unavailable' :
   value.toLocaleString(undefined, { maximumFractionDigits: 3 })
 
-export default function AnalyticsDashboard({ view, onModeChange }: {
+export default function AnalyticsDashboard({ view, onModeChange, initialSelection }: {
   view: 'analytics' | 'anomalies'; onModeChange?: (mode: MonitoringMode) => void
+  initialSelection?: { mode: AnalysisMode; sessionId: string }
 }) {
   const [severity, setSeverity] = useState('all')
   const [findingSearch, setFindingSearch] = useState('')
-  const [mode, setMode] = useState<AnalysisMode>('process')
+  const [mode, setMode] = useState<AnalysisMode>(initialSelection?.mode ?? 'process')
   const [sessions, setSessions] = useState<HistoricalSession[]>([])
   const [totalSessions, setTotalSessions] = useState(0)
   const [page, setPage] = useState(0)
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(initialSelection?.sessionId ?? '')
   const [analysis, setAnalysis] = useState<Analysis>()
   const [model, setModel] = useState<ModelStatus>()
   const [anomalies, setAnomalies] = useState<Anomaly[]>([])
