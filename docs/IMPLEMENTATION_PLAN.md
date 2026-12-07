@@ -5,11 +5,11 @@ and verification; it does not change requirements.
 
 ## Current status
 
-M1–M5 are implemented, merged into main and locally Windows-tested by the user,
-including the M4 Gemini native protocol/structured-schema fixes and the M5
-human-readable report redesign. M6 continues from main
-d504c5a7a9b8652b9a2e59681af4277a238d6681 on
-feature/final-integration-validation. No master-specification edits or main merge.
+M1–M6 are implemented and merged into main. M7.1 continues from the latest fetched
+`origin/main` at `191da94` with the frontend UI/UX transformation. M1–M5 local Windows
+completion is based on the user's confirmation, including the Gemini protocol/schema
+fixes and readable reports. M7.1's local Linux validation and remaining acceptance
+limits are recorded separately. The master specification is unchanged.
 
 | Milestone | Delivered | Verification |
 |---|---|---|
@@ -18,13 +18,32 @@ feature/final-integration-validation. No master-specification edits or main merg
 | M3 — Analytics/anomalies | Scoped summaries/trends, configurable rules, persisted events, separate safe Isolation Forest baselines | User-confirmed local Windows; preserved regressions |
 | M4 — Autonomous investigation | Genuine Gemini/LangGraph tools, evidence validation, authorized logs/scans, explicit bounded approval/verification | User-confirmed local Windows including latest Gemini fixes; no new live claim |
 | M5 — Reports | Automatic asynchronous reports in both modes, PDF/CSV/preview/history/regeneration, immutable artifacts and readable ten-section layout | User-confirmed local Windows; preserved rendering/integrity regressions |
-| M6 — Integration/final validation | Reliability fixes, full browser/backend workflow tests, security/benchmark/demo validation, final documentation | Implemented for review; actual results and remaining manual acceptance below |
+| M6 — Integration/final validation | Reliability fixes, full browser/backend workflow tests, security/benchmark/demo validation, final documentation | Merged; actual results and remaining manual acceptance in MILESTONE_6_VALIDATION.md |
+| M7.1 — UI/UX transformation | Shared themes/navigation, seven redesigned pages, chart interactions, help, gauges and appearance preferences | Local lint/build, 46 frontend, 197 backend and 18 browser cases pass; MILESTONE_7_1.md |
 
 Historical methods/results remain in VALIDATION.md, MILESTONE_2_VALIDATION.md,
 MILESTONE_3.md / MILESTONE_3_VALIDATION.md, MILESTONE_4.md /
 MILESTONE_4_VALIDATION.md, GEMINI_DIAGNOSTICS.md, MILESTONE_5.md and
 MILESTONE_5_REPORT_DESIGN.md. Statements in those records about later milestones
 being deferred describe their original scope, not current status.
+
+## Milestone 7.1 — UI/UX transformation
+
+Based on merged M6 at `191da94`, fetched from `origin/main` before source changes.
+Shared persistent navigation, collapsible sidebar, semantic dark/light theme tokens,
+OS-aware persistent appearance preferences, interactive metric cards and history
+charts, system gauges, contextual help, anomaly filters, compact expandable
+investigation progress, and consistent report/settings presentation are implemented.
+Existing monitoring hooks, API clients, ML/agents, backend and immutable report
+pipelines are preserved. No dependencies, home dashboard (M7.2), or Simple/Advanced
+modes (M7.3) were added.
+
+Local validation: 46 frontend unit tests, 197 backend regressions, all 18 browser
+cases across the three suites, lint and production build pass. The browser cases
+include both themes, seven pages, 320–1440 px layouts, keyboard navigation, concurrent
+real captures across theme/navigation changes, ML training, evidence/approvals and
+PDF/CSV regeneration/history. Details and remaining Windows/live-provider limits:
+[MILESTONE_7_1.md](MILESTONE_7_1.md).
 
 ## M6 implementation
 
@@ -69,7 +88,7 @@ being deferred describe their original scope, not current status.
   acceptance checklist. MILESTONE_6_VALIDATION.md records executed results and
   specification/Definition-of-Done coverage.
 
-## Verification and remaining acceptance
+## M6 verification and remaining acceptance
 
 The selected cloud executor failed provisioning; repository changes are prepared
 through GitHub and actual execution uses GitHub Actions. No local workspace test,

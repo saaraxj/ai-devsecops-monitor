@@ -1,5 +1,8 @@
+import { StatusBadge } from '../components/StatusBadge'
+import { Download, FileText } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Sidebar, type MonitoringMode } from '../components/Sidebar'
+import type { MonitoringMode } from '../components/Sidebar'
+import { PageLayout } from '../components/AppShell'
 import { analyticsApi, analyticsError, type AnalysisMode, type HistoricalSession } from '../services/analyticsApi'
 import { REPORT_ACTIVE, reportApi, type ReportInfo, type ReportPreview } from '../services/reportApi'
 import { ReportDocument } from '../components/ReportDocument'
@@ -98,11 +101,10 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
     finally { setBusy(false) }
   }
   const active = report && REPORT_ACTIVE.has(report.status)
-  return <div className="app-shell"><Sidebar mode="reports" onModeChange={onModeChange} />
-    <main><p className="eyebrow">STORED CAPTURE · VERSIONED EVIDENCE</p><h1>Reports</h1>
+  return <PageLayout mode="reports" onModeChange={onModeChange}><p className="eyebrow">STORED CAPTURE · VERSIONED EVIDENCE</p><h1>Reports</h1>
       <p className="muted mt-2">Statistical and graphical reports for the original capture interval, with available AI findings.</p>
       {error && <div role="alert" className="alert">{error}</div>}
-      <section className="panel mt-7" aria-label="Report selection">
+      <section className="panel mt-7" aria-label="Report selection" aria-busy={loading}>
         <div className="flex flex-wrap gap-4 items-end">
           <div><label htmlFor="report-mode">Report monitoring mode</label><select id="report-mode" value={mode} onChange={event => {
             if (event.target.value === mode) return
@@ -126,23 +128,22 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
           <button className="button-secondary" disabled={sessionOffset + 50 >= sessionTotal} onClick={() => setSessionOffset(sessionOffset + 50)}>Older captures</button></div>}
       </section>
       {report && <section className="panel mt-5" aria-label="Report generation status">
-        <p role="status">Report: {report.status} · Version {report.version}</p>
+        <div className="section-heading"><p role="status" className="report-status"><FileText size={20} />Report: {report.status} · Version {report.version}</p><span className="subtle-badge">Immutable snapshot</span></div>
         <p className="muted text-xs mt-2">Created {reportTime(report.created_at)}</p>
         {report.error && <div role="alert" className="alert">{report.error}</div>}
         {active && <p className="muted text-sm mt-3">Waiting and rendering run in the background; monitoring can continue.</p>}
         <div className="flex flex-wrap gap-4 mt-3">
-          {report.artifacts.some(item => item.kind === 'pdf') && <a className="text-button" href={reportApi.pdf(report.id)}>Download PDF</a>}
-          {report.artifacts.some(item => item.kind === 'csv') && <a className="text-button" href={reportApi.csv(report.id)}>Export metrics CSV</a>}
+          {report.artifacts.some(item => item.kind === 'pdf') && <a className="button-primary" href={reportApi.pdf(report.id)}><Download size={15} />Download PDF</a>}
+          {report.artifacts.some(item => item.kind === 'csv') && <a className="button-secondary" href={reportApi.csv(report.id)}><Download size={15} />Export metrics CSV</a>}
         </div>
       </section>}
       {report?.status === 'completed' && !preview && !error && <p className="muted mt-5">Loading report preview…</p>}
       {preview && <ReportDocument preview={preview} />}
       <section className="panel mt-5" id="report-history"><h2>Report history · {total}</h2>
         {!history.length ? <p className="muted mt-3">No reports for this capture yet.</p> : <div className="overflow-x-auto mt-3"><table><thead><tr><th>Version</th><th>Created</th><th>Status</th><th>Preview</th></tr></thead><tbody>
-          {history.map(item => <tr key={item.id}><td>{item.version}</td><td>{reportTime(item.created_at)}</td><td>{item.status}</td><td><button className="text-button" aria-label={'View report ' + item.id} onClick={() => { setSelectedId(item.id); setReport(undefined); setPreview(undefined); setRefresh(value => value + 1) }}>View</button></td></tr>)}
+          {history.map(item => <tr key={item.id}><td>{item.version}</td><td>{reportTime(item.created_at)}</td><td><StatusBadge value={item.status} /></td><td><button className="text-button" aria-label={'View report ' + item.id} onClick={() => { setSelectedId(item.id); setReport(undefined); setPreview(undefined); setRefresh(value => value + 1) }}>View</button></td></tr>)}
         </tbody></table></div>}
         {total > 25 && <div className="flex gap-3 mt-3"><button className="button-secondary" disabled={!offset} onClick={() => setOffset(offset - 25)}>Previous reports</button><button className="button-secondary" disabled={offset + 25 >= total} onClick={() => setOffset(offset + 25)}>Older reports</button></div>}
       </section>
-    </main>
-  </div>
+  </PageLayout>
 }

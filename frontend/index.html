@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101b2a" />
+    <script>
+      try {
+        const theme = localStorage.getItem('appmonitor.theme');
+        document.documentElement.dataset.theme = theme === 'light' || theme === 'dark' ? theme
+          : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.motion = localStorage.getItem('appmonitor.motion') === 'reduced' ? 'reduced' : 'system';
+      } catch { document.documentElement.dataset.theme = 'dark'; }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>AppMonitor AI · Live monitoring</title>
   </head>

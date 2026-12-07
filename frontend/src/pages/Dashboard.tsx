@@ -1,6 +1,8 @@
+import { StatusBadge } from '../components/StatusBadge'
 import { useCallback, useEffect, useState } from 'react'
 import { CircleStop, Play, RefreshCw, Search } from 'lucide-react'
-import { Sidebar, type MonitoringMode } from '../components/Sidebar'
+import type { MonitoringMode } from '../components/Sidebar'
+import { PageLayout } from '../components/AppShell'
 import { ReportProgress } from '../components/ReportProgress'
 import { MetricChart } from '../components/MetricChart'
 import { useSessionStream } from '../hooks/useSessionStream'
@@ -73,9 +75,7 @@ export default function Dashboard({ onModeChange, onOpenReport }: { onModeChange
     finally { setBusy(false) }
   }
 
-  return <div className="app-shell">
-    <Sidebar mode="process" onModeChange={onModeChange} />
-    <main id="dashboard">
+  return <PageLayout mode="process" onModeChange={onModeChange}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="eyebrow">APPLICATION PERFORMANCE</p><h1>Live monitoring</h1>
           <p className="muted mt-2">Select a process. Follow the evidence.</p></div>
@@ -87,10 +87,10 @@ export default function Dashboard({ onModeChange, onOpenReport }: { onModeChange
       </div>}
 
       {session && session.state !== 'running' && <ReportProgress mode="process" sessionId={session.id} onOpen={() => onOpenReport?.(session.id)} />}
-      <section className="panel mt-7" aria-labelledby="target-heading">
+      <section className="panel mt-7" aria-labelledby="target-heading" aria-busy={loading}>
         <div className="flex items-center justify-between gap-3 mb-5"><h2 id="target-heading">Target process</h2>
           <button className="button-secondary" onClick={() => void refreshProcesses()} disabled={loading}>
-            <RefreshCw size={15} />{loading ? 'Loading…' : 'Refresh processes'}</button></div>
+            <RefreshCw size={15} className={loading ? 'is-spinning' : undefined} />{loading ? 'Loading…' : 'Refresh processes'}</button></div>
         <div className="process-controls">
           <div><label htmlFor="search">Search processes</label><div className="search-wrap">
             <Search size={16} /><input id="search" placeholder="Name, PID or user" value={search}
@@ -117,10 +117,10 @@ export default function Dashboard({ onModeChange, onOpenReport }: { onModeChange
       </section>
 
       <section className="session-strip" aria-label="Session status">
-        <div><span className="label">STATUS</span><strong role="status">{session?.state ?? 'Ready'}</strong></div>
+        <div><span className="label">STATUS</span><strong role="status"><StatusBadge value={session?.state ?? 'Ready'} /></strong></div>
         <div><span className="label">PROCESS</span><strong>{session ? `${session.process_name} · ${session.pid}` : 'No target selected'}</strong></div>
         <div><span className="label">DURATION</span><strong>{Math.floor(seconds / 60)}m {Math.floor(seconds % 60)}s</strong></div>
-        <div><span className="label">STREAM</span><strong>{connection}</strong></div>
+        <div><span className="label">STREAM</span><strong><StatusBadge value={connection} /></strong></div>
       </section>
 
       <div className="chart-grid">
@@ -139,7 +139,7 @@ export default function Dashboard({ onModeChange, onOpenReport }: { onModeChange
             <tbody>{history.map(item => <tr key={item.id}>
               <td>{item.process_name}<span className="muted ml-2">{item.pid}</span></td>
               <td>{new Date(item.started_at).toLocaleString()}</td><td>{item.sample_interval_seconds}s</td>
-              <td><span className="state-badge">{item.state}</span></td>
+              <td><StatusBadge value={item.state} /></td>
               <td><button className="text-button" disabled={busy || (running && item.id !== session?.id)}
                 aria-label={`View ${item.process_name} session ${item.id}`} onClick={() => setSession(item)}>View</button></td>
             </tr>)}</tbody></table></div>}
@@ -149,6 +149,5 @@ export default function Dashboard({ onModeChange, onOpenReport }: { onModeChange
         </div>}
       </section>
       <footer>AppMonitor AI · Measured process telemetry · Open Analytics after Stop to review recorded sessions.</footer>
-    </main>
-  </div>
+  </PageLayout>
 }
