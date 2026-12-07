@@ -16,7 +16,7 @@ const reportTime = (stamp: string) => {
 
 export default function ReportsDashboard({ onModeChange, initialSelection }: {
   onModeChange?: (mode: MonitoringMode) => void
-  initialSelection?: { mode: AnalysisMode; sessionId: string }
+  initialSelection?: { mode: AnalysisMode; sessionId: string; reportId?: string }
 }) {
   const [mode, setMode] = useState<AnalysisMode>(initialSelection?.mode ?? 'process')
   const [sessionId, setSessionId] = useState(initialSelection?.sessionId ?? '')
@@ -26,7 +26,7 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
   const [history, setHistory] = useState<ReportInfo[]>([])
   const [offset, setOffset] = useState(0)
   const [total, setTotal] = useState(0)
-  const [selectedId, setSelectedId] = useState('')
+  const [selectedId, setSelectedId] = useState(initialSelection?.reportId ?? '')
   const [report, setReport] = useState<ReportInfo>()
   const [preview, setPreview] = useState<ReportPreview>()
   const [useAI, setUseAI] = useState(true)
@@ -51,8 +51,9 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
   }, [mode, sessionOffset, refresh, initialSelection?.mode, initialSelection?.sessionId])
 
   useEffect(() => {
-    setSelectedId(''); setReport(undefined); setPreview(undefined); setOffset(0)
-  }, [mode, sessionId])
+    setSelectedId(initialSelection?.mode === mode && initialSelection.sessionId === sessionId ? initialSelection.reportId ?? '' : '')
+    setReport(undefined); setPreview(undefined); setOffset(0)
+  }, [mode, sessionId, initialSelection?.mode, initialSelection?.sessionId, initialSelection?.reportId])
 
   useEffect(() => {
     let disposed = false

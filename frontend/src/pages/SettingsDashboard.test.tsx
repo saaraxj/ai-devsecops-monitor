@@ -43,7 +43,7 @@ it('home navigation preserves mounted monitoring views and history targets the c
   render(<SettingsDashboard onModeChange={mode} />)
   await screen.findByText('configured-model')
   await userEvent.click(screen.getByRole('link', { name: 'AppMonitor AI home' }))
-  expect(mode).toHaveBeenCalledWith('process')
+  expect(mode).toHaveBeenCalledWith('home')
   expect(screen.getByRole('link', { name: 'Session history' })).toHaveAttribute('href', '#configuration')
 })
 

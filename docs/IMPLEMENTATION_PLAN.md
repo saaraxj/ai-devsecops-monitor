@@ -5,11 +5,11 @@ and verification; it does not change requirements.
 
 ## Current status
 
-M1–M6 are implemented and merged into main. M7.1 continues from the latest fetched
-`origin/main` at `191da94` with the frontend UI/UX transformation. M1–M5 local Windows
-completion is based on the user's confirmation, including the Gemini protocol/schema
-fixes and readable reports. M7.1's local Linux validation and remaining acceptance
-limits are recorded separately. The master specification is unchanged.
+M1–M6 and M7.1 are implemented and merged into main. M7.2 continues on
+`feature/home-dashboard-m7-2` from freshly fetched `origin/main` at `3dddfb8`, which
+merges M7.1/PR #10. The new Home uses the existing design and monitoring/reporting
+workflows plus an additive read-only live snapshot endpoint. Validation and score
+methodology are recorded in MILESTONE_7_2.md. The master specification is unchanged.
 
 | Milestone | Delivered | Verification |
 |---|---|---|
@@ -20,12 +20,28 @@ limits are recorded separately. The master specification is unchanged.
 | M5 — Reports | Automatic asynchronous reports in both modes, PDF/CSV/preview/history/regeneration, immutable artifacts and readable ten-section layout | User-confirmed local Windows; preserved rendering/integrity regressions |
 | M6 — Integration/final validation | Reliability fixes, full browser/backend workflow tests, security/benchmark/demo validation, final documentation | Merged; actual results and remaining manual acceptance in MILESTONE_6_VALIDATION.md |
 | M7.1 — UI/UX transformation | Shared themes/navigation, seven redesigned pages, chart interactions, help, gauges and appearance preferences | Local lint/build, 46 frontend, 197 backend and 18 browser cases pass; MILESTONE_7_1.md |
+| M7.2 — Personalized Home | Default Home, read-only live metrics, transparent headroom score, current/historical insights, quick actions and recent detail navigation | 73 frontend, 204 backend and 21 browser cases pass; MILESTONE_7_2.md; PR for manual review |
 
 Historical methods/results remain in VALIDATION.md, MILESTONE_2_VALIDATION.md,
 MILESTONE_3.md / MILESTONE_3_VALIDATION.md, MILESTONE_4.md /
 MILESTONE_4_VALIDATION.md, GEMINI_DIAGNOSTICS.md, MILESTONE_5.md and
 MILESTONE_5_REPORT_DESIGN.md. Statements in those records about later milestones
 being deferred describe their original scope, not current status.
+
+## Milestone 7.2 — Personalized Home Dashboard
+
+Based on merged M7.1 at `3dddfb8`; all work uses `feature/home-dashboard-m7-2`.
+Home is the default and adds optional local personalization, read-only live
+CPU/RAM/storage/network bento cards, a transparent deterministic headroom score,
+current observations, explicitly historical findings, quick actions and recent
+session/anomaly/report navigation. One additive GET reads transient snapshots and
+all supported active sessions without creating persistent work. Existing capture,
+ML/agents, reports, APIs and database schemas remain unchanged. M7.3 is excluded.
+
+Frontend lint/build and 73 unit tests, 204 backend regressions, Ruff lint/format,
+and all 21 browser cases across the three suites pass locally. Details, scoring
+formula, sampling/history bounds and manual Windows/live-provider limits are in
+[MILESTONE_7_2.md](MILESTONE_7_2.md). Delivery is an open PR to main, not a merge.
 
 ## Milestone 7.1 — UI/UX transformation
 

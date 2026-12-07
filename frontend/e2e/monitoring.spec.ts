@@ -15,6 +15,7 @@ test('renders with connection errors and recovers when the backend returns', asy
   page.on('pageerror', error => errors.push(error.message))
   await page.route('**/api/**', route => route.abort('connectionrefused'))
   await page.goto('/')
+  await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Live monitoring' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('Cannot reach the backend')
   await expect(page.getByLabel('CPU utilization chart')).toBeVisible()
@@ -34,6 +35,7 @@ test('reports an HTML API response without crashing the dashboard', async ({ pag
     status: 200, contentType: 'text/html', body: '<html><body>Incorrect SPA fallback</body></html>',
   }))
   await page.goto('/')
+  await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Live monitoring' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('unexpected response')
   await expect(page.getByRole('button', { name: 'Start monitoring' })).toBeDisabled()
@@ -50,6 +52,7 @@ test('collects real process metrics through the browser and persists Stop', asyn
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/')
+  await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
   await page.getByLabel('Running process').selectOption(`${target.pid}:${target.create_time}`)
   await page.getByLabel('Interval (seconds)').fill('0.2')
   await page.getByRole('button', { name: 'Start monitoring' }).click()

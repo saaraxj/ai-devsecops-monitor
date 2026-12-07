@@ -8,12 +8,14 @@ from app.agents.config import AgentConfig
 from app.agents.service import InvestigationService
 from app.analytics.service import AnalyticsService
 from app.api.analytics_routes import router as analytics_router
+from app.api.home_routes import router as home_router
 from app.api.investigation_routes import router as investigation_router
 from app.api.report_routes import router as report_router
 from app.api.routes import router
 from app.api.system_routes import router as system_router
 from app.core.config import Settings
 from app.db.database import Database
+from app.monitoring.home import HomeSnapshotService
 from app.monitoring.service import MonitoringService
 from app.monitoring.system_service import SystemMonitoringService
 from app.reporting.config import ReportConfig
@@ -68,6 +70,7 @@ def create_app(
 
     application = FastAPI(title="AppMonitor AI", version="0.1.0", lifespan=lifespan)
     application.state.settings = settings
+    application.state.home_snapshot = HomeSnapshotService()
     application.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.frontend_origins),
@@ -84,6 +87,7 @@ def create_app(
 
     application.include_router(router)
     application.include_router(system_router)
+    application.include_router(home_router)
     application.include_router(analytics_router)
     application.include_router(investigation_router)
     application.include_router(report_router)

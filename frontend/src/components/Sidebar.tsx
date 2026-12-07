@@ -1,17 +1,17 @@
 import { AudioLines, ChevronLeft, ChevronRight, History, ShieldCheck } from 'lucide-react'
 import { navigation } from '../ui/navigation'
 
-export type MonitoringMode = 'process' | 'system' | 'analytics' | 'anomalies' | 'investigation' | 'reports' | 'settings'
+export type MonitoringMode = 'home' | 'process' | 'system' | 'analytics' | 'anomalies' | 'investigation' | 'reports' | 'settings'
 
 export function Sidebar({ mode, onModeChange, collapsed = false, onToggle }: {
   mode: MonitoringMode; onModeChange?: (mode: MonitoringMode) => void
   collapsed?: boolean; onToggle?: () => void
 }) {
-  const historyTarget = mode === 'process' ? '#sessions' : mode === 'system' ? '#system-sessions' : mode === 'reports' ? '#report-history' : mode === 'investigation' ? '#investigation-history' : mode === 'settings' ? '#configuration' : '#analysis-sessions'
+  const historyTarget = mode === 'home' ? '#home-activity' : mode === 'process' ? '#sessions' : mode === 'system' ? '#system-sessions' : mode === 'reports' ? '#report-history' : mode === 'investigation' ? '#investigation-history' : mode === 'settings' ? '#configuration' : '#analysis-sessions'
   return <aside className="sidebar" aria-label="Application sidebar">
     <div className="brand-row">
       <a className="brand" href="/" aria-label="AppMonitor AI home" onClick={event => {
-        if (onModeChange) { event.preventDefault(); onModeChange('process') }
+        if (onModeChange) { event.preventDefault(); onModeChange('home') }
       }}><span className="brand-mark"><AudioLines size={23} /></span>
         <span className="brand-label">AppMonitor<span className="brand-ai">AI</span><small>OBSERVABILITY WORKSPACE</small></span></a>
       {onToggle && <button className="icon-button collapse-button" onClick={onToggle}
