@@ -1,3 +1,5 @@
+import InvestigationIntelligence from '../components/InvestigationIntelligence'
+import type { InvestigationIntelligence as Intelligence } from '../services/investigationApi'
 import { StatusBadge } from '../components/StatusBadge'
 import { useEffect, useState } from 'react'
 import type { MonitoringMode } from '../components/Sidebar'
@@ -7,15 +9,30 @@ import { investigationApi, type AgentAvailability, type AgentClaim, type AgentTo
 
 const ACTIVE = new Set(['queued', 'collecting_evidence', 'selecting_tools', 'executing_tools', 'analyzing', 'verifying'])
 
-function Claims({ title, claims }: { title: string; claims: AgentClaim[] | undefined }) {
+function Claims({ title, section, claims, intelligence }: { title: string; section: string; claims: AgentClaim[] | undefined; intelligence?: Intelligence }) {
+  const ranking = section === 'hypotheses' ? intelligence?.hypothesis_ranking : undefined
+  const ordered = ranking ? ranking.map(item => ({ claim: claims?.[item.index], index: item.index })) : claims?.map((claim, index) => ({ claim, index }))
+  const facts = new Map([...(intelligence?.profile.facts ?? []), ...(intelligence?.evidence_facts ?? [])].map(fact => [fact.id, fact.text]))
   return <section className="panel mt-5"><h2>{title}</h2>
-    {!claims?.length ? <p className="muted text-sm mt-3">No findings recorded in this section.</p> : <ul className="mt-3 space-y-4">
-      {claims.map((claim, index) => <li key={index}>
+    {ranking && <p className="muted text-xs mt-2">{intelligence?.ranking_method}</p>}
+    {!claims?.length ? <p className="muted text-sm mt-3">No findings recorded in this section.</p> : <ol className="mt-3 space-y-5">
+      {ordered?.map(({ claim, index }, position) => claim && <li key={index}>
+        {ranking && <span className="subtle-badge mb-2">Hypothesis {position + 1}</span>}
+        {claim.priority && <span className="subtle-badge mb-2">{claim.priority} priority</span>}
         <p className="text-sm">{claim.text}</p>
-        {claim.confidence && <p className="muted text-xs mt-1">AI confidence: {claim.confidence}</p>}
+        {claim.confidence && !intelligence && <p className="muted text-xs mt-1">Legacy model opinion: {claim.confidence} (not a calculated evidence score)</p>}
+        {intelligence && <p className="muted text-xs mt-2">{intelligence.claim_validation.find(item => item.section === section && item.index === index)?.status === 'structured_checks_passed' ? 'Structured values or quotes checked; interpretation unverified.' : 'Provenance checked; free-text interpretation unverified.'}</p>}
+        {!!claim.fact_ids?.length && <div className="claim-support mt-3"><h3 className="text-xs font-semibold">Supporting evidence</h3><ul className="text-sm mt-2 space-y-2">{claim.fact_ids.map(id => <li key={id}>{facts.get(id) ?? id}</li>)}</ul></div>}
+        {section === 'hypotheses' && <div className="text-sm mt-3"><h3 className="text-xs font-semibold">Contradictory evidence &amp; uncertainty</h3>
+          {claim.contradictory_fact_ids?.length ? <ul className="mt-2 space-y-2">{claim.contradictory_fact_ids.map(id => <li key={id}>{facts.get(id) ?? id}</li>)}</ul> : <p className="muted text-xs mt-1">No contradictory facts cited. This is not confirmation.</p>}
+          <ul className="list-disc pl-5 mt-2">{claim.uncertainties?.map(item => <li key={item}>{item}</li>)}</ul></div>}
+        {claim.reasoning && <p className="text-sm mt-2">Reasoning: {claim.reasoning}</p>}
+        {claim.expected_benefit && <p className="muted text-sm mt-2">Expected benefit: {claim.expected_benefit}</p>}
+        {!!claim.verification_steps?.length && <details className="text-sm mt-2"><summary>Verification steps</summary><ol className="list-decimal pl-5 mt-2">{claim.verification_steps.map(step => <li key={step}>{step}</li>)}</ol></details>}
         <div className="flex gap-3 flex-wrap mt-2">{claim.evidence_ids.map(reference => <a key={reference} className="text-button"
           href={`#tool-${reference.replace('tool:', '')}`}>Evidence {reference.slice(-8)}</a>)}</div>
-      </li>)}</ul>}
+      </li>)}</ol>}
+
   </section>
 }
 
@@ -33,6 +50,7 @@ export default function InvestigationDashboard({ onModeChange }: { onModeChange?
   const [sessionTotal, setSessionTotal] = useState(0)
   const [anomalies, setAnomalies] = useState<Anomaly[]>([])
   const [anomalyId, setAnomalyId] = useState('')
+  const [workloadContext, setWorkloadContext] = useState('')
   const [anomalyOffset, setAnomalyOffset] = useState(0)
   const [anomalyTotal, setAnomalyTotal] = useState(0)
   const [availability, setAvailability] = useState<AgentAvailability>()
@@ -95,7 +113,7 @@ export default function InvestigationDashboard({ onModeChange }: { onModeChange?
   async function start() {
     setBusy(true); setError(null)
     try {
-      const result = await investigationApi.start(mode, sessionId, anomalyId || null)
+      const result = await investigationApi.start(mode, sessionId, anomalyId || null, ...(workloadContext.trim() ? [workloadContext.trim()] : []))
       setSelectedId(result.id); setInvestigation(result); setTools([]); setRefresh(value => value + 1)
     } catch (cause) { setError(analyticsError(cause)) }
     finally { setBusy(false) }
@@ -119,16 +137,20 @@ export default function InvestigationDashboard({ onModeChange }: { onModeChange?
         <div className="flex flex-wrap gap-4 items-end">
           <div><label htmlFor="investigation-mode">Investigation monitoring mode</label><select id="investigation-mode" value={mode} onChange={event => {
             setMode(event.target.value as AnalysisMode); setSessionId(''); setSessionOffset(0); setAnomalies([]); setAnomalyId('');
-            setAnomalyOffset(0); setHistoryOffset(0); setInvestigation(undefined); setSelectedId(''); setTools([]); setError(null)
+            setAnomalyOffset(0); setHistoryOffset(0); setInvestigation(undefined); setSelectedId(''); setTools([]); setError(null); setWorkloadContext('')
           }}><option value="process">Application</option><option value="system">System &amp; Network</option></select></div>
           <div className="flex-1"><label htmlFor="investigation-session">Investigation session</label><select id="investigation-session" value={sessionId}
-            onChange={event => { setSessionId(event.target.value); setAnomalyId(''); setAnomalyOffset(0) }}>
+            onChange={event => { setSessionId(event.target.value); setAnomalyId(''); setAnomalyOffset(0); setWorkloadContext('') }}>
             <option value="">Select a completed capture</option>{sessions.map(item => <option key={item.id} value={item.id}>{item.process_name ?? 'System'} · {new Date(item.started_at).toLocaleString()} · {item.id.slice(0, 8)}</option>)}</select></div>
           <div><label htmlFor="investigation-anomaly">Optional anomaly</label><select id="investigation-anomaly" value={anomalyId} onChange={event => setAnomalyId(event.target.value)}>
             <option value="">Entire selected capture</option>{anomalies.map(item => <option key={item.id} value={item.id}>{item.severity} · {item.kind} · {new Date(item.timestamp).toLocaleTimeString()}</option>)}</select></div>
           <button className="button-primary" disabled={!sessionId || !availability?.configured || busy || !!(investigation && ACTIVE.has(investigation.status))} onClick={() => void start()}>Start Investigation</button>
           <button className="button-secondary" onClick={() => { setError(null); setRefresh(value => value + 1) }}>Refresh investigations</button>
         </div>
+        <div className="mt-4"><label htmlFor="workload-context">Optional workload context</label>
+          <textarea id="workload-context" value={workloadContext} maxLength={2000} rows={2} placeholder="For example: exporting a video, downloading a file, or idle after a build"
+            aria-describedby="workload-context-help" onChange={event => setWorkloadContext(event.target.value)} />
+          <p className="muted text-xs mt-2" id="workload-context-help">Describe what you were doing during this capture. User-reported context helps compare explanations; it is not verified telemetry. Sent with this investigation only. {workloadContext.length}/2000</p></div>
         {!sessions.length && <p className="muted text-sm mt-3">No completed captures on this page. Monitoring continues independently of AI availability.</p>}
         <p className="muted text-xs mt-3">Starting sends bounded, redacted authorized evidence to your configured Gemini model. No key is sent to the browser.
           {availability?.configured ? ` Model: ${availability.model}; connection is checked during an investigation.` : ''}</p>
@@ -153,8 +175,9 @@ export default function InvestigationDashboard({ onModeChange }: { onModeChange?
           <ProgressEvents events={investigation.events.slice(-4)} />
           {investigation.events.length > 4 && <details className="mt-3"><summary>Show earlier events · {investigation.events.length - 4}</summary>
             <ProgressEvents events={investigation.events.slice(0, -4)} /></details>}</section>
+        {investigation.conclusion.intelligence ? <InvestigationIntelligence value={investigation.conclusion.intelligence} /> : !ACTIVE.has(investigation.status) && <section className="panel mt-5"><h2>Evidence scores unavailable</h2><p className="muted text-sm mt-2">This investigation has no enhanced evidence assessment. Historical findings remain readable; run a new investigation to calculate scores from the stored capture.</p></section>}
         <section className="panel mt-5" aria-label="Tool execution evidence"><h2>Collected source evidence</h2>
-          <p className="muted text-xs mt-2">Actual tool records; unavailable or denied diagnostics do not create findings. References validate provenance, not every AI interpretation.</p>
+          <p className="muted text-xs mt-2">Actual tool records; unavailable or denied diagnostics do not create findings. Structured values and quotations are checked when supplied; free-text interpretations remain qualified.</p>
           {!tools.length ? <p className="muted text-sm mt-4">No diagnostic tool has executed for this investigation.</p> : tools.map(call => <article key={call.id} id={`tool-${call.id}`} className="border-t mt-4 pt-4">
             <div className="flex gap-3 flex-wrap items-center"><h3 className="text-sm font-semibold">{call.ordinal}. {call.name.replaceAll('_', ' ')}</h3><StatusBadge value={call.status} />
               <span className="muted text-xs">{new Date(call.started_at).toLocaleTimeString()}</span></div>
@@ -162,9 +185,9 @@ export default function InvestigationDashboard({ onModeChange }: { onModeChange?
               <pre className="evidence-json mt-3">{JSON.stringify({ inputs: call.arguments, result: call.result }, null, 2)}</pre></details>
           </article>)}
         </section>
-        <div className="claims-grid"><Claims title="AI observations · evidence-linked interpretations" claims={investigation.conclusion.observations} />
-        <Claims title="Possible root causes · hypotheses" claims={investigation.conclusion.hypotheses} />
-        <Claims title="Recommendations" claims={investigation.conclusion.recommendations} /></div>
+        <div className="claims-grid"><Claims title="AI observations · evidence-linked interpretations" section="observations" intelligence={investigation.conclusion.intelligence} claims={investigation.conclusion.observations} />
+        <Claims title="Possible root causes · hypotheses" section="hypotheses" intelligence={investigation.conclusion.intelligence} claims={investigation.conclusion.hypotheses} />
+        <Claims title="Recommendations" section="recommendations" intelligence={investigation.conclusion.intelligence} claims={investigation.conclusion.recommendations} /></div>
         <section className="panel mt-5"><h2>Uncertainty &amp; missing evidence</h2><ul className="list-disc pl-5 mt-3 text-sm">
           {investigation.conclusion.uncertainties?.map((item, index) => <li key={index}>{item}</li>)}</ul>
           {!investigation.conclusion.uncertainties?.length && <p className="muted text-sm mt-3">No AI uncertainty summary recorded. Review the tool availability and scope.</p>}</section>

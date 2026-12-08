@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, select, update
 
 from app.agents.diagnostics import failure_for, log_failure, sdk_versions
+from app.agents.intelligence import assess, validate_claims
 from app.agents.provider import GeminiProvider
 from app.agents.redaction import Redactor
 from app.agents.schemas import ActionProposal, Conclusion
@@ -104,6 +105,20 @@ class InvestigationRuntime:
         return self._finish_tool(identifier, result)
 
     def _finish_tool(self, identifier, result):
+        if (
+            result.get("status") == "completed"
+            and result.get("scope") == "live selected process, after original capture"
+        ):
+            result["facts"] = [
+                {
+                    "id": f"live:{identifier}:{field}",
+                    "value": result[field],
+                    "unit": "bytes" if field == "rss_bytes" else "count",
+                    "text": f"Live process {field}: {result[field]}; measured after "
+                    "the original capture, not proof of its historical state.",
+                }
+                for field in ("rss_bytes", "threads")
+            ]
         result = bounded_result(result, self.service.redactor)
         with self.service.database.session.begin() as db:
             call = db.get(AgentToolCall, identifier)
@@ -137,25 +152,68 @@ class InvestigationRuntime:
 
     async def conclude(self, state):
         self.stage = "structured_output"
+        state = {**state, "intelligence": self.assessment(state["evidence"])}
         async with asyncio.timeout(self.service.config.ai_timeout_seconds):
             response = await self.provider.conclude(self.service.redactor.clean(state))
         self.stage = "structured_output_parse"
         value = response.model_dump() if isinstance(response, Conclusion) else response
         return Conclusion.model_validate(self.service.redactor.clean(value))
 
+    def assessment(self, evidence):
+        profile = next(
+            (
+                e["intelligence"]
+                for e in evidence
+                if e.get("tool") == "get_session_metrics"
+                and e.get("status") == "completed"
+                and "intelligence" in e
+            ),
+            {},
+        )
+        return assess(profile, evidence, self.context)
+
     def save_conclusion(self, conclusion, evidence):
         self.stage = "evidence_validation"
-        valid = {item["evidence_id"] for item in evidence if item.get("status") == "completed"}
-        for claim in [
-            *conclusion.observations,
-            *conclusion.hypotheses,
-            *conclusion.recommendations,
-        ]:
-            if not set(claim.evidence_ids).issubset(valid):
-                raise ValueError("AI conclusion referenced unavailable or invented evidence")
+        checks = validate_claims(conclusion, evidence)
+        intelligence = self.assessment(evidence)
+        intelligence["evidence_facts"] = [
+            f for e in evidence if e.get("status") == "completed" for f in e.get("facts", [])
+        ]
+        intelligence["withheld_claims"] = []
+        accepted_checks = []
+        conclusion = conclusion.model_copy(deep=True)
+        for section in ("observations", "hypotheses", "recommendations"):
+            accepted = []
+            for check in (c for c in checks if c["section"] == section):
+                claim = getattr(conclusion, section)[check["index"]]
+                if check["status"] == "withheld":
+                    intelligence["withheld_claims"].append({**check, "text": claim.text})
+                else:
+                    accepted_checks.append({**check, "index": len(accepted)})
+                    accepted.append(claim)
+            setattr(conclusion, section, accepted)
+        intelligence["claim_validation"] = accepted_checks
+        ranking = []
+        for index, hypothesis in enumerate(conclusion.hypotheses):
+            ranking.append(
+                {
+                    "index": index,
+                    "supporting_fact_ids": list(dict.fromkeys(hypothesis.fact_ids)),
+                    "contradictory_fact_ids": list(
+                        dict.fromkeys(hypothesis.contradictory_fact_ids)
+                    ),
+                    "support_balance": len(set(hypothesis.fact_ids))
+                    - len(set(hypothesis.contradictory_fact_ids)),
+                }
+            )
+        intelligence["hypothesis_ranking"] = sorted(ranking, key=lambda r: -r["support_balance"])
+        intelligence["ranking_method"] = (
+            "Distinct cited supporting facts minus contradictory facts; "
+            "ties retain provider order. Ranking is not a causal probability."
+        )
         with self.service.database.session.begin() as db:
             row = db.get(Investigation, self.id)
-            row.conclusion = conclusion.model_dump()
+            row.conclusion = {**conclusion.model_dump(), "intelligence": intelligence}
             if conclusion.proposal:
                 db.add(
                     AgentApproval(
@@ -251,6 +309,7 @@ class InvestigationService:
             "session_id": session_id,
             "session": session,
             "anomaly_snapshot": row.anomaly_snapshot,
+            "workload_context": row.conclusion.get("workload_context", ""),
         }
 
     def start(self, request):
@@ -279,7 +338,9 @@ class InvestigationService:
                 status=status,
                 created_at=utc_now(),
                 model=self.config.model,
-                conclusion={},
+                conclusion={"workload_context": self.redactor.text(request.workload_context)}
+                if request.workload_context
+                else {},
                 verification={},
                 error=None if status == "queued" else self.availability()["reason"],
                 ended_at=None if status == "queued" else utc_now(),

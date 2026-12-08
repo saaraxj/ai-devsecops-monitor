@@ -9,6 +9,8 @@ const pages = [
 ] as const
 
 test('theme, collapsed navigation and reload preserve both real active captures', async ({ page, request }) => {
+  // Includes two live captures, screenshots, reload/replay and both Stop workflows.
+  test.setTimeout(60000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   let processId: string | undefined

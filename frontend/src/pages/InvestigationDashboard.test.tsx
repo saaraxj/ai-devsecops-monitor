@@ -105,3 +105,72 @@ it('keeps recent progress concise and lets the operator expand the complete even
   expect(screen.getByText('Recorded diagnostic step 1')).toBeVisible()
   expect(screen.getByText('Recorded diagnostic step 3')).toBeVisible()
 })
+
+it('sends optional workload context on explicit start and clears it on mode changes', async () => {
+  const user = userEvent.setup()
+  render(<InvestigationDashboard />)
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Start Investigation' })).toBeEnabled())
+  expect(investigationApi.start).not.toHaveBeenCalled()
+  const input = screen.getByLabelText('Optional workload context')
+  expect(input).toHaveAttribute('maxlength', '2000')
+  await user.type(input, '  Exporting a video  ')
+  await user.click(screen.getByRole('button', { name: 'Start Investigation' }))
+  expect(investigationApi.start).toHaveBeenCalledWith('process', 'capture', null, 'Exporting a video')
+  await user.selectOptions(screen.getByLabelText('Investigation monitoring mode'), 'system')
+  expect(input).toHaveValue('')
+})
+
+it('keeps older findings readable without inventing evidence scores', async () => {
+  const user = userEvent.setup()
+  render(<InvestigationDashboard />)
+  await user.click(await screen.findByRole('button', { name: 'View investigation investigation-1' }))
+  expect(await screen.findByRole('heading', { name: 'Evidence scores unavailable' })).toBeVisible()
+  expect(screen.queryByRole('meter')).not.toBeInTheDocument()
+  expect(screen.getByText(/Legacy model opinion: low/)).toBeVisible()
+})
+
+it('explains scores, supporting and contradictory evidence, ML deviations and withheld claims', async () => {
+  const factor = { name: 'Metric availability', earned: 18, possible: 30, explanation: 'Only observed values contribute.' }
+  const intelligence: NonNullable<Investigation['conclusion']['intelligence']> = {
+    version: '7.3.1', scope: 'stored capture', score_disclosure: 'Evidence support, not calibrated probabilities.',
+    scores: { data_quality: { value: 60, factors: [factor] }, behavioural_confidence: { value: 80, factors: [factor] }, root_cause_evidence: { value: 20, factors: [factor] } },
+    profile: { sample_count: 30, duration_seconds: 30, covered_seconds: 29, gap_count: 0, historical_only: false, stopped_at: record.created_at,
+      patterns: [{ kind: 'cpu_recovery', text: 'CPU recovered after the measured burst.', fact_ids: ['metric:cpu_percent'] }], relationships: [],
+      facts: [{ id: 'metric:cpu_percent', text: 'Measured CPU burst and recovery.' }, { id: 'metric:rss_bytes', text: 'Resident memory remained stable.' }] },
+    workload_context: 'Exporting a video', workload_context_status: 'User-reported context; unverified.', limitations: ['Historical capture; current performance is unknown.'],
+    claim_validation: [{ section: 'hypotheses', index: 0, status: 'structured_checks_passed', issues: [], disclosure: 'Interpretation unverified.' }],
+    hypothesis_ranking: [{ index: 0, supporting_fact_ids: ['metric:cpu_percent'], contradictory_fact_ids: ['metric:rss_bytes'], support_balance: 0 }],
+    ranking_method: 'Distinct supporting facts minus contradictions, not a probability.',
+    withheld_claims: [{ section: 'observations', index: 1, status: 'withheld', text: 'Unsupported CPU claim', issues: ['Measurement disagrees with evidence'] }],
+    recommendations: [{ text: 'Compare the burst with the export timeline', priority: 'medium', reasoning: 'The measured CPU burst recovered.', expected_benefit: 'Verify workload timing.', verification_steps: ['Repeat the export with idle time.'], fact_ids: [] }],
+    diagnostic_alignment: [], unavailable_diagnostics: [{ tool: 'read_authorized_log', status: 'unavailable' }],
+    baseline_explanations: [{ anomaly_id: 'outlier-1', model_id: 'original', available: true, training_rows: 60,
+      deviations: [{ feature: 'cpu_percent', observed: 90, baseline_mean: 10, baseline_scale: 5, standardized_deviation: 16, imputed_elsewhere_in_episode: false }], limitations: 'Deviation is not feature importance.' }],
+  }
+  vi.mocked(investigationApi.get).mockResolvedValue({ ...record, conclusion: { intelligence,
+    hypotheses: [{ text: 'CPU demand may match the export.', evidence_ids: ['tool:evidence-1'], confidence: 'high', fact_ids: ['metric:cpu_percent'], contradictory_fact_ids: ['metric:rss_bytes'], uncertainties: ['Task timing remains unavailable.'] }],
+    recommendations: [{ text: 'Compare operation timings.', evidence_ids: ['tool:evidence-1'], priority: 'medium', verification_steps: ['Capture one repeat.'] }],
+  } })
+  const user = userEvent.setup()
+  render(<InvestigationDashboard />)
+  await user.click(await screen.findByRole('button', { name: 'View investigation investigation-1' }))
+  expect(await screen.findByRole('meter', { name: 'Data Quality Score' })).toHaveAttribute('aria-valuenow', '60')
+  expect(screen.getByRole('meter', { name: 'Root Cause Evidence Score' })).toHaveAttribute('aria-valuenow', '20')
+  expect(screen.getByText('Exporting a video')).toBeVisible()
+  expect(screen.getByText('Historical capture · v7.3.1')).toBeVisible()
+  expect(screen.queryByText(/AI confidence/)).not.toBeInTheDocument()
+  await user.click(screen.getAllByText('How this score was calculated')[0])
+  expect(screen.getAllByText('Only observed values contribute.')[0]).toBeVisible()
+  expect(screen.getByText('Resident memory remained stable.', { selector: 'li' })).toBeVisible()
+  expect(screen.getByText('Task timing remains unavailable.')).toBeVisible()
+  expect(screen.getByText('Hypothesis 1')).toBeVisible()
+  await user.click(screen.getByText('How to verify'))
+  expect(screen.getByText('Repeat the export with idle time.')).toBeVisible()
+  await user.click(screen.getByText('Verification steps'))
+  expect(screen.getByText('Capture one repeat.')).toBeVisible()
+  await user.click(screen.getByText(/Outlier outlier-/))
+  expect(screen.getByRole('cell', { name: '16.00' })).toBeVisible()
+  expect(screen.getByText('Unsupported CPU claim')).not.toBeVisible()
+  await user.click(screen.getByText('Review withheld claims'))
+  expect(screen.getByText('Unsupported CPU claim')).toBeVisible()
+})

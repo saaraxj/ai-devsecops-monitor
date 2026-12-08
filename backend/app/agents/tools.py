@@ -5,9 +5,11 @@ import psutil
 from sqlalchemy import func, select
 
 from app.agents.files import read_bounded
+from app.agents.intelligence import baseline_explanation, capture_profile
 from app.agents.scanners import scan_source, scanner_available
 from app.agents.schemas import EmptyArguments, LogArguments, ScanArguments
-from app.db.models import Anomaly, MetricSample, SessionAnalysis, SystemMetricSample
+from app.analytics.data import MAX_SAMPLES
+from app.db.models import Anomaly, BaselineModel, MetricSample, SessionAnalysis, SystemMetricSample
 
 TOOL_ARGUMENTS = {
     "get_session_metrics": EmptyArguments,
@@ -100,6 +102,23 @@ class ToolRegistry:
             analysis = db.get(SessionAnalysis, f"{context['mode']}:{context['session_id']}")
             summary = dict(analysis.summary) if analysis else {}
             summary.pop("series", None)
+            columns = [
+                column
+                for column in model.__table__.columns
+                if column.type.python_type in (int, float, str)
+            ]
+            scalar_rows = [
+                dict(row)
+                for row in db.execute(
+                    select(*columns)
+                    .where(model.session_id == context["session_id"])
+                    .order_by(model.timestamp, model.id)
+                    .limit(MAX_SAMPLES + 1)
+                ).mappings()
+            ]
+            if len(scalar_rows) > MAX_SAMPLES:
+                raise ValueError("Investigation capture exceeds supported sample limit")
+            config = analysis.config if analysis else {}
             records = [
                 {column.name: getattr(row, column.name) for column in model.__table__.columns}
                 for row in reversed(samples)
@@ -121,6 +140,9 @@ class ToolRegistry:
             "sample_limit": sample_limit,
             "analysis_status": analysis.status if analysis else "not_analyzed",
             "analytics": summary,
+            "intelligence": capture_profile(
+                scalar_rows, context["mode"], context["session"], config
+            ),
             "limitations": (
                 "Stored backend measurements; not function timings or confirmed causes. "
                 "System device inventories and baseline details are omitted; per-core, volume "
@@ -141,15 +163,47 @@ class ToolRegistry:
                 .select_from(Anomaly)
                 .where(Anomaly.analysis_key == f"{context['mode']}:{context['session_id']}")
             )
+            records = [
+                {column.name: getattr(row, column.name) for column in Anomaly.__table__.columns}
+                for row in rows
+            ]
+            selected = context.get("anomaly_snapshot")
+            if selected:
+                records = [selected, *[r for r in records if r["id"] != selected["id"]]][:20]
+            explanations = []
+            for record in records:
+                if record["method"] != "Isolation Forest" or len(explanations) >= 3:
+                    continue
+                model = (
+                    db.get(BaselineModel, record["evidence"].get("model_id"))
+                    if record["evidence"].get("model_id")
+                    else None
+                )
+                metadata = model.metadata_json if model and model.mode == context["mode"] else {}
+                explanations.append(
+                    baseline_explanation(
+                        {"id": record["id"], "evidence": record["evidence"]}, metadata
+                    )
+                )
         return {
             "status": "completed",
             "selected_anomaly": context.get("anomaly_snapshot"),
             "total": count,
             "limit": 20,
-            "anomalies": [
-                {column.name: getattr(row, column.name) for column in Anomaly.__table__.columns}
-                for row in rows
+            "baseline_explanations": explanations,
+            "facts": [
+                {
+                    "id": f"baseline:{item['anomaly_id']}:{d['feature']}",
+                    **d,
+                    "text": f"Original model {item['model_id']}, {d['feature']}: "
+                    f"observed {d['observed']:g}, baseline mean {d['baseline_mean']:g}, "
+                    f"scale {d['baseline_scale']:g}, deviation {d['standardized_deviation']:g}. "
+                    "Baseline difference, not feature importance or a confirmed cause.",
+                }
+                for item in explanations
+                for d in item.get("deviations", [])
             ],
+            "anomalies": records,
         }
 
     def inspect_process(self, context):
@@ -236,6 +290,17 @@ class ToolRegistry:
 def bounded_result(result, redactor):
     result = redactor.clean(result)
     encoded = json.dumps(result, ensure_ascii=True)
+    if len(encoded) > 20000 and "intelligence" in result:
+        # Preserve full-window facts ahead of redundant raw tail/analytics details.
+        result["latest_samples"] = result.get("latest_samples", [])[-1:]
+        result["analytics"] = {"sampling": result.get("analytics", {}).get("sampling")}
+        result["detail_reduced"] = True
+        encoded = json.dumps(result, ensure_ascii=True)
+    if "anomalies" in result:
+        while len(encoded) > 20000 and len(result["anomalies"]) > 1:
+            result["anomalies"].pop()
+            result["detail_reduced"] = True
+            encoded = json.dumps(result, ensure_ascii=True)
     if len(encoded) > 20000:
         return {
             "status": result.get("status", "completed"),

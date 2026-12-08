@@ -26,6 +26,12 @@ snapshots, a disclosed deterministic headroom score, measured insights and recen
 activity. It does not start or save a monitoring session. Choose a quick action to
 record a capture explicitly. [M7.2 methodology and validation](docs/MILESTONE_7_2.md).
 
+M7.3 extends investigations with full-capture temporal/cross-metric evidence,
+original ML baseline comparisons, ranked hypotheses, measured next steps and
+three transparent evidence-support scores. Optional workload context stays
+unverified, and unsupported structured claims are withheld. See
+[M7.3 methodology, validation and live-provider limits](docs/MILESTONE_7_3.md).
+
 ## Features
 
 - Application discovery/search and PID + creation-time identity validation.
