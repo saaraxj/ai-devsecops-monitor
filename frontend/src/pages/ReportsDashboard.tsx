@@ -29,7 +29,6 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
   const [selectedId, setSelectedId] = useState(initialSelection?.reportId ?? '')
   const [report, setReport] = useState<ReportInfo>()
   const [preview, setPreview] = useState<ReportPreview>()
-  const [useAI, setUseAI] = useState(true)
   const [refresh, setRefresh] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -96,7 +95,7 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
   async function generate() {
     setBusy(true); setError(null); setPreview(undefined)
     try {
-      const result = await reportApi.generate(mode, sessionId, history.length > 0, useAI)
+      const result = await reportApi.generate(mode, sessionId, history.length > 0, false)
       setReport(result); setSelectedId(result.id); setRefresh(value => value + 1)
     } catch (cause) { setError(analyticsError(cause)) }
     finally { setBusy(false) }
@@ -120,9 +119,9 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
           <button className="button-primary" disabled={!sessionId || busy || !!active} onClick={() => void generate()}>{history.length ? 'Regenerate Report' : 'Generate Report'}</button>
           <button className="button-secondary" onClick={() => { setError(null); setRefresh(value => value + 1) }}>Refresh reports</button>
         </div>
-        <label className="flex items-center gap-2 mt-4 text-sm"><input type="checkbox" checked={useAI} onChange={event => setUseAI(event.target.checked)} style={{ width: 16, height: 16 }} />
-          Allow a new AI investigation if needed and configured (stored findings are reused)</label>
-        <p className="muted text-xs mt-2">New investigations send authorized, redacted evidence to Gemini. A report never approves an action. Reports still generate without AI or a trained ML baseline.</p>
+        <p className="muted text-sm mt-4">Reports reuse saved investigations and confidence scores. No Gemini requests or diagnostic actions are started by generation, regeneration or downloads.</p>
+        <p className="muted text-xs mt-2">For new AI findings, start an investigation in AI Investigation, then regenerate. Reports remain available with measured evidence when AI or ML is unavailable.</p>
+        {onModeChange && <button className="text-button mt-3" onClick={() => onModeChange('investigation')}>Open AI Investigation</button>}
         {!loading && !sessions.length && <p className="muted mt-3">No completed captures on this page. Start and Stop either monitoring mode first.</p>}
         {sessionTotal > 50 && <div className="flex gap-3 mt-3">
           <button className="button-secondary" disabled={!sessionOffset} onClick={() => setSessionOffset(sessionOffset - 50)}>Previous captures</button>

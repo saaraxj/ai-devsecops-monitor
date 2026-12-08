@@ -67,3 +67,45 @@ it('explains legacy immutable PDFs and handles absent presentation without a bla
   rerender(<ReportDocument preview={preview} />)
   expect(screen.getByText('Readable presentation was not returned', { exact: false })).toBeInTheDocument()
 })
+
+it('renders v3 saved scores, ranked evidence, priorities and verification without inventing missing scores', async () => {
+  const preview = example('system')
+  preview.presentation = { ...preview.presentation!, schema_version: 3, title: 'Intelligent Performance Report', sections: [
+    { number: 1, title: 'Intelligent Executive Summary', paragraphs: ['Saved evidence support, not probabilities.'], cards: [], graphs: [], tables: [], items: [],
+      scores: [
+        { key: 'data_quality', label: 'Data Quality Score', value: null, factors: [], detail: 'Not available in this saved investigation.', reference: 'I1' },
+        { key: 'root_cause_evidence', label: 'Root Cause Evidence Score', value: 0, factors: [{ name: 'Causal verification', earned: 0, possible: 45, explanation: 'No causal intervention was performed.' }], detail: 'Not a probability.', reference: 'I1' },
+      ] },
+    { number: 2, title: 'AI Root Cause Analysis', paragraphs: ['Ranking from the saved investigation.'], cards: [], graphs: [], tables: [], items: [
+      { title: 'Rank 1 · unverified', kind: 'ai_hypothesis', text: 'Demand may match the selected workload.', reference: 'D1', impact: 'Impact not established.',
+        supporting: [{ text: 'CPU recovered after the burst.', reference: 'F1' }], contradictory: [{ text: 'Memory remained stable.', reference: 'F2' }], uncertainties: ['Workload timing unavailable.'] },
+    ] },
+    { number: 5, title: 'Prioritized Action Plan', paragraphs: [], cards: [], graphs: [], tables: [], items: [
+      { title: 'Saved AI recommendation', text: 'Compare the workload timeline.', priority: 'high', badge: 'high priority', reasoning: 'A burst was measured.', expected_benefit: 'Verify repeatability.', verification_steps: ['Repeat with idle time.'], reference: 'D1' },
+    ] },
+    { number: 7, title: 'Technical Appendix', paragraphs: [], cards: [], graphs: [], tables: [], items: [] },
+  ] }
+  render(<ReportDocument preview={preview} />)
+  expect(screen.queryByRole('meter', { name: 'Data Quality Score' })).not.toBeInTheDocument()
+  expect(screen.getByText('Not available', { exact: true })).toBeVisible()
+  expect(screen.getByRole('meter', { name: 'Root Cause Evidence Score' })).toHaveAttribute('aria-valuenow', '0')
+  await userEvent.click(screen.getByText('How this score was calculated'))
+  expect(screen.getByText('No causal intervention was performed.')).toBeVisible()
+  expect(screen.getByText('CPU recovered after the burst. [F1]')).toBeVisible()
+  expect(screen.getByText('Memory remained stable. [F2]')).toBeVisible()
+  expect(screen.getByText(/Workload timing unavailable/)).toBeVisible()
+  expect(screen.getByText('high priority')).toHaveClass('priority-high')
+  await userEvent.click(screen.getByText('Verification steps'))
+  expect(screen.getByText('Repeat with idle time.')).toBeVisible()
+  expect(document.querySelector('pre')).not.toBeVisible()
+  await userEvent.click(screen.getByText('Detailed technical evidence · redacted saved records'))
+  expect(document.querySelector('pre')).toBeVisible()
+})
+
+it('labels stored v2 layouts without converting or scoring their contents', () => {
+  render(<ReportDocument preview={example('process')} />)
+  expect(screen.queryByRole('meter')).not.toBeInTheDocument()
+  expect(screen.getByText('This saved report uses an earlier presentation layout.', { exact: false })).toBeVisible()
+  expect(screen.getByText('The downloaded PDF keeps its original layout;', { exact: false })).toBeVisible()
+  expect(screen.getByRole('heading', { name: /Key Performance Indicators/ })).toBeVisible()
+})

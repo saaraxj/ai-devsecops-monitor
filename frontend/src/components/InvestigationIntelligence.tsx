@@ -1,20 +1,6 @@
 import { Activity, Database, Fingerprint } from 'lucide-react'
-import type { EvidenceScore, InvestigationIntelligence as Intelligence } from '../services/investigationApi'
-import { HelpTip } from './HelpTip'
-
-function ScoreCard({ title, score, icon, help }: { title: string; score: EvidenceScore; icon: React.ReactNode; help: string }) {
-  return <article className="panel evidence-score">
-    <div className="section-heading"><h3>{icon}{title}</h3><HelpTip label={title}>{help}</HelpTip></div>
-    <p className="score-number">{score.value}<span>/100</span></p>
-    <div className="evidence-score-track" role="meter" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={score.value}>
-      <span style={{ width: `${score.value}%` }} /></div>
-    <details className="mt-4 text-sm"><summary>How this score was calculated</summary>
-      <dl className="score-factors mt-3">{score.factors.map(factor => <div key={factor.name}>
-        <dt>{factor.name}<strong>{factor.earned} / {factor.possible}</strong></dt><dd>{factor.explanation}</dd>
-      </div>)}</dl>{score.cap && <p className="muted text-xs mt-3">{score.cap}</p>}
-    </details>
-  </article>
-}
+import type { InvestigationIntelligence as Intelligence } from '../services/investigationApi'
+import { EvidenceScoreCard } from './EvidenceScoreCard'
 
 export default function InvestigationIntelligence({ value }: { value: Intelligence }) {
   const profile = value.profile
@@ -25,9 +11,9 @@ export default function InvestigationIntelligence({ value }: { value: Intelligen
       <span className="subtle-badge">{historical ? 'Historical capture' : 'Recent capture'} · v{value.version}</span></div>
     <p className="muted text-sm mt-2">{value.score_disclosure}</p>
     <div className="intelligence-grid mt-4">
-      <ScoreCard title="Data Quality Score" score={value.scores.data_quality} icon={<Database size={17} />} help="How much usable evidence was captured: sample depth, metric availability, time coverage and completion." />
-      <ScoreCard title="Behavioural Interpretation Confidence" score={value.scores.behavioural_confidence} icon={<Activity size={17} />} help="Support for describing behavior within this window, including normal or stable work. It does not measure the probability of a cause." />
-      <ScoreCard title="Root Cause Evidence Score" score={value.scores.root_cause_evidence} icon={<Fingerprint size={17} />} help="Evidence available for investigating causes. Correlations and outliers are clues. Without causal verification this score cannot reach 100." />
+      <EvidenceScoreCard title="Data Quality Score" score={value.scores.data_quality} icon={<Database size={17} />} help="How much usable evidence was captured: sample depth, metric availability, time coverage and completion." />
+      <EvidenceScoreCard title="Behavioural Interpretation Confidence" score={value.scores.behavioural_confidence} icon={<Activity size={17} />} help="Support for describing behavior within this window, including normal or stable work. It does not measure the probability of a cause." />
+      <EvidenceScoreCard title="Root Cause Evidence Score" score={value.scores.root_cause_evidence} icon={<Fingerprint size={17} />} help="Evidence available for investigating causes. Correlations and outliers are clues. Without causal verification this score cannot reach 100." />
     </div>
     <section className="panel mt-4"><h3>Workload &amp; capture scope</h3>
       {profile.sample_count == null ? <p className="muted text-sm mt-2">Full-window measurements unavailable; review tool failures below.</p> : <p className="muted text-sm mt-2">{profile.sample_count} stored samples · {(profile.covered_seconds ?? 0).toFixed(1)}s covered of {(profile.duration_seconds ?? 0).toFixed(1)}s · {profile.gap_count ?? 0} gaps</p>}
@@ -45,7 +31,7 @@ export default function InvestigationIntelligence({ value }: { value: Intelligen
       </section>
       <section className="panel"><h3>Evidence-led next steps</h3><p className="muted text-xs mt-2">Backend suggestions from measured patterns and saved findings. These do not execute actions.</p>
         <ol className="space-y-5 mt-4">{value.recommendations.map((item, index) => <li key={index}>
-          <div className="flex items-center gap-2"><span className="subtle-badge">{item.priority} priority</span><h4 className="text-sm font-semibold">{item.text}</h4></div>
+          <div className="flex items-center gap-2"><span className={`report-badge priority-${item.priority}`}>{item.priority} priority</span><h4 className="text-sm font-semibold">{item.text}</h4></div>
           <p className="text-sm mt-2">{item.reasoning}</p><p className="muted text-sm mt-1">Expected benefit: {item.expected_benefit}</p>
           <details className="text-sm mt-2"><summary>How to verify</summary><ol className="list-decimal pl-5 mt-2">{item.verification_steps.map(step => <li key={step}>{step}</li>)}</ol></details>
         </li>)}</ol>

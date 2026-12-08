@@ -453,3 +453,10 @@ footer { font-size: 9px; color: var(--subtle); margin-top: 28px; line-height: 1.
 textarea { display: block; width: 100%; padding: .7rem .85rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--surface); color: var(--text); font: inherit; font-size: .875rem; resize: vertical; }
 textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 1050px) { .intelligence-grid { grid-template-columns: 1fr; } }
+
+.report-badge.priority-high { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
+.report-badge.priority-medium { color: var(--warning); background: var(--warning-bg); border-color: var(--warning); }
+.report-badge.priority-low { color: var(--positive); background: var(--positive-bg); border-color: var(--positive); }
+.evidence-score .section-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; min-height: 3.5rem; gap: .4rem; }
+.evidence-score .score-unavailable { font-size: 1.2rem; margin-left: 0; color: var(--muted); }
+.report-scores .evidence-score { box-shadow: none; background: var(--surface-soft); }

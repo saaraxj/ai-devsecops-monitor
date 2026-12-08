@@ -18,12 +18,12 @@ function Claims({ title, section, claims, intelligence }: { title: string; secti
     {!claims?.length ? <p className="muted text-sm mt-3">No findings recorded in this section.</p> : <ol className="mt-3 space-y-5">
       {ordered?.map(({ claim, index }, position) => claim && <li key={index}>
         {ranking && <span className="subtle-badge mb-2">Hypothesis {position + 1}</span>}
-        {claim.priority && <span className="subtle-badge mb-2">{claim.priority} priority</span>}
+        {claim.priority && <span className={`report-badge mb-2 priority-${claim.priority}`}>{claim.priority} priority</span>}
         <p className="text-sm">{claim.text}</p>
         {claim.confidence && !intelligence && <p className="muted text-xs mt-1">Legacy model opinion: {claim.confidence} (not a calculated evidence score)</p>}
         {intelligence && <p className="muted text-xs mt-2">{intelligence.claim_validation.find(item => item.section === section && item.index === index)?.status === 'structured_checks_passed' ? 'Structured values or quotes checked; interpretation unverified.' : 'Provenance checked; free-text interpretation unverified.'}</p>}
         {!!claim.fact_ids?.length && <div className="claim-support mt-3"><h3 className="text-xs font-semibold">Supporting evidence</h3><ul className="text-sm mt-2 space-y-2">{claim.fact_ids.map(id => <li key={id}>{facts.get(id) ?? id}</li>)}</ul></div>}
-        {section === 'hypotheses' && <div className="text-sm mt-3"><h3 className="text-xs font-semibold">Contradictory evidence &amp; uncertainty</h3>
+        {section === 'hypotheses' && <div className="text-sm mt-3"><p className="muted text-xs mb-2">Potential impact is not established by these saved hypotheses. Evidence scores describe the capture, not a probability for each cause.</p><h3 className="text-xs font-semibold">Contradictory evidence &amp; uncertainty</h3>
           {claim.contradictory_fact_ids?.length ? <ul className="mt-2 space-y-2">{claim.contradictory_fact_ids.map(id => <li key={id}>{facts.get(id) ?? id}</li>)}</ul> : <p className="muted text-xs mt-1">No contradictory facts cited. This is not confirmation.</p>}
           <ul className="list-disc pl-5 mt-2">{claim.uncertainties?.map(item => <li key={item}>{item}</li>)}</ul></div>}
         {claim.reasoning && <p className="text-sm mt-2">Reasoning: {claim.reasoning}</p>}

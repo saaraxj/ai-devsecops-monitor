@@ -1,6 +1,6 @@
 import axios from 'axios'
 import type { Analysis, AnalysisMode, Anomaly } from './analyticsApi'
-import type { AgentClaim, AgentToolCall, Approval } from './investigationApi'
+import type { AgentClaim, AgentToolCall, Approval, EvidenceScore, InvestigationIntelligence } from './investigationApi'
 
 export interface ReportAvailability {
   automatic: boolean; new_ai_investigations: boolean; reason: string | null
@@ -18,10 +18,11 @@ export interface ReadableReport {
   references: { ref: string; id: string; type: string; description: string }[]
   sections: {
     number: number; title: string; paragraphs: string[]
+    scores?: (Omit<EvidenceScore, 'value'> & { key: string; label: string; value: number | null; detail: string; reference: string })[]
     cards: { label: string; value: string; detail: string; reference: string }[]
-    tables: { title: string; columns: string[]; rows: string[][] }[]
+    tables: { title: string; note?: string; columns: string[]; rows: string[][] }[]
     graphs: { name: string; title: string; reference: string; scope: string; caption: string }[]
-    items: { title: string; text: string; detail?: string; badge?: string; reference?: string; significance?: string; evidence?: string[][] }[]
+    items: { title: string; text: string; detail?: string; badge?: string; reference?: string; significance?: string; evidence?: string[][]; kind?: string; priority?: string; reasoning?: string; expected_benefit?: string; impact?: string; verification_steps?: string[]; uncertainties?: string[]; supporting?: { text: string; reference: string }[]; contradictory?: { text: string; reference: string }[] }[]
   }[]
 }
 export interface ReportPreview {
@@ -36,7 +37,7 @@ export interface ReportPreview {
     latest_metrics: Record<string, unknown>; storage: Record<string, unknown>[]; limitations: string[]
     investigation: {
       id?: string; status: string; reason?: string; model?: string
-      conclusion?: { observations?: AgentClaim[]; hypotheses?: AgentClaim[]; recommendations?: AgentClaim[]; uncertainties?: string[] }
+      conclusion?: { observations?: AgentClaim[]; hypotheses?: AgentClaim[]; recommendations?: AgentClaim[]; uncertainties?: string[]; intelligence?: InvestigationIntelligence }
       tools?: AgentToolCall[]; approval?: Approval | null; verification?: Record<string, unknown>
     }
   }

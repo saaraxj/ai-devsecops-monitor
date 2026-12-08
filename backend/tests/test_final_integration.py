@@ -75,6 +75,22 @@ def test_complete_capture_ai_approval_report_regeneration_and_restart(settings, 
         history = client.get(f"/api/reports?mode={mode}&session_id={capture['id']}").json()
         report = wait_report(client, history["items"][0]["id"])
         assert report["status"] == "completed"
+        unavailable = client.get(f"/api/reports/{report['id']}/preview").json()
+        assert unavailable["snapshot"]["investigation"]["status"] == "unavailable"
+        assert (
+            client.get(f"/api/investigations?mode={mode}&session_id={capture['id']}").json()[
+                "total"
+            ]
+            == 0
+        )
+        started = client.post(
+            "/api/investigations", json={"mode": mode, "session_id": capture["id"]}
+        ).json()
+        assert wait_investigation(client, started["id"])["status"] == "awaiting_approval"
+        pending_report = client.post(
+            "/api/reports", json={"mode": mode, "session_id": capture["id"], "regenerate": True}
+        ).json()
+        report = wait_report(client, pending_report["id"])
         preview = client.get(f"/api/reports/{report['id']}/preview").json()
         ai = preview["snapshot"]["investigation"]
         assert ai["status"] == "awaiting_approval" and ai["tools"]
@@ -82,7 +98,7 @@ def test_complete_capture_ai_approval_report_regeneration_and_restart(settings, 
         assert before.startswith(b"%PDF-")
         calls = client.get(f"/api/investigations/{ai['id']}/tools").json()["items"]
         assert [call["name"] for call in calls] == ["get_session_metrics", "get_session_anomalies"]
-        reference = preview["presentation"]["sections"][5]["items"][0]["reference"]
+        reference = preview["presentation"]["sections"][1]["items"][0]["reference"]
         assert reference == "D1"  # tool:<UUID> and raw UUID identify the same saved record.
         ref = next(
             item for item in preview["presentation"]["references"] if item["ref"] == reference
@@ -109,7 +125,7 @@ def test_complete_capture_ai_approval_report_regeneration_and_restart(settings, 
             },
         ).json()
         fresh = wait_report(client, regenerated["id"])
-        assert fresh["status"] == "completed" and fresh["version"] == 2
+        assert fresh["status"] == "completed" and fresh["version"] == 3
         assert client.get(f"/api/reports/{report['id']}/pdf").content == before
         later = client.get(f"/api/reports/{fresh['id']}/preview").json()
         assert later["snapshot"]["investigation"]["status"] == "completed"
@@ -120,7 +136,7 @@ def test_complete_capture_ai_approval_report_regeneration_and_restart(settings, 
     with TestClient(create_app(settings, report_config=CONFIG)) as client:
         assert client.get(f"{prefix}/{capture['id']}").json()["state"] == "stopped"
         assert (
-            client.get(f"/api/reports?mode={mode}&session_id={capture['id']}").json()["total"] == 2
+            client.get(f"/api/reports?mode={mode}&session_id={capture['id']}").json()["total"] == 3
         )
         assert (
             hashlib.sha256(client.get(f"/api/reports/{report['id']}/pdf").content).digest()
