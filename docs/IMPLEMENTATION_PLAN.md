@@ -5,11 +5,12 @@ and verification; it does not change requirements.
 
 ## Current status
 
-M1–M6 and M7.1 are implemented and merged into main. M7.2 continues on
-`feature/home-dashboard-m7-2` from freshly fetched `origin/main` at `3dddfb8`, which
-merges M7.1/PR #10. The new Home uses the existing design and monitoring/reporting
-workflows plus an additive read-only live snapshot endpoint. Validation and score
-methodology are recorded in MILESTONE_7_2.md. The master specification is unchanged.
+M1–M6, M7.1 and M7.2 are implemented and merged into main. M7.3 continues on
+`feature/enhanced-ai-intelligence-m7-3` from freshly fetched `origin/main` at
+`ed5f483`, which merges M7.2/PR #11. It extends existing investigations with
+session-specific temporal/cross-metric evidence, original ML baseline statistics,
+transparent programmatic scores and checked structured claims. Details and
+validation are recorded in MILESTONE_7_3.md. The master specification is unchanged.
 
 | Milestone | Delivered | Verification |
 |---|---|---|
@@ -20,13 +21,30 @@ methodology are recorded in MILESTONE_7_2.md. The master specification is unchan
 | M5 — Reports | Automatic asynchronous reports in both modes, PDF/CSV/preview/history/regeneration, immutable artifacts and readable ten-section layout | User-confirmed local Windows; preserved rendering/integrity regressions |
 | M6 — Integration/final validation | Reliability fixes, full browser/backend workflow tests, security/benchmark/demo validation, final documentation | Merged; actual results and remaining manual acceptance in MILESTONE_6_VALIDATION.md |
 | M7.1 — UI/UX transformation | Shared themes/navigation, seven redesigned pages, chart interactions, help, gauges and appearance preferences | Local lint/build, 46 frontend, 197 backend and 18 browser cases pass; MILESTONE_7_1.md |
-| M7.2 — Personalized Home | Default Home, read-only live metrics, transparent headroom score, current/historical insights, quick actions and recent detail navigation | 73 frontend, 204 backend and 21 browser cases pass; MILESTONE_7_2.md; PR for manual review |
+| M7.2 — Personalized Home | Default Home, read-only live metrics, transparent headroom score, current/historical insights, quick actions and recent detail navigation | 73 frontend, 204 backend and 21 browser cases pass; MILESTONE_7_2.md; merged via PR #11 |
+| M7.3 — Enhanced AI intelligence | Full-window evidence, original baseline deviations, ranked hypotheses/contradictions, workload context, evidence scores, claim checks and actionable verification | MILESTONE_7_3.md records regression results and remaining Windows/live-Gemini validation; feature PR for manual review |
 
 Historical methods/results remain in VALIDATION.md, MILESTONE_2_VALIDATION.md,
 MILESTONE_3.md / MILESTONE_3_VALIDATION.md, MILESTONE_4.md /
 MILESTONE_4_VALIDATION.md, GEMINI_DIAGNOSTICS.md, MILESTONE_5.md and
 MILESTONE_5_REPORT_DESIGN.md. Statements in those records about later milestones
 being deferred describe their original scope, not current status.
+
+## Milestone 7.3 — Enhanced AI Intelligence & Confidence Scoring
+
+Based on merged M7.2 at `ed5f483`; all work uses
+`feature/enhanced-ai-intelligence-m7-3`. The existing LangGraph/Gemini investigation
+workflow receives full-window metric facts and original fitted baseline
+comparisons. Three deterministic evidence-support rubrics, hypothesis ranking,
+contradictions, optional workload context and structured measurement/quote checks
+are displayed in AI Investigation. Unsupported claims are withheld before report
+conclusions are saved. Collectors, model training/inference, anomaly thresholds,
+action allowlists, human approval and report layouts are preserved. No database
+migration, dependencies, modes, chat or M7.4 redesign.
+
+See [MILESTONE_7_3.md](MILESTONE_7_3.md) for formulas, bounds, regression results,
+mocked versus real validation and the remaining live-Gemini/Windows acceptance.
+Delivery is a feature-branch PR for manual review, not a merge.
 
 ## Milestone 7.2 — Personalized Home Dashboard
 

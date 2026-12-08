@@ -14,6 +14,13 @@ OUTPUT_GUIDE = (
     "arguments.interval_seconds between 0.2 and 1. Supply its reason, expected_impact "
     "and risks, each at most 1000 characters. Add no fields outside the schema. "
     "Backend validation and explicit approval remain mandatory."
+    " Cite fact_ids from metrics.intelligence.facts or successful tools' facts. "
+    "Use empty arrays when no fact, "
+    "measurement or diagnostic quote is available, never invent identifiers. "
+    "Measurements must exactly match a numeric field of a cited fact. "
+    "Supply contradictory_fact_ids and uncertainties for hypotheses, and priority, "
+    "reasoning, expected_benefit and verification_steps for recommendations. "
+    "The legacy confidence enum is only a qualitative model opinion, not a score."
 )
 PROBE_PROMPT = (
     "This is a JSON schema capability diagnostic with no monitoring capture. "
