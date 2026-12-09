@@ -10,6 +10,7 @@ from test_reports import CONFIG, generate, seed
 
 from app.db.models import Report
 from app.main import create_app
+from app.reporting.compact import TITLES
 from app.reporting.presentation import (
     MISSING,
     build_presentation,
@@ -19,19 +20,6 @@ from app.reporting.presentation import (
     metric_value,
     timestamp,
 )
-
-TITLES = [
-    "Executive Summary",
-    "Monitoring Overview",
-    "Key Performance Indicators",
-    "Performance Analysis with Graphs",
-    "Anomaly Detection Findings",
-    "AI Root Cause Analysis",
-    "Security and Diagnostic Findings",
-    "Actionable Recommendations",
-    "Verification, Uncertainty and Limitations",
-    "Technical Appendix",
-]
 
 
 @pytest.mark.parametrize(
@@ -73,7 +61,7 @@ def test_readable_document_and_pdf_preserve_raw_evidence_and_units(settings, mod
         doc = response["presentation"]
         assert doc == response["snapshot"]["presentation"]
         assert [part["title"] for part in doc["sections"]] == TITLES
-        assert doc["schema_version"] == 2 and not response["legacy_layout"]
+        assert doc["schema_version"] == 4 and not response["legacy_layout"]
         before = copy.deepcopy(response["snapshot"])
         assert build_presentation(before) == doc and before == response["snapshot"]
         text = "\n".join(
@@ -82,17 +70,17 @@ def test_readable_document_and_pdf_preserve_raw_evidence_and_units(settings, mod
                 io.BytesIO(client.get(f"/api/reports/{report['id']}/pdf").content)
             ).pages
         )
-        main, appendix = text.split("Technical Appendix", 1)
+        main = text
         assert all(title in text for title in TITLES)
-        assert "cpu_percent" not in main and "cpu_percent" in appendix
+        assert "cpu_percent" not in main
         assert "90.0%" in main and "UTC" in main
         assert not re.search(r"[a-f0-9]{8}-[a-f0-9-]{27,}", main)
         assert '"cpu_percent"' not in main
         assert ("4.00 KiB" if mode == "process" else "3.91 KiB") in text
-        graph = doc["sections"][3]["graphs"][0]
-        assert graph["title"] == "CPU usage" and "averaged 90.0%" in graph["caption"]
-        assert "valid" in graph["caption"].lower()
-        cards = doc["sections"][2]["cards"]
+        graph = next(g for g in doc["sections"][3]["graphs"] if g["name"] == "resource_summary")
+        assert graph["title"] == "CPU and memory" and "missing readings" in graph["caption"]
+        assert any(a["name"] == "cpu_percent" for a in report["artifacts"])
+        cards = doc["sections"][0]["cards"]
         assert cards[0]["reference"] == "M1" and cards[0]["value"] == "90.0%"
         assert ("one logical CPU" in cards[0]["detail"]) == (mode == "process")
         refs = {item["ref"]: item for item in doc["references"]}
@@ -159,12 +147,16 @@ def test_ai_claim_references_confidence_diagnostics_and_no_formatting_provider_c
             client.get(f"/api/investigations/{investigation['id']}").json()["approval"]["decision"]
             is None
         )
-        claims = doc["sections"][5]["items"]
-        refs = {entry["ref"]: entry["id"] for entry in doc["references"]}
-        assert claims[0]["reference"] in refs
-        assert "confidence" in claims[0]["detail"].lower()
-        assert "hypothesis" in claims[1]["title"].lower()
-        assert doc["sections"][6]["tables"][0]["rows"][0][2] == "Completed"
+        claims = doc["sections"][1]["tables"][0]["rows"]
+        assert claims and "unverified" in claims[0][0]
+        assert "Supports: D1" in claims[0][1]
+        assert any("[D1]" in p for p in doc["sections"][1]["paragraphs"])
+        assert (
+            next(t for t in doc["sections"][5]["tables"] if t["title"] == "Diagnostic coverage")[
+                "rows"
+            ][0][1]
+            == "Completed"
+        )
 
 
 def test_legacy_preview_is_read_only_and_download_hash_is_unchanged(settings):
@@ -179,7 +171,7 @@ def test_legacy_preview_is_read_only_and_download_hash_is_unchanged(settings):
             legacy.pop("presentation")
             saved.snapshot = legacy
         response = client.get(f"/api/reports/{report['id']}/preview").json()
-        assert response["legacy_layout"] and response["presentation"]["schema_version"] == 2
+        assert response["legacy_layout"] and response["presentation"]["schema_version"] == 4
         with database.session() as db:
             assert "presentation" not in db.get(Report, report["id"]).snapshot
         assert client.get(f"/api/reports/{report['id']}/pdf").content == original
@@ -199,10 +191,10 @@ def test_absent_metrics_outliers_and_storage_are_not_invented():
     }
     doc = build_presentation(data)
     assert not doc["sections"][3]["graphs"] and not doc["sections"][4]["items"]
-    assert all(card["value"] == MISSING for card in doc["sections"][2]["cards"])
+    assert all(card["value"] == MISSING for card in doc["sections"][0]["cards"])
     assert "No samples" in " ".join(doc["sections"][0]["paragraphs"])
-    assert not doc["sections"][5]["items"]
-    assert any("No trained" in text for text in doc["sections"][8]["paragraphs"])
+    assert not doc["sections"][1]["items"]
+    assert any("No trained" in text for text in doc["sections"][5]["paragraphs"])
 
 
 @pytest.mark.parametrize("mode", ["process", "system"])
@@ -215,13 +207,13 @@ def test_detector_severity_duration_and_measured_evidence_are_preserved(settings
         report = generate(client, mode)
         response = client.get(f"/api/reports/{report['id']}/preview").json()
         source = response["snapshot"]["anomalies"]["items"][0]
-        finding = response["presentation"]["sections"][4]["items"][0]
-        assert finding["title"] == "Sustained high CPU usage"
-        assert finding["badge"] == source["severity"] == "Critical"
-        assert "2.00 s" in finding["detail"] and "Rule-Based" in finding["detail"]
-        assert "90.0%" in str(finding["evidence"]) and "85.0%" in str(finding["evidence"])
-        assert finding["reference"] == "A1"
-        assert "expected workload" in finding["significance"]
+        finding = response["presentation"]["sections"][4]["tables"][0]["rows"][0]
+        assert "Sustained high CPU usage" in finding[0] and "Rule-Based" in finding[0]
+        assert finding[1] == source["severity"] == "Critical"
+        assert "2.00 s" in finding[3]
+        assert "90.0%" in finding[0] and "85.0%" in finding[0]
+        assert finding[4] == "A1"
+        assert response["snapshot"]["anomalies"]["items"][0] == source
 
 
 def test_ml_feature_evidence_uses_its_recorded_values_and_units():

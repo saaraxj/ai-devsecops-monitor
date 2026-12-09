@@ -118,3 +118,26 @@ for five seconds; storage for 30 seconds. Active-session SELECTs run on each GET
 The response sends `Cache-Control: no-store`; existing Origin checks apply. No
 snapshot is stored in SQLite. See MILESTONE_7_2.md for polling, timestamps, scoring
 and bounded historical activity assembled from existing endpoints.
+
+
+## Saved-evidence reports (Milestone 7.4)
+
+The existing `POST /api/reports` body remains `{mode, session_id, regenerate?, use_ai?}`.
+`use_ai` is deprecated and accepted for compatibility; neither value initiates an
+investigation. `GET /api/reports/status` always returns `new_ai_investigations: false`.
+To obtain new findings, explicitly use `POST /api/investigations`, then regenerate
+a report. A report can await an already-running investigation within its existing
+bounded wait; it never starts or approves one.
+
+New snapshots use presentation schema 4: six concise sections, nullable saved
+scores/factors, consolidated event/baseline tables, saved hypotheses and an earlier
+prioritized action plan. No M7.3 score is calculated again. Missing/legacy scores
+are null, not zero. Stored v2/v3 presentations stay unchanged. A missing-presentation
+preview is read-only; downloading a PDF never regenerates it.
+
+Existing metadata/history/preview and PDF/CSV/figure routes are unchanged. The
+`event_timeline`, `resource_summary`, `network_rates`, `process_io_rates` and
+`disk_rates` figures use the existing artifact route where relevant. Individual
+metric PNG names and raw CSV columns/values remain available. Full technical
+records/reference mappings remain expandable in the dashboard, outside the concise
+PDF. See MILESTONE_7_4.md for source and layout bounds.

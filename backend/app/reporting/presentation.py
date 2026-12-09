@@ -402,7 +402,7 @@ def counter_table(totals, mode):
     return rows
 
 
-def build_presentation(data):
+def build_legacy_presentation(data):
     mode = data["mode"]
     session, summary = data["session"], data["summary"]
     metrics = summary.get("metrics") or {}
@@ -1016,3 +1016,11 @@ def build_presentation(data):
         "references": references,
         "sections": sections,
     }
+
+
+def build_presentation(data):
+    """New artifacts use v4; stored v2/v3 documents and artifacts remain immutable."""
+    from app.reporting.compact import transform as compact
+    from app.reporting.intelligent import transform
+
+    return compact(data, transform(data, build_legacy_presentation(data)))

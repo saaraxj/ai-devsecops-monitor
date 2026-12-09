@@ -56,11 +56,11 @@ it('renders stored statistics, graphs, scoped findings, downloads and AI limitat
   expect(screen.getByRole('img')).toHaveAttribute('src', '/api/reports/saved-report/figures/cpu_percent')
 })
 
-it('regenerates with the selected mode and AI preference without approving anything', async () => {
+it('regenerates from saved evidence without requesting AI or approving anything', async () => {
   const user = userEvent.setup()
   render(<ReportsDashboard />)
   await screen.findByRole('article', { name: 'Report preview' })
-  await user.click(screen.getByRole('checkbox'))
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Regenerate Report' }))
   expect(reportApi.generate).toHaveBeenCalledWith('process', 'capture', true, false)
   await user.selectOptions(screen.getByLabelText('Report monitoring mode'), 'system')
@@ -124,5 +124,15 @@ it('opens the exact version requested from Home instead of selecting a newer rep
   expect(await screen.findByRole('article', { name: 'Report preview' })).toBeVisible()
   expect(reportApi.get).toHaveBeenCalledWith(report.id)
   expect(reportApi.get).not.toHaveBeenCalledWith('newer-report')
+  expect(reportApi.generate).not.toHaveBeenCalled()
+})
+
+it('opens the existing AI Investigation workflow explicitly instead of adding an automatic AI control', async () => {
+  const change = vi.fn()
+  render(<ReportsDashboard onModeChange={change} />)
+  await screen.findByRole('article', { name: 'Report preview' })
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Open AI Investigation' }))
+  expect(change).toHaveBeenCalledWith('investigation')
   expect(reportApi.generate).not.toHaveBeenCalled()
 })

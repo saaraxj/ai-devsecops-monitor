@@ -37,8 +37,8 @@ worker and no --reload. Settings is read-only: verify the configured model,
 report flags, alias names and scanner availability without exposing credentials.
 A configured key does not establish provider connectivity.
 
-Baseline offline demonstration: set REPORTS_USE_AI=false in backend/.env and
-restart. Missing Gemini and ML must remain explicit; statistics, rules, charts,
+Baseline offline demonstration: reports never start Gemini investigations in M7.4.
+The legacy REPORTS_USE_AI flag cannot enable new AI work. Missing Gemini and ML must remain explicit; statistics, rules, charts,
 PDF and CSV still work. To demonstrate a genuinely absent ML model without
 deleting existing models/data, use a dedicated new SQLite database via
 DATABASE_URL in a separate backend terminal, then restore the original setting.
@@ -168,8 +168,8 @@ successful scan.
 ## 5. Genuine Gemini investigation and human approval
 
 Configure GEMINI_API_KEY only in backend/.env, retain the desired
-GEMINI_MODEL (default gemini-3.5-flash-lite), set REPORTS_USE_AI=true if automatic
-new investigations are desired, and restart. No browser key or test provider.
+GEMINI_MODEL (default gemini-3.5-flash-lite), and restart. Investigations start
+only through an explicit investigation request; reports reuse saved findings. No browser key or test provider.
 
 Optional actual provider diagnostics, from backend:
 
@@ -186,8 +186,8 @@ evidence into a validation record.
 
 For a target that remains alive, cpu --warmup 10 --seconds 120 gives time to
 capture about 20 active seconds, Stop, investigate and decide. In AI Investigation
-select the exact mode/session and optionally an actual anomaly, then Start if an
-automatic investigation does not already exist. Inspect progress, real tool
+select the exact mode/session and optionally an actual anomaly, then explicitly
+Start an investigation. Reports do not start one automatically. Inspect progress, real tool
 arguments/results, findings, supporting evidence, possible causes, confidence,
 recommendations and uncertainty.
 
@@ -214,9 +214,9 @@ demonstration. The test suites independently verify both decision paths.
 After Stop in either mode, inspect post-Stop progress and View reports for this
 capture. Verify queued/waiting/rendering/completed states, then the preview:
 
-1. Executive Summary and prominent scoped KPIs.
-2. Monitoring overview, exact capture timestamps, duration and sampling.
-3. Human-readable statistical tables and graphs with units/interpretation.
+1. Intelligent Executive Summary, saved score gauges and prominent scoped KPIs.
+2. Ranked root cause comparison, supporting/contradictory evidence and uncertainty.
+3. Event timeline, anomaly-duration bands and readable graphs; secondary graphs and detailed statistics remain in the appendix.
 4. Actual rule/Isolation Forest findings, methods, evidence and documented severity.
 5. Available AI hypotheses/recommendations, diagnostic outcomes and uncertainty.
 6. Approval/verification state and short evidence references to the appendix.
@@ -318,7 +318,7 @@ Do not include the key or private evidence. Use this checklist in the final PR:
 - [ ] Normal baseline and held-out anomalies show actual evidence and correct scopes.
 - [ ] Actual live Gemini stages and autonomous tool results are recorded separately.
 - [ ] Approval/rejection and vanished-target failure are safe; no automatic approval.
-- [ ] Both automatic reports preview and open as PDF/CSV with readable ten-section layout.
+- [ ] Both automatic reports preview and open as PDF/CSV with readable seven-section intelligent layout.
 - [ ] Regeneration preserves old artifacts; history survives reload/restart.
 - [ ] Offline/provider/model failures remain useful and honest.
 - [ ] Windows tests, benchmark and seven bounded scenarios are recorded.

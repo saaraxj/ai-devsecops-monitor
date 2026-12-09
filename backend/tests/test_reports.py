@@ -89,8 +89,9 @@ def test_report_pdf_csv_graphs_snapshot_regeneration_and_restart(settings, mode)
         assert b"%%EOF" in pdf.content[-100:]
         document = PdfReader(io.BytesIO(pdf.content))
         text = "\n".join(page.extract_text() for page in document.pages)
-        assert "Statistics and trends" in text and "cpu_percent" in text
-        assert "4096" in text if mode == "process" else "4000" in text
+        assert "Essential statistics" in text and "CPU usage" in text
+        assert "cpu_percent" not in text
+        assert ("4.00 KiB" if mode == "process" else "3.91 KiB") in text
         assert pdf.headers["content-type"] == "application/pdf"
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.headers["x-content-type-options"] == "nosniff"
@@ -166,13 +167,22 @@ def test_reuses_ai_evidence_and_pending_approval_without_executing_action(settin
 
 
 @pytest.mark.parametrize("mode", ["process", "system"])
-def test_reports_start_real_m4_workflow_with_mocked_reasoning_and_reuse(settings, mode):
-    from test_agents import FinalOnly
+def test_reports_reuse_explicit_m4_workflow_with_mocked_reasoning(settings, mode):
+    from test_agents import FinalOnly, wait
 
     config = AgentConfig(api_key=SecretStr("unit-test-secret"))
     with TestClient(create_app(settings, config, FinalOnly, CONFIG)) as client:
         seed(client, mode)
-        report = generate(client, mode)
+        first = generate(client, mode)
+        assert first["investigation_id"] is None
+        assert (
+            client.get(f"/api/investigations?mode={mode}&session_id=capture").json()["total"] == 0
+        )
+        started = client.post(
+            "/api/investigations", json={"mode": mode, "session_id": "capture"}
+        ).json()
+        assert wait(client, started["id"])["status"] == "completed"
+        report = generate(client, mode, regenerate=True)
         data = client.get(f"/api/reports/{report['id']}/preview").json()["snapshot"]
         assert data["investigation"]["status"] == "completed"
         assert data["investigation"]["conclusion"]["observations"]
@@ -201,6 +211,7 @@ def test_incomplete_or_failed_ai_and_analysis_still_generate_measured_report(set
             analysis.status = "error"
             analysis.summary = {}
             analysis.error = "deterministic test failure"
+        client.post("/api/investigations", json={"mode": mode, "session_id": "capture"})
         report = generate(client, mode)
         snapshot = client.get(f"/api/reports/{report['id']}/preview").json()["snapshot"]
         assert snapshot["summary"]["sample_count"] == 3
@@ -331,6 +342,12 @@ def test_provider_failure_does_not_prevent_report(settings, mode):
     config = AgentConfig(api_key=SecretStr("unit-test-secret"))
     with TestClient(create_app(settings, config, Failure, CONFIG)) as client:
         seed(client, mode)
+        from test_agents import wait
+
+        started = client.post(
+            "/api/investigations", json={"mode": mode, "session_id": "capture"}
+        ).json()
+        assert wait(client, started["id"])["status"] == "failed"
         report = generate(client, mode)
         data = client.get(f"/api/reports/{report['id']}/preview").json()["snapshot"]
         assert data["investigation"]["status"] == "failed"
@@ -424,7 +441,9 @@ def test_reports_include_actual_scanner_evidence_and_redacted_logs(settings, age
         assert scan["result"]["finding_count"] > 0
         pdf = client.get(f"/api/reports/{report['id']}/pdf").content
         text = "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
-        assert "bandit" in text.lower() and "observed-event" in text
+        assert "bandit" in text.lower()
+        assert "observed-event" in json.dumps(data["investigation"]["tools"])
+        assert "Diagnostic coverage" in text
         serialized = text + json.dumps(data)
         assert "private-password" not in serialized and KEY not in serialized
 

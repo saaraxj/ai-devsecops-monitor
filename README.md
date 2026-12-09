@@ -82,8 +82,8 @@ flowchart TD
 
 Stop commits terminal measurements before scheduling analytics and reports.
 Numerical analysis and rendering run in worker threads; report jobs have bounded
-waits for M3/M4 findings. Reports reuse validated investigations; formatting makes
-no additional Gemini request. Shutdown stops report producers before waiting for analytics,
+waits for analytics and already-running investigations. Reports only reuse saved
+investigations; generation, regeneration and formatting never request Gemini. Shutdown stops report producers before waiting for analytics,
 and startup marks unfinished jobs interrupted instead of replaying actions.
 
 Testing uses pytest, Vitest, Playwright/Chromium, Ruff, ESLint, Bandit, Semgrep,
@@ -156,18 +156,17 @@ and capabilities; “key configured” does not mean a live provider call succee
 | AGENT_LOG_SOURCES / AGENT_SCAN_ROOTS | Empty JSON alias maps; deny all log/source access |
 | AGENT_SEMGREP_EXECUTABLE | Optional absolute path; otherwise PATH |
 | REPORTS_AUTOMATIC | true; queue reports after terminal captures |
-| REPORTS_USE_AI | true; allow reports to start a new configured investigation |
+| REPORTS_USE_AI | Deprecated compatibility setting; reports never initiate investigations |
 | REPORTS_ANALYSIS_WAIT_SECONDS / REPORTS_AI_WAIT_SECONDS | 60 / 60; bounded waits |
 
 Use simple aliases and absolute paths, for example
 AGENT_LOG_SOURCES={"app":"C:/AppMonitor/logs/app.log"}.
 Authorize only sources you control and intend to send as bounded, redacted
-evidence to Gemini. New investigations can consume provider quota, including
-those started automatically after Stop.
+evidence to Gemini. Explicitly started investigations can consume provider quota. Reports and Stop
+do not start investigations.
 
-Set REPORTS_USE_AI=false to prevent **new** report-triggered investigations;
-stored findings remain reusable. The Reports checkbox can disable new AI for one
-request. REPORTS_AUTOMATIC=false disables automatic reports, not manual reports.
+REPORTS_USE_AI and the legacy request field use_ai remain accepted for compatibility;
+neither can enable report-triggered AI work. Saved findings remain reusable. REPORTS_AUTOMATIC=false disables automatic reports, not manual reports.
 Invalid optional AI/report configuration produces an availability reason while
 monitoring remains usable.
 
@@ -205,17 +204,23 @@ are preserved.
    authorized scope, after backend revalidation. No unrestricted shell, process
    termination or system changes exist. Report generation never grants approval.
 7. Stop automatically queues a report after analytics. Follow the progress link
-   or select a historical session in **Reports**. Preview the ten-section report,
+   or select a historical session in **Reports**. Preview the six-section intelligent report,
    download PDF or export raw CSV. Reports still complete with disclosed missing
    Gemini/ML/incomplete investigation data. To include later findings or approval
    results, **Regenerate Report**; previous versions remain unchanged. Rerun
    Analytics first when thresholds/model results should change.
 
-Reports contain Executive Summary, Monitoring Overview, KPIs, interpreted graphs,
-Anomaly Detection Findings, AI Root Cause Analysis, Security/Diagnostics,
-Actionable Recommendations, Verification/Limitations and a Technical Appendix.
-Short evidence references retain traceability; raw records remain in the expanded
-dashboard appendix. Readable labels, units and UTC timestamps do not alter data.
+New reports contain an Intelligent Executive Summary, AI Findings and Root Cause
+Analysis, an earlier Prioritized Action Plan, Performance Trends and Anomaly
+Timeline, Consolidated ML and Rule-Based Findings, and Key Statistics and Diagnostic
+Limitations. Saved M7.3 scores, factors, support/counter-evidence and recommendations
+are reused without new reasoning or scoring. Similar anomalies and baseline
+comparisons are grouped with counts and source references. Related charts share
+time/units; original metric PNGs and full-precision CSV remain downloadable.
+Typical complete fixtures take 5–8 pages, with adaptive length for complex captures.
+Full technical evidence remains expandable in the dashboard. Missing scores stay
+unavailable, and older report versions retain their original layouts and bytes.
+See [M7.4 implementation and validation](docs/MILESTONE_7_4.md).
 
 History survives backend restarts. Graceful shutdown stops captures, cancels
 outstanding report/investigation jobs and waits for analytics. An unclean restart

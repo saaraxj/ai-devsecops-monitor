@@ -53,7 +53,7 @@ export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mo
         <p className="muted text-sm mt-4">Credentials stay in backend/.env. The browser never edits or receives API keys. New investigations send bounded, redacted authorized evidence to Gemini and may consume provider quota.</p>
       </section>}
       {reports && <section className="panel mt-5" aria-label="Report configuration"><h2>Automatic reports</h2>
-        <p className="text-sm mt-3">After Stop: {reports.automatic ? 'enabled' : 'disabled'} · New AI investigations for reports: {reports.new_ai_investigations ? 'allowed when configured' : 'disabled'}.</p>
+        <p className="text-sm mt-3">After Stop: {reports.automatic ? 'enabled' : 'disabled'}. Reports reuse saved AI findings; they never request Gemini.</p>
         <p className="muted text-sm mt-3">Analytics wait: {reports.analysis_wait_seconds}s · Investigation wait: {reports.investigation_wait_seconds}s. Reports use saved evidence and stay available when AI or ML is unavailable.</p>
         {reports.reason && <p className="muted text-sm mt-3">{reports.reason}</p>}
         <p className="muted text-sm mt-3">Reports never approve actions. Review proposals in AI Investigation. Regenerate a report to include later investigation or approval findings; old versions stay unchanged.</p>

@@ -9,7 +9,6 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
-from app.agents.schemas import InvestigationRequest
 from app.analytics.data import validate_analysis_size
 from app.db.models import Report, ReportArtifact, utc_now
 from app.reporting.data import snapshot
@@ -47,7 +46,7 @@ class ReportService:
     def availability(self):
         return {
             "automatic": self.config.automatic,
-            "new_ai_investigations": self.config.use_ai,
+            "new_ai_investigations": False,
             "reason": self.config.configuration_error,
             "artifact_storage": "SQLite",
             "analysis_wait_seconds": self.config.analysis_wait_seconds,
@@ -90,7 +89,7 @@ class ReportService:
                         version=version,
                         status="queued",
                         created_at=utc_now(),
-                        use_ai=use_ai and self.config.use_ai,
+                        use_ai=False,  # Deprecated request flag; reports never initiate AI work.
                         automatic=automatic,
                         snapshot={},
                     )
@@ -125,19 +124,12 @@ class ReportService:
         history = self.investigations.history(mode, session_id, 0, 1)["items"]
         if history:
             investigation_id = history[0]["id"]
-        elif not allow_new or not self.investigations.availability()["configured"]:
+        else:
             return {
                 "status": "unavailable",
-                "reason": "No stored AI findings; report investigations disabled or unconfigured.",
+                "reason": "No stored AI findings; start an investigation explicitly, then "
+                "regenerate to include its saved results. Reports never request Gemini.",
             }
-        else:
-            try:
-                result = self.investigations.start(
-                    InvestigationRequest(mode=mode, session_id=session_id)
-                )
-                investigation_id = result["id"]
-            except HTTPException:
-                return {"status": "unavailable", "reason": "AI investigation could not be queued."}
         with self.database.session.begin() as db:
             db.get(Report, identifier).investigation_id = investigation_id
         deadline = monotonic() + self.config.investigation_wait_seconds

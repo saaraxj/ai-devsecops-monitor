@@ -24,7 +24,7 @@ beforeEach(() => {
 it('shows safe read-only configuration without claiming a live provider connection', async () => {
   render(<SettingsDashboard />)
   expect(await screen.findByText('Backend key configured;', { exact: false })).toHaveTextContent('verified only by an actual investigation')
-  expect(screen.getByLabelText('Report configuration')).toHaveTextContent('disabled')
+  expect(screen.getByLabelText('Report configuration')).toHaveTextContent('never request Gemini')
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   expect(screen.getByText('configured-model')).toBeInTheDocument()
 })
