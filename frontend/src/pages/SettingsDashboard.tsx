@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Moon, Sun, Monitor, Palette } from 'lucide-react'
+import { Moon, Sun, Monitor, Palette, Pencil } from 'lucide-react'
 import { usePreferences } from '../ui/preferences'
 import type { MonitoringMode } from '../components/Sidebar'
 import { PageLayout } from '../components/AppShell'
@@ -8,7 +8,10 @@ import { investigationApi, type AgentAvailability } from '../services/investigat
 import { reportApi, type ReportAvailability } from '../services/reportApi'
 
 export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mode: MonitoringMode) => void }) {
-  const { theme, setTheme, motion, setMotion } = usePreferences()
+  const { theme, setTheme, motion, setMotion, displayName, setDisplayName } = usePreferences()
+  const [draftName, setDraftName] = useState(displayName)
+  const [editingName, setEditingName] = useState(false)
+  const [nameNotice, setNameNotice] = useState('')
   const [agent, setAgent] = useState<AgentAvailability>()
   const [reports, setReports] = useState<ReportAvailability>()
   const [error, setError] = useState<string | null>(null)
@@ -36,6 +39,22 @@ export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mo
         </div>
         <label className="motion-preference"><span><strong>Interface animations</strong><small>Subtle counter and hover transitions. Your system’s reduced-motion preference always takes priority.</small></span>
           <input type="checkbox" aria-label="Interface animations" checked={motion} onChange={event => setMotion(event.target.checked)} /></label>
+      </section>
+      <section className="panel mt-5" aria-labelledby="dashboard-personalization-heading">
+        <div className="section-heading"><div><p className="eyebrow">MAKE HOME YOURS</p><h2 id="dashboard-personalization-heading">Dashboard Personalization</h2></div>
+          <button className="button-secondary" aria-expanded={editingName} aria-controls="dashboard-personalization-form" onClick={() => { setDraftName(displayName); setEditingName(!editingName); setNameNotice('') }}><Pencil size={13} />Personalize</button></div>
+        <p className="muted text-sm mt-2">Choose an optional name for the greeting on Home. Saved on this device.</p>
+        <p className="text-sm mt-3">Greeting name: <strong>{displayName || 'No name set'}</strong></p>
+        {editingName && <form id="dashboard-personalization-form" className="dashboard-name-form mt-4" onSubmit={event => {
+          event.preventDefault()
+          const persisted = setDisplayName(draftName)
+          setEditingName(false)
+          setNameNotice(persisted ? 'Name saved on this device.' : 'Name kept for this visit; browser storage is unavailable.')
+        }}>
+          <div><label htmlFor="dashboard-name">What should we call you? (optional)</label><input id="dashboard-name" maxLength={40} value={draftName} onChange={event => setDraftName(event.target.value)} autoComplete="given-name" /></div>
+          <button className="button-primary" type="submit">Save name</button><button className="button-secondary" type="button" onClick={() => setEditingName(false)}>Cancel</button>
+        </form>}
+        {nameNotice && <p role="status" className="muted text-xs mt-3">{nameNotice}</p>}
       </section>
       {error && <div className="alert" role="alert">{error}</div>}
       <button className="button-secondary mt-5" onClick={() => setRefresh(value => value + 1)} disabled={loading}>Refresh configuration</button>

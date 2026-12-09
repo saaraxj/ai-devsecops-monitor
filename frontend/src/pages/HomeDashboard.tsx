@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Activity, ArrowDown, ArrowRight, ArrowUp, Clock3, Cpu, FileText, Globe, HardDrive, HeartPulse, MemoryStick, Pencil, RefreshCw, ScanLine, Sparkles } from 'lucide-react'
+import { Activity, ArrowDown, ArrowRight, ArrowUp, Clock3, Cpu, FileText, Globe, HardDrive, HeartPulse, MemoryStick, RefreshCw, ScanLine, Sparkles } from 'lucide-react'
 import { PageLayout } from '../components/AppShell'
 import { HelpTip } from '../components/HelpTip'
 import { StatusBadge } from '../components/StatusBadge'
 import { HomeGauge, HomeSparkline } from '../components/HomeVisuals'
 import type { MonitoringMode } from '../components/Sidebar'
 import { useHomeOverview } from '../hooks/useHomeOverview'
+import { usePreferences } from '../ui/preferences'
 import { ageSeconds, currentInsights, greeting, isFresh, performanceHealth, validPercent } from '../home/health'
 import type { HomeFinding, HomeSession } from '../services/homeApi'
 import type { ReportInfo } from '../services/reportApi'
@@ -13,7 +14,6 @@ import type { ReportInfo } from '../services/reportApi'
 const size = (bytes: number | null | undefined) => bytes == null ? 'Unavailable' : `${(bytes / 1024 ** 3).toLocaleString(undefined, { maximumFractionDigits: 1 })} GiB`
 const rate = (bytes: number | null | undefined) => bytes == null ? '—' : (bytes / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })
 const date = (stamp: string) => new Date(stamp).toLocaleString()
-function nameFromStorage() { try { return localStorage.getItem('appmonitor.displayName')?.slice(0, 40) ?? '' } catch { return '' } }
 export default function HomeDashboard({ onModeChange, onOpenSession, onOpenFinding, onOpenReport }: {
   onModeChange: (mode: MonitoringMode) => void
   onOpenSession: (item: HomeSession) => void
@@ -21,10 +21,7 @@ export default function HomeDashboard({ onModeChange, onOpenSession, onOpenFindi
   onOpenReport: (item: ReportInfo) => void
 }) {
   const { snapshot, series, activity, error, activityError, loading, refreshing, now, refresh } = useHomeOverview()
-  const [name, setName] = useState(nameFromStorage)
-  const [draftName, setDraftName] = useState(name)
-  const [editingName, setEditingName] = useState(false)
-  const [nameNotice, setNameNotice] = useState('')
+  const { displayName } = usePreferences()
   const [volume, setVolume] = useState('')
   const [activityTab, setActivityTab] = useState('all')
   const fresh = !error && isFresh(snapshot?.timestamp, now)
@@ -51,14 +48,10 @@ export default function HomeDashboard({ onModeChange, onOpenSession, onOpenFindi
     { label: 'View reports', detail: 'Explore saved PDF & CSV reports', mode: 'reports', icon: FileText },
   ] as const
   return <PageLayout mode="home" onModeChange={onModeChange}>
-    <header className="home-header"><div><p className="eyebrow">{greeting(new Date(now).getHours(), name)}</p><h1>Your PC, at a glance</h1>
+    <header className="home-header"><div><p className="eyebrow">{greeting(new Date(now).getHours(), displayName)}</p><h1>Your PC, at a glance</h1>
       <p className="muted mt-2">A clearer picture of your computer. One measured moment at a time.</p></div>
-      <div className="home-header-actions"><button className="button-secondary" onClick={() => { setDraftName(name); setEditingName(!editingName) }}><Pencil size={13} />Personalize</button>
-        <button className="icon-button" aria-label="Refresh Home" title="Refresh Home" disabled={refreshing} onClick={refresh}><RefreshCw size={16} className={refreshing ? 'is-spinning' : undefined} /></button></div>
+      <button className="icon-button" aria-label="Refresh Home" title="Refresh Home" disabled={refreshing} onClick={refresh}><RefreshCw size={16} className={refreshing ? 'is-spinning' : undefined} /></button>
     </header>
-    {editingName && <form className="panel home-name-form mt-4" onSubmit={event => { event.preventDefault(); const value = draftName.trim(); setName(value); setEditingName(false); try { localStorage.setItem('appmonitor.displayName', value); setNameNotice('Name saved on this device.') } catch { setNameNotice('Name kept for this visit; browser storage is unavailable.') } }}>
-      <div><label htmlFor="home-name">What should we call you? (optional)</label><input id="home-name" maxLength={40} value={draftName} onChange={event => setDraftName(event.target.value)} autoComplete="given-name" /></div><button className="button-primary" type="submit">Save name</button><button className="button-secondary" type="button" onClick={() => setEditingName(false)}>Cancel</button></form>}
-    {nameNotice && <p className="muted text-xs mt-3">{nameNotice}</p>}
     <div className="home-freshness"><span role="status"><span className={`badge-dot ${fresh ? 'home-live-dot' : ''}`} />{loading ? 'Connecting to your backend…' : fresh ? 'Live snapshot' : error ? 'Connection unavailable' : 'Measurements are stale'}</span>
       <span>{snapshot ? `Measured ${Math.max(0, Math.floor(ageSeconds(snapshot.timestamp, now)))}s ago` : 'No snapshot yet'} · Backend computer · Read-only</span></div>
     {error && <div className="alert" role="alert">{error} Last measurements, if shown, are historical. The score and current insights are withheld.</div>}

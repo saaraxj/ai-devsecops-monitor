@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import HomeDashboard from './HomeDashboard'
 import { useHomeOverview } from '../hooks/useHomeOverview'
+import { usePreferences } from '../ui/preferences'
 import type { HomeSnapshot } from '../services/homeApi'
 
 vi.mock('../hooks/useHomeOverview', () => ({ useHomeOverview: vi.fn() }))
@@ -70,15 +71,50 @@ it('handles missing live data and empty history without fabricated healthy resul
   expect(screen.getByText('No activity in this recent window yet.', { exact: false })).toBeVisible()
   expect(screen.getByLabelText('Home storage')).toHaveTextContent('unavailable')
 })
-it('saves an optional local name and can cancel editing', async () => {
-  const user = userEvent.setup()
+it('keeps saved greeting preferences and removes personalization controls from Home', () => {
+  localStorage.setItem('appmonitor.displayName', 'Ari')
   render(<HomeDashboard {...handlers()} />)
-  await user.click(screen.getByRole('button', { name: 'Personalize' }))
-  await user.type(screen.getByLabelText('What should we call you? (optional)'), 'Ari')
-  await user.click(screen.getByRole('button', { name: 'Save name' }))
-  expect(localStorage.getItem('appmonitor.displayName')).toBe('Ari')
   expect(screen.getByText(/Good (morning|afternoon|evening), Ari/)).toBeVisible()
-  await user.click(screen.getByRole('button', { name: 'Personalize' }))
-  await user.click(screen.getByRole('button', { name: 'Cancel' }))
-  expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Personalize' })).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('What should we call you? (optional)')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Refresh Home' })).toBeVisible()
+})
+
+it('updates the mounted greeting from the shared Settings preference store', () => {
+  const { result } = renderHook(usePreferences)
+  render(<HomeDashboard {...handlers()} />)
+  act(() => { result.current.setDisplayName('Ari') })
+  expect(screen.getByText(/Good (morning|afternoon|evening), Ari/)).toBeVisible()
+  expect(localStorage.getItem('appmonitor.displayName')).toBe('Ari')
+  act(() => { result.current.setDisplayName('') })
+  expect(screen.getByText(/Good (morning|afternoon|evening), there\./)).toBeVisible()
+})
+
+it('reflects name changes from another browser tab', () => {
+  localStorage.setItem('appmonitor.displayName', 'Ari')
+  render(<HomeDashboard {...handlers()} />)
+  act(() => {
+    localStorage.setItem('appmonitor.displayName', 'Sam')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'appmonitor.displayName', newValue: 'Sam' }))
+  })
+  expect(screen.getByText(/Good (morning|afternoon|evening), Sam/)).toBeVisible()
+})
+
+it('keeps a visit-only greeting across navigation when storage is unavailable', () => {
+  const { result } = renderHook(usePreferences)
+  const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage disabled') })
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage disabled') })
+  try {
+    let persisted = true
+    act(() => { persisted = result.current.setDisplayName('Visit name') })
+    expect(persisted).toBe(false)
+    const home = render(<HomeDashboard {...handlers()} />)
+    expect(screen.getByText(/Good (morning|afternoon|evening), Visit name/)).toBeVisible()
+    home.unmount()
+    render(<HomeDashboard {...handlers()} />)
+    expect(screen.getByText(/Good (morning|afternoon|evening), Visit name/)).toBeVisible()
+  } finally {
+    read.mockRestore(); write.mockRestore()
+    act(() => { result.current.setDisplayName('') })
+  }
 })

@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import SettingsDashboard from './SettingsDashboard'
+import { usePreferences } from '../ui/preferences'
 import { investigationApi } from '../services/investigationApi'
 import { reportApi } from '../services/reportApi'
 
@@ -10,6 +11,7 @@ vi.mock('../services/reportApi', () => ({ reportApi: { status: vi.fn() } }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  localStorage.clear()
   vi.mocked(investigationApi.status).mockResolvedValue({
     configured: true, model: 'configured-model', reason: null,
     capabilities: { logs: [], projects: [], bandit_available: true, semgrep_available: false, actions: [] },
@@ -25,7 +27,7 @@ it('shows safe read-only configuration without claiming a live provider connecti
   render(<SettingsDashboard />)
   expect(await screen.findByText('Backend key configured;', { exact: false })).toHaveTextContent('verified only by an actual investigation')
   expect(screen.getByLabelText('Report configuration')).toHaveTextContent('never request Gemini')
-  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'AI configuration' })).queryByRole('textbox')).not.toBeInTheDocument()
   expect(screen.getByText('configured-model')).toBeInTheDocument()
 })
 
@@ -61,4 +63,73 @@ it('persists appearance and animation preferences without changing backend confi
   expect(localStorage.getItem('appmonitor.motion')).toBe('reduced')
   expect(investigationApi.status).toHaveBeenCalledTimes(1)
   localStorage.clear()
+})
+
+
+it('edits the existing saved dashboard name and persists the trimmed preference across remounts', async () => {
+  localStorage.setItem('appmonitor.displayName', 'Ari')
+  const user = userEvent.setup()
+  const settings = render(<SettingsDashboard />)
+  const section = screen.getByRole('region', { name: 'Dashboard Personalization' })
+  expect(section).toHaveTextContent('Greeting name: Ari')
+  const personalize = within(section).getByRole('button', { name: 'Personalize' })
+  expect(personalize).toHaveAttribute('aria-expanded', 'false')
+  await user.click(personalize)
+  const name = screen.getByLabelText('What should we call you? (optional)')
+  expect(name).toHaveValue('Ari')
+  await user.clear(name)
+  await user.type(name, '  Sam  ')
+  await user.click(screen.getByRole('button', { name: 'Save name' }))
+  expect(localStorage.getItem('appmonitor.displayName')).toBe('Sam')
+  expect(within(section).getByRole('status')).toHaveTextContent('Name saved on this device.')
+  expect(personalize).toHaveAttribute('aria-expanded', 'false')
+  settings.unmount()
+  render(<SettingsDashboard />)
+  await user.click(screen.getByRole('button', { name: 'Personalize' }))
+  expect(screen.getByLabelText('What should we call you? (optional)')).toHaveValue('Sam')
+})
+
+it('cancels unsaved edits and allows clearing the optional greeting name', async () => {
+  localStorage.setItem('appmonitor.displayName', 'Ari')
+  const user = userEvent.setup()
+  render(<SettingsDashboard />)
+  await user.click(screen.getByRole('button', { name: 'Personalize' }))
+  await user.clear(screen.getByLabelText('What should we call you? (optional)'))
+  await user.type(screen.getByLabelText('What should we call you? (optional)'), 'Unsaved')
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(localStorage.getItem('appmonitor.displayName')).toBe('Ari')
+  await user.click(screen.getByRole('button', { name: 'Personalize' }))
+  expect(screen.getByLabelText('What should we call you? (optional)')).toHaveValue('Ari')
+  await user.clear(screen.getByLabelText('What should we call you? (optional)'))
+  await user.click(screen.getByRole('button', { name: 'Save name' }))
+  expect(localStorage.getItem('appmonitor.displayName')).toBe('')
+  expect(screen.getByRole('region', { name: 'Dashboard Personalization' })).toHaveTextContent('No name set')
+})
+
+it('preserves the existing forty-character limit', async () => {
+  const user = userEvent.setup()
+  render(<SettingsDashboard />)
+  await user.click(screen.getByRole('button', { name: 'Personalize' }))
+  const name = screen.getByLabelText('What should we call you? (optional)')
+  expect(name).toHaveAttribute('maxlength', '40')
+  await user.type(name, 'A'.repeat(45))
+  await user.click(screen.getByRole('button', { name: 'Save name' }))
+  expect(localStorage.getItem('appmonitor.displayName')).toBe('A'.repeat(40))
+})
+
+it('discloses visit-only personalization when browser storage rejects saving', async () => {
+  const user = userEvent.setup()
+  const { result } = renderHook(usePreferences)
+  render(<SettingsDashboard />)
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage disabled') })
+  try {
+    await user.click(screen.getByRole('button', { name: 'Personalize' }))
+    await user.type(screen.getByLabelText('What should we call you? (optional)'), 'Visit name')
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+    expect(screen.getByRole('region', { name: 'Dashboard Personalization' })).toHaveTextContent('Greeting name: Visit name')
+    expect(screen.getByText('Name kept for this visit; browser storage is unavailable.')).toBeVisible()
+  } finally {
+    write.mockRestore()
+    act(() => { result.current.setDisplayName('') })
+  }
 })

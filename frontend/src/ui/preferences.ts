@@ -8,8 +8,10 @@ function read(key: string) {
   try { return localStorage.getItem(key) } catch { return null }
 }
 function write(key: string, value: string) {
-  try { localStorage.setItem(key, value); fallbackStorage.delete(key) } catch { fallbackStorage.set(key, value) }
+  let persisted = true
+  try { localStorage.setItem(key, value); fallbackStorage.delete(key) } catch { fallbackStorage.set(key, value); persisted = false }
   window.dispatchEvent(new Event(CHANGE))
+  return persisted
 }
 function subscribe(listener: () => void) {
   window.addEventListener('storage', listener)
@@ -30,10 +32,12 @@ export function usePreferences() {
     () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true)
   const motion = useSyncExternalStore(subscribe, () => read('appmonitor.motion') !== 'reduced')
   const collapsed = useSyncExternalStore(subscribe, () => read('appmonitor.sidebar') === 'collapsed')
+  const displayName = useSyncExternalStore(subscribe, () => (read('appmonitor.displayName') ?? '').slice(0, 40))
   return {
     theme, resolvedTheme: theme === 'system' ? systemDark ? 'dark' : 'light' : theme,
     setTheme: (value: ThemePreference) => write('appmonitor.theme', value),
     motion, setMotion: (value: boolean) => write('appmonitor.motion', value ? 'system' : 'reduced'),
     collapsed, setCollapsed: (value: boolean) => write('appmonitor.sidebar', value ? 'collapsed' : 'expanded'),
+    displayName, setDisplayName: (value: string) => write('appmonitor.displayName', value.trim().slice(0, 40)),
   }
 }

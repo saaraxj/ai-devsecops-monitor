@@ -17,7 +17,9 @@ branch; delivery is an open pull request to `main`, without merging.
 
 ## User experience
 
-- Time-based greeting uses the browser's local hour. An optional name is saved
+- Time-based greeting uses the browser's local hour. Its optional name is now
+  configured in **Settings → Dashboard Personalization**, with Save and Cancel;
+  Home shows the saved greeting without an editing button. The name is saved
   locally as `appmonitor.displayName`, up to 40 characters, with explicit temporary
   storage messaging if persistence is denied. No login/OS user identity is guessed
   or transmitted to an AI provider.
