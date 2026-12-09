@@ -355,13 +355,12 @@ footer { font-size: 9px; color: var(--subtle); margin-top: 28px; line-height: 1.
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* M7.2: read-only Home overview, using the M7.1 semantic palette. */
-.home-header, .home-header-actions, .home-freshness { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.home-header-actions { justify-content: flex-end; }
+.home-header, .home-freshness { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .home-freshness { margin-top: 24px; color: var(--subtle); font-size: 10px; }
 .home-freshness > span:first-child { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .home-live-dot { background: var(--positive); box-shadow: 0 0 0 4px var(--positive-bg); }
-.home-name-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; max-width: 650px; }
-.home-name-form > div { flex: 1 1 200px; }
+.dashboard-name-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; max-width: 650px; }
+.dashboard-name-form > div { flex: 1 1 200px; }
 .home-top-grid { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(0, 1.65fr); gap: 18px; align-items: start; }
 .home-health { background: radial-gradient(ellipse at 50% 35%, var(--accent-soft), transparent 65%), var(--surface); text-align: center; }
 .home-health > h2 { font-size: 19px; }

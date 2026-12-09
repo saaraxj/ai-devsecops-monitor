@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('Home lands with real transient metrics, personalization and no automatic persistent work', async ({ page, request }) => {
-  test.setTimeout(45000)
+  test.setTimeout(60000)
   const posts: string[] = []
   const errors: string[] = []
   page.on('request', req => { if (req.method() === 'POST') posts.push(req.url()) })
@@ -19,9 +19,16 @@ test('Home lands with real transient metrics, personalization and no automatic p
   expect(snapshot.ram_total_bytes).toBeGreaterThan(0)
   expect(snapshot.cpu_percent).toBeGreaterThanOrEqual(0)
   expect(snapshot.cpu_percent).toBeLessThanOrEqual(100)
-  await page.getByRole('button', { name: 'Personalize', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Personalize', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const personalization = page.getByRole('region', { name: 'Dashboard Personalization' })
+  await expect(personalization).toBeVisible()
+  await personalization.getByRole('button', { name: 'Personalize', exact: true }).click()
   await page.getByLabel('What should we call you? (optional)').fill('Ari')
   await page.getByRole('button', { name: 'Save name' }).click()
+  await expect(personalization.getByRole('status')).toHaveText('Name saved on this device.')
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await expect(page.getByText(/Good (morning|afternoon|evening), Ari/)).toBeVisible()
   await page.reload()
   await expect(page.getByText(/Good (morning|afternoon|evening), Ari/)).toBeVisible()
   await page.getByText('How this score is calculated', { exact: true }).click()
@@ -29,7 +36,19 @@ test('Home lands with real transient metrics, personalization and no automatic p
   for (const theme of ['dark', 'light']) {
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await page.getByRole('button', { name: theme === 'dark' ? 'Dark' : 'Light', exact: true }).click()
+    await expect(personalization).toContainText('Greeting name: Ari')
+    await personalization.getByRole('button', { name: 'Personalize', exact: true }).click()
+    await expect(page.getByLabel('What should we call you? (optional)')).toHaveValue('Ari')
+    await page.getByLabel('What should we call you? (optional)').fill('Unsaved edit')
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      if (width !== 320) await page.screenshot({ path: `test-results/personalization-${theme}-${width}.png`, fullPage: true })
+    }
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await expect(page.getByText(/Good (morning|afternoon|evening), Ari/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Personalize', exact: true })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Home CPU', exact: true }).locator('.recharts-surface')).toBeVisible({ timeout: 12000 })
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 })
