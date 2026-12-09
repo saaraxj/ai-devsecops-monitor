@@ -89,8 +89,9 @@ def test_report_pdf_csv_graphs_snapshot_regeneration_and_restart(settings, mode)
         assert b"%%EOF" in pdf.content[-100:]
         document = PdfReader(io.BytesIO(pdf.content))
         text = "\n".join(page.extract_text() for page in document.pages)
-        assert "Statistics and trends" in text and "cpu_percent" in text
-        assert "4096" in text if mode == "process" else "4000" in text
+        assert "Essential statistics" in text and "CPU usage" in text
+        assert "cpu_percent" not in text
+        assert ("4.00 KiB" if mode == "process" else "3.91 KiB") in text
         assert pdf.headers["content-type"] == "application/pdf"
         assert "attachment" in pdf.headers["content-disposition"]
         assert pdf.headers["x-content-type-options"] == "nosniff"
@@ -440,7 +441,9 @@ def test_reports_include_actual_scanner_evidence_and_redacted_logs(settings, age
         assert scan["result"]["finding_count"] > 0
         pdf = client.get(f"/api/reports/{report['id']}/pdf").content
         text = "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
-        assert "bandit" in text.lower() and "observed-event" in text
+        assert "bandit" in text.lower()
+        assert "observed-event" in json.dumps(data["investigation"]["tools"])
+        assert "Diagnostic coverage" in text
         serialized = text + json.dumps(data)
         assert "private-password" not in serialized and KEY not in serialized
 

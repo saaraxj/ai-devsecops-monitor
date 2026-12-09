@@ -8,7 +8,7 @@ and verification; it does not change requirements.
 M1–M6 and M7.1–M7.3 are merged into main. M7.4 continues on
 `feature/intelligent-reports-m7-4`, based on freshly fetched `origin/main` at
 `5436595` (M7.3 / PR #12). Reports reuse saved evidence and scores without new
-Gemini requests. New PDF/dashboard presentations have seven intelligent sections;
+Gemini requests. New PDF/dashboard presentations have six concise intelligent sections;
 older snapshots and artifacts remain immutable. Details, validation and limits
 are in MILESTONE_7_4.md. The master specification is unchanged.
 
@@ -23,7 +23,7 @@ are in MILESTONE_7_4.md. The master specification is unchanged.
 | M7.1 — UI/UX transformation | Shared themes/navigation, seven redesigned pages, chart interactions, help, gauges and appearance preferences | Local lint/build, 46 frontend, 197 backend and 18 browser cases pass; MILESTONE_7_1.md |
 | M7.2 — Personalized Home | Default Home, read-only live metrics, transparent headroom score, current/historical insights, quick actions and recent detail navigation | 73 frontend, 204 backend and 21 browser cases pass; MILESTONE_7_2.md; merged via PR #11 |
 | M7.3 — Enhanced AI intelligence | Full-window evidence, original baseline deviations, ranked hypotheses/contradictions, workload context, evidence scores, claim checks and actionable verification | MILESTONE_7_3.md records regression results and remaining Windows/live-Gemini validation; merged via PR #12 |
-| M7.4 — Intelligent reports | Seven-section PDF/UI, saved score gauges and root-cause comparison, event bands, original baseline explanations, prioritized action plan and diagnostic/audit coverage | MILESTONE_7_4.md records tests, PDF inspections and remaining manual acceptance; feature PR for review |
+| M7.4 — Intelligent reports | Six-section concise PDF/UI, saved score gauges and root-cause comparison, event bands, original baseline explanations, prioritized action plan and diagnostic/audit coverage | MILESTONE_7_4.md records tests, PDF inspections and remaining manual acceptance; feature PR for review |
 
 Historical methods/results remain in VALIDATION.md, MILESTONE_2_VALIDATION.md,
 MILESTONE_3.md / MILESTONE_3_VALIDATION.md, MILESTONE_4.md /
@@ -36,12 +36,14 @@ being deferred describe their original scope, not current status.
 Based on merged M7.3 at `5436595`; all changes use
 `feature/intelligent-reports-m7-4`. Report generation now reads saved investigations
 only, including failed/incomplete/pending cases. The old `use_ai` request and
-REPORTS_USE_AI setting remain accepted but cannot initiate Gemini work. Seven
+REPORTS_USE_AI setting remain accepted but cannot initiate Gemini work. Six
 sections present saved scores/factors, ranked hypotheses, contradictory evidence,
 original-model feature deviations, actual anomaly duration bands, action priorities,
-verification and diagnostic limits. Secondary graphs, raw statistics and evidence
-references remain in the appendix. Existing PDF/CSV/PNG endpoints, immutable old
-versions, collectors, models, thresholds and approval mechanisms are preserved.
+verification and diagnostic limits. Similar anomalies/baselines consolidate into
+referenced tables, related plots combine, and the action plan moves earlier. Full
+technical evidence remains in the dashboard, saved records and existing exports.
+Existing PDF/CSV/PNG endpoints, immutable old versions, collectors, models,
+thresholds and approval mechanisms are preserved.
 
 [MILESTONE_7_4.md](MILESTONE_7_4.md) records regression results, synthetic scenario
 PDFs, real collector/browser coverage, visual checks and platform/provider limits.

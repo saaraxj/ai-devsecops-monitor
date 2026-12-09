@@ -50,6 +50,14 @@ def chart_scale(key, maximum):
     return divisor, unit + ("/s" if key.endswith("per_second") else "")
 
 
+def time_formatter(span):
+    if span < 3:
+        return FuncFormatter(
+            lambda value, _position: num2date(value, tz=UTC).strftime("%H:%M:%S.%f")[:-3]
+        )
+    return DateFormatter("%d %b\n%H:%M" if span >= 86400 else "%H:%M:%S", tz=UTC)
+
+
 def charts(snapshot, records=None):
     result = []
     summary = snapshot["summary"]
@@ -65,12 +73,8 @@ def charts(snapshot, records=None):
         for a, b in zip(original, original[1:], strict=False)
         if b["_time"] - a["_time"] > gap
     ]
-    for field, statistics in (summary.get("metrics") or {}).items():
-        if not series or not statistics.get("count"):
-            continue
-        figure = Figure(figsize=(9, 2.6), constrained_layout=True)
-        axis = figure.subplots()
-        divisor, unit = chart_scale(field, statistics.get("max"))
+
+    def points(field, divisor):
         times, values = [], []
         missing_times = [r["_time"] for r in original if not number(r.get(field))]
         previous = None
@@ -88,6 +92,15 @@ def charts(snapshot, records=None):
             times.append(time)
             values.append(row[field] / divisor if number(row.get(field)) else float("nan"))
             previous = time
+        return times, values
+
+    for field, statistics in (summary.get("metrics") or {}).items():
+        if not series or not statistics.get("count"):
+            continue
+        figure = Figure(figsize=(9, 2.6), constrained_layout=True)
+        axis = figure.subplots()
+        divisor, unit = chart_scale(field, statistics.get("max"))
+        times, values = points(field, divisor)
         axis.plot(
             times,
             values,
@@ -112,15 +125,7 @@ def charts(snapshot, records=None):
         axis.tick_params(labelsize=10, colors=MUTED)
         axis.xaxis.set_major_locator(MaxNLocator(5))
         span = (times[-1] - times[0]).total_seconds()
-        if span < 3:
-            axis.xaxis.set_major_formatter(
-                FuncFormatter(
-                    lambda value, _position: num2date(value, tz=UTC).strftime("%H:%M:%S.%f")[:-3]
-                )
-            )
-        else:
-            pattern = "%d %b\n%H:%M" if span >= 86400 else "%H:%M:%S"
-            axis.xaxis.set_major_formatter(DateFormatter(pattern, tz=UTC))
+        axis.xaxis.set_major_formatter(time_formatter(span))
         valid = [value for value in values if number(value)]
         if valid and min(valid) >= 0 and axis.get_ylim()[0] < 0:
             axis.set_ylim(bottom=0)
@@ -130,6 +135,63 @@ def charts(snapshot, records=None):
         output = io.BytesIO()
         FigureCanvasAgg(figure).print_png(output)
         result.append((field, output.getvalue()))
+        figure.clear()
+    # Additional compact figures; retain the original individual PNG downloads.
+    metrics = summary.get("metrics") or {}
+    memory = "rss_bytes" if snapshot["mode"] == "process" else "ram_used_bytes"
+    combinations = {
+        "resource_summary": ["cpu_percent", memory],
+        "network_rates": ["upload_bytes_per_second", "download_bytes_per_second"],
+        "process_io_rates": ["io_read_bytes_per_second", "io_write_bytes_per_second"],
+        "disk_rates": ["disk_read_bytes_per_second", "disk_write_bytes_per_second"],
+    }
+    for name, fields in combinations.items():
+        fields = [f for f in fields if series and metrics.get(f, {}).get("count")]
+        if not fields:
+            continue
+        resource = name == "resource_summary"
+        figure = Figure(
+            figsize=(9, 3.7 if resource and len(fields) > 1 else 2.6), constrained_layout=True
+        )
+        axes = list(figure.subplots(len(fields) if resource else 1, 1, squeeze=False).flat)
+        maximum = max(metrics[f].get("max") or 0 for f in fields)
+        for index, field in enumerate(fields):
+            axis = axes[index] if resource else axes[0]
+            divisor, unit = chart_scale(field, metrics[field].get("max") if resource else maximum)
+            times, values = points(field, divisor)
+            axis.plot(
+                times,
+                values,
+                label=label(field),
+                color=[TEAL, "#23847d"][index],
+                linewidth=1.6,
+                marker="." if len(times) < 8 else None,
+            )
+            bands(axis, snapshot, field)
+            axis.set_ylabel(unit, fontsize=10)
+            axis.xaxis.set_major_locator(MaxNLocator(5))
+            span = (times[-1] - times[0]).total_seconds()
+            axis.xaxis.set_major_formatter(time_formatter(span))
+            axis.tick_params(labelsize=10, colors=MUTED)
+            axis.yaxis.set_major_locator(MaxNLocator(4))
+            axis.grid(axis="y", color="#e2e8ee", linewidth=0.7)
+            axis.spines[["top", "right"]].set_visible(False)
+            axis.legend(
+                loc="lower left",
+                bbox_to_anchor=(0, 1.01),
+                ncol=2,
+                fontsize=9,
+                frameon=False,
+                borderaxespad=0,
+            )
+        for axis in axes:
+            axis.relim()
+            axis.autoscale_view()
+            axis.set_ylim(bottom=0)
+        axes[-1].set_xlabel("Recorded capture time · UTC", fontsize=10)
+        output = io.BytesIO()
+        FigureCanvasAgg(figure).print_png(output)
+        result.append((name, output.getvalue()))
         figure.clear()
     events = timeline(snapshot)
     if events is not None:
@@ -162,6 +224,7 @@ class ScoreGauge(Flowable):
 
 def pdf_bytes(snapshot, figures):
     document = snapshot.get("presentation") or build_presentation(snapshot)
+    compact = document.get("schema_version", 0) >= 4
     output = io.BytesIO()
     if "ReportSans" not in pdfmetrics.getRegisteredFontNames():
         fonts = Path(get_data_path()) / "fonts" / "ttf"
@@ -246,7 +309,7 @@ def pdf_bytes(snapshot, figures):
     }
 
     styles["tabletitle"] = ParagraphStyle(
-        "ReportTableTitle", parent=styles["subheading"], keepWithNext=False
+        "ReportTableTitle", parent=styles["subheading"], keepWithNext=compact
     )
 
     def text(value, style="body"):
@@ -281,8 +344,32 @@ def pdf_bytes(snapshot, figures):
             widths = [216, 75, 75, 75, 75]
         if value["title"] == "Last observed storage":
             widths = [180, 84, 84, 84, 84]
+        if compact:
+            widths = {
+                "Saved hypotheses": [170, 95, 120, 131],
+                "Evidence at a glance": [40, 476],
+                "Prioritized actions": [53, 112, 145, 143, 63],
+                "Consolidated findings": [156, 57, 43, 170, 90],
+                "Leading baseline deviations": [162, 90, 90, 84, 90],
+                "Essential statistics": [176, 85, 85, 85, 85],
+                "Diagnostic coverage": [137, 78, 301],
+                "Confidence methodology summary": [155, 361],
+                "Evidence reference key": [40, 476],
+            }.get(value["title"], widths)
         items = [[text(value, "tablehead") for value in columns]]
         items.extend([[text(value, "table") for value in row] for row in value["rows"]])
+        if compact and value["title"] == "Prioritized actions":
+            for index, row in enumerate(value["rows"], 1):
+                priority = str(row[0]).split(" · ")[-1]
+                tone = {"high": "#a13755", "medium": "#885a16", "low": "#256d62"}.get(
+                    priority, MUTED
+                )
+                items[index][0] = Paragraph(
+                    escape(str(row[0])),
+                    ParagraphStyle(
+                        "PriorityCell", parent=styles["table"], textColor=colors.HexColor(tone)
+                    ),
+                )
         grid = LongTable(items, colWidths=widths, repeatRows=1, hAlign="LEFT", splitInRow=1)
         grid.setStyle(
             [
@@ -292,12 +379,12 @@ def pdf_bytes(snapshot, figures):
                 ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#d8d0ec")),
                 ("LEFTPADDING", (0, 0), (-1, -1), 7),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 7),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 4 if compact else 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4 if compact else 6),
             ]
         )
         return [
-            CondPageBreak(100),
+            CondPageBreak(65 if compact else 100),
             text(value["title"], "tabletitle"),
             *([text(value["note"], "small")] if value.get("note") else []),
             grid,
@@ -364,7 +451,7 @@ def pdf_bytes(snapshot, figures):
     ]
     pictures = dict(figures)
     for part in document["sections"]:
-        body.append(CondPageBreak(160 if part["tables"] else 85))
+        body.append(CondPageBreak(65 if compact else 160 if part["tables"] else 85))
         body.append(text(f"{part['number']:02}  {part['title']}", "heading"))
         if part.get("scores"):
             body.extend([score_cards(part["scores"]), Spacer(1, 10)])
@@ -387,7 +474,12 @@ def pdf_bytes(snapshot, figures):
             ]
             body.append(KeepTogether(block))
         if (
-            part["title"] in {"Performance & Event Timeline", "Performance Analysis with Graphs"}
+            part["title"]
+            in {
+                "Performance Trends and Anomaly Timeline",
+                "Performance & Event Timeline",
+                "Performance Analysis with Graphs",
+            }
             and not part["graphs"]
         ):
             body.append(text("No numeric samples are available for graphs."))
@@ -450,7 +542,8 @@ def pdf_bytes(snapshot, figures):
                 )
             # Keep ordinary findings together; oversized findings may still split.
             block = body[item_start:]
-            body[item_start:] = [KeepTogether(block)]
+            if not compact:
+                body[item_start:] = [KeepTogether(block)]
 
     def chrome(canvas, page):
         canvas.saveState()

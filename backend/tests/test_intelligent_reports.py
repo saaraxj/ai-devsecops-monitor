@@ -32,7 +32,7 @@ from app.db.models import (
     SystemSession,
 )
 from app.main import create_app
-from app.reporting.intelligent import TITLES
+from app.reporting.compact import TITLES
 from app.reporting.presentation import build_legacy_presentation, build_presentation
 from app.reporting.render import RENDER_LOCK, charts, pdf_bytes
 
@@ -148,7 +148,7 @@ def test_intelligent_report_matches_saved_scores_findings_and_downloads(
         report = generate(client, mode)
         preview = client.get(f"/api/reports/{report['id']}/preview").json()
         document = preview["presentation"]
-        assert document["schema_version"] == 3
+        assert document["schema_version"] == 4
         assert [section["title"] for section in document["sections"]] == TITLES
         assert preview["snapshot"]["investigation"]["id"] == saved["id"]
         scores = document["sections"][0]["scores"]
@@ -159,19 +159,17 @@ def test_intelligent_report_matches_saved_scores_findings_and_downloads(
                 assert entry["factors"] == intelligence["scores"][entry["key"]]["factors"]
             if scenario == "normal":
                 assert scores[-1]["value"] == 0  # Zero is available, never confused with null.
-            hypotheses = [
-                item for item in document["sections"][1]["items"] if item["kind"] == "ai_hypothesis"
-            ]
-            assert hypotheses[0]["text"].startswith("Concurrent resource demand")
-            assert hypotheses[1]["contradictory"]
-            assert "Task latency" in str(hypotheses[1]["uncertainties"])
-            actions = document["sections"][4]["items"]
-            assert actions[0]["text"] == saved["conclusion"]["recommendations"][0]["text"]
+            hypotheses = document["sections"][1]["tables"][0]["rows"]
+            assert "Concurrent resource demand" in hypotheses[0][0]
+            assert "Contradicts: F" in hypotheses[1][1]
+            assert "Task latency" in hypotheses[1][2]
+            actions = document["sections"][2]["tables"][0]["rows"]
+            assert actions[0][1] == saved["conclusion"]["recommendations"][0]["text"]
             assert (
-                actions[0]["verification_steps"]
+                actions[0][3].split("\n")
                 == saved["conclusion"]["recommendations"][0]["verification_steps"]
             )
-            assert len(actions) == len({item["text"].lower() for item in actions})
+            assert len(actions) == len({item[1].lower() for item in actions})
         else:
             assert all(s["value"] is None and not s["factors"] for s in scores)
             assert "Validated, evidence-linked interpretations are available" not in str(
@@ -267,7 +265,7 @@ def test_saved_v2_document_and_pdf_are_immutable_and_legacy_fallback_is_read_onl
         assert len(got["presentation"]["sections"]) == 10
         before = copy.deepcopy(data)
         modern = build_presentation(data)
-        assert modern["schema_version"] == 3 and data == before
+        assert modern["schema_version"] == 4 and data == before
 
 
 @pytest.mark.parametrize("mode", ["process", "system"])
@@ -361,8 +359,8 @@ def test_original_saved_ml_baseline_comparison_survives_model_changes(settings, 
             ]
             == expected
         )
-        tables = preview["presentation"]["sections"][3]["tables"]
-        assert any(t["title"].startswith("Original baseline feature deviations") for t in tables)
+        tables = preview["presentation"]["sections"][4]["tables"]
+        assert any(t["title"] == "Leading baseline deviations" for t in tables)
         assert "999999" not in str(tables)
         output = os.environ.get("M74_REPORT_ARTIFACTS")
         if output:
@@ -475,9 +473,14 @@ def test_long_evidence_and_recommendations_paginate_without_losing_text(settings
         pdf = pdf_bytes(data, charts(data))
     pages = PdfReader(io.BytesIO(pdf)).pages
     text = "\n".join(p.extract_text() for p in pages)
-    assert "Important final uncertainty marker" in text and "Final verification marker" in text
+    normalized = " ".join(text.split())
+    assert (
+        "Important final uncertainty marker" in normalized
+        and "Final verification marker" in normalized
+    )
     assert all("Page " in p.extract_text() for p in pages)
-    assert "legacy-evidence" in text
+    assert "legacy-evidence" not in text
+    assert any(r["id"] == "legacy-evidence" for r in data["presentation"]["references"])
 
 
 def test_ai_quotations_and_source_paths_are_not_rewritten_as_metric_labels(settings):
@@ -491,7 +494,4 @@ def test_ai_quotations_and_source_paths_are_not_rewritten_as_metric_labels(setti
         "conclusion": {"observations": [{"text": quote, "evidence_ids": ["saved-log"]}]},
     }
     doc = build_presentation(data)
-    observed = next(
-        item for item in doc["sections"][1]["items"] if item["kind"] == "ai_observation"
-    )
-    assert observed["text"] == quote
+    assert any(p.startswith(quote) for p in doc["sections"][1]["paragraphs"])

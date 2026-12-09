@@ -129,14 +129,15 @@ To obtain new findings, explicitly use `POST /api/investigations`, then regenera
 a report. A report can await an already-running investigation within its existing
 bounded wait; it never starts or approves one.
 
-New snapshots use presentation schema 3: seven sections, nullable saved scores
-and factors, structured supporting/contradictory facts and recommendation fields.
-No M7.3 score is calculated again. Missing/legacy scores are `null`, not zero.
-Older stored presentations remain unchanged. Preview fallback for snapshots without
-a presentation is read-only; downloading a PDF never regenerates it.
+New snapshots use presentation schema 4: six concise sections, nullable saved
+scores/factors, consolidated event/baseline tables, saved hypotheses and an earlier
+prioritized action plan. No M7.3 score is calculated again. Missing/legacy scores
+are null, not zero. Stored v2/v3 presentations stay unchanged. A missing-presentation
+preview is read-only; downloading a PDF never regenerates it.
 
-Existing metadata/history/preview and PDF/CSV/figure routes are unchanged. A new
-`event_timeline` figure uses the same authenticated/local artifact download route;
-metric PNG names and raw CSV columns/values are preserved. Section 7 retains
-technical records, and all figures remain downloadable even when secondary graphs
-are presented in the appendix. See MILESTONE_7_4.md for source and layout bounds.
+Existing metadata/history/preview and PDF/CSV/figure routes are unchanged. The
+`event_timeline`, `resource_summary`, `network_rates`, `process_io_rates` and
+`disk_rates` figures use the existing artifact route where relevant. Individual
+metric PNG names and raw CSV columns/values remain available. Full technical
+records/reference mappings remain expandable in the dashboard, outside the concise
+PDF. See MILESTONE_7_4.md for source and layout bounds.

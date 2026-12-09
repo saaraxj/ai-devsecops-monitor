@@ -8,7 +8,7 @@ from matplotlib.dates import DateFormatter, num2date
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
-SEVERITY = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
+from app.reporting.consolidation import event_groups
 
 
 def date(value):
@@ -67,11 +67,7 @@ def timeline(snapshot):
         or (not snapshot["summary"].get("series") and not snapshot["anomalies"]["items"])
     ):
         return None
-    findings = list(enumerate(snapshot["anomalies"]["items"], 1))
-    selected = sorted(
-        findings, key=lambda pair: (SEVERITY.get(pair[1].get("severity"), 4), pair[0])
-    )[:12]
-    selected.sort(key=lambda pair: (pair[1]["timestamp"], pair[0]))
+    selected = event_groups(snapshot)[:12]
     figure = Figure(figsize=(9, max(2.3, 1.5 + 0.27 * len(selected))), constrained_layout=True)
     axis = figure.subplots()
     axis.plot([start, stop], [0, 0], linewidth=2, color="#8076a3")
@@ -79,15 +75,18 @@ def timeline(snapshot):
     sample_times = [t for t in sample_times if t is not None]
     axis.scatter(sample_times, [0] * len(sample_times), s=6, color="#6842cb", zorder=3)
     labels = ["Capture bounds / samples"]
-    for index, (reference, finding) in enumerate(selected, 1):
-        before, after = date(finding.get("timestamp")), date(finding.get("ended_at"))
-        if before is None:
-            continue
-        after = after if after is not None and after >= before else before
-        color = "#9f3555" if finding.get("severity") in ("High", "Critical") else "#8c691b"
-        axis.plot([before, after], [index, index], color=color, linewidth=6, solid_capstyle="round")
-        axis.scatter([before], [index], color=color, s=16, zorder=3)
-        labels.append(f"A{reference} · {finding.get('severity', 'Not recorded')}")
+    for index, group in enumerate(selected, 1):
+        color = "#9f3555" if group["severity"] in ("High", "Critical") else "#8c691b"
+        for finding in group["members"]:
+            before, after = date(finding.get("timestamp")), date(finding.get("ended_at"))
+            if before is None:
+                continue
+            after = after if after is not None and after >= before else before
+            axis.plot(
+                [before, after], [index, index], color=color, linewidth=6, solid_capstyle="round"
+            )
+            axis.scatter([before], [index], color=color, s=16, zorder=3)
+        labels.append(f"{group['ref']} · {group['severity']} · {len(group['members'])} events")
     for index, (name, before, after) in enumerate(phase_window(snapshot) or []):
         axis.axvspan(
             before, after, color=["#ece8f7", "#e7f1f6", "#f3eaf5"][index], alpha=0.6, zorder=-1

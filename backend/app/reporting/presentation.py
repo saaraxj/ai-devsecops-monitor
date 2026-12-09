@@ -1019,7 +1019,8 @@ def build_legacy_presentation(data):
 
 
 def build_presentation(data):
-    """New artifacts use v3; stored v2 documents/artifacts remain immutable."""
+    """New artifacts use v4; stored v2/v3 documents and artifacts remain immutable."""
+    from app.reporting.compact import transform as compact
     from app.reporting.intelligent import transform
 
-    return transform(data, build_legacy_presentation(data))
+    return compact(data, transform(data, build_legacy_presentation(data)))

@@ -6,7 +6,7 @@ export function ReportDocument({ preview }: { preview: ReportPreview }) {
   const { report, snapshot } = preview
   const document: ReadableReport | undefined = preview.presentation ?? snapshot.presentation
   return <article className="report-document" aria-label="Report preview">
-    {(preview.legacy_layout || (document && document.schema_version < 3)) && <p className="report-legacy-notice">{preview.legacy_layout ? 'This preview presents the saved evidence in the new layout. ' : 'This saved report uses an earlier presentation layout. '}The downloaded PDF keeps its original layout; Regenerate creates a new PDF version.</p>}
+    {(preview.legacy_layout || (document && document.schema_version < 4)) && <p className="report-legacy-notice">{preview.legacy_layout ? 'This preview presents the saved evidence in the new layout. ' : 'This saved report uses an earlier presentation layout. '}The downloaded PDF keeps its original layout; Regenerate creates a new PDF version.</p>}
     {document ? <>
       <header className="report-document-header">
         <p className="eyebrow">APPMONITOR AI · SAVED SESSION EVIDENCE</p>
@@ -26,7 +26,8 @@ export function ReportDocument({ preview }: { preview: ReportPreview }) {
         {part.tables.filter(table => table.rows.length).map((table, index) =>
           <div className="report-table" key={index}><h3>{table.title}</h3>{table.note && <p className="muted text-sm mt-2">{table.note}</p>}<div className="overflow-x-auto"><table>
             <thead><tr>{table.columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
-            <tbody>{table.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c}>{cell}</td>)}</tr>)}</tbody>
+            <tbody>{table.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c}>{table.title === 'Prioritized actions' && c === 0
+                ? <span className={`report-badge priority-${cell.split(' · ')[1]}`}>{cell}</span> : cell}</td>)}</tr>)}</tbody>
           </table></div></div>)}
         {part.graphs.map(graph => <figure className="report-graph" key={graph.name}>
           <h3>{graph.title} <span className="muted text-xs">[{graph.reference}]</span></h3>
@@ -37,7 +38,7 @@ export function ReportDocument({ preview }: { preview: ReportPreview }) {
             : <p className="muted">Graph artifact unavailable in this saved version.</p>}
           <figcaption>{graph.caption}</figcaption>
         </figure>)}
-        {(part.title === 'Performance & Event Timeline' || part.title === 'Performance Analysis with Graphs') && !part.graphs.length && <p className="report-prose">No numeric samples are available for graphs.</p>}
+        {(part.title === 'Performance Trends and Anomaly Timeline' || part.title === 'Performance & Event Timeline' || part.title === 'Performance Analysis with Graphs') && !part.graphs.length && <p className="report-prose">No numeric samples are available for graphs.</p>}
         {part.items.map((item, index) => <div className="report-finding" key={index}>
           <div className="report-finding-heading"><h3>{item.title}</h3>{item.badge && <span className={`report-badge ${item.priority ? `priority-${item.priority}` : ''}`}>{item.badge}</span>}
             {item.reference && <span className="muted text-xs">[{item.reference}]</span>}</div>
@@ -54,7 +55,7 @@ export function ReportDocument({ preview }: { preview: ReportPreview }) {
           {!!item.evidence?.length && <div className="overflow-x-auto"><table><thead><tr><th>Measured evidence</th><th>Recorded value</th></tr></thead>
             <tbody>{item.evidence.map(([key, value], i) => <tr key={i}><td>{key}</td><td>{value}</td></tr>)}</tbody></table></div>}
         </div>)}
-        {part.title === 'Technical Appendix' && <TechnicalEvidence preview={preview} />}
+        {(part.title === 'Technical Appendix' || part.title === 'Key Statistics and Diagnostic Limitations') && <TechnicalEvidence preview={preview} />}
       </section>)}
     </> : <section className="panel mt-5">
       <h2>Saved report evidence</h2><p className="report-prose">Readable presentation was not returned by the backend. Upgrade the backend and regenerate to produce the redesigned PDF. Existing artifacts remain available.</p>
@@ -74,7 +75,7 @@ function TechnicalEvidence({ preview }: { preview: ReportPreview }) {
     <summary>Detailed technical evidence · redacted saved records</summary>
     <p className="muted text-sm mt-3">Original identifiers, model metadata, thresholds and bounded tool records. These source records are distinct from AI interpretations.</p>
     <h3 className="mt-4">Report and session provenance</h3>
-    <pre className="evidence-json mt-2">{JSON.stringify({ report: preview.report, session: snapshot.session, summary: snapshot.summary, analysis: snapshot.analysis }, null, 2)}</pre>
+    <pre className="evidence-json mt-2">{JSON.stringify({ report: preview.report, session: snapshot.session, summary: snapshot.summary, analysis: snapshot.analysis, references: (preview.presentation ?? snapshot.presentation)?.references }, null, 2)}</pre>
     <h3 className="mt-4">Original anomaly evidence</h3>
     <pre className="evidence-json mt-2">{JSON.stringify(snapshot.anomalies, null, 2)}</pre>
     <h3 className="mt-4">Original investigation, tool evidence and approvals</h3>

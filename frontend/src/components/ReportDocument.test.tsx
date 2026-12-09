@@ -109,3 +109,31 @@ it('labels stored v2 layouts without converting or scoring their contents', () =
   expect(screen.getByText('The downloaded PDF keeps its original layout;', { exact: false })).toBeVisible()
   expect(screen.getByRole('heading', { name: /Key Performance Indicators/ })).toBeVisible()
 })
+
+for (const mode of ['process', 'system'] as const) {
+  it(mode + ' presents the compact saved layout, actions and full evidence access', async () => {
+    const preview = example(mode)
+    preview.presentation = { ...preview.presentation!, schema_version: 4, sections: [
+      { number: 1, title: 'Intelligent Executive Summary', paragraphs: ['12 saved anomalies in 2 groups.'], cards: [], scores: [], items: [], tables: [], graphs: [] },
+      { number: 2, title: 'AI Findings and Root Cause Analysis', paragraphs: ['Measured CPU recovery; cause remains unverified.'], cards: [], items: [], tables: [], graphs: [] },
+      { number: 3, title: 'Prioritized Action Plan', paragraphs: [], cards: [], items: [], graphs: [], tables: [
+        { title: 'Prioritized actions', columns: ['Action', 'Recommendation', 'Reason / benefit', 'Verification', 'Evidence'], rows: [['R1 · high', 'Repeat the bounded workload', 'A CPU burst was measured.\nCheck repeatability.', 'Compare the next capture', 'F1']] },
+      ] },
+      { number: 4, title: 'Performance Trends and Anomaly Timeline', paragraphs: [], cards: [], items: [], tables: [], graphs: [] },
+      { number: 5, title: 'Consolidated ML and Rule-Based Findings', paragraphs: [], cards: [], items: [], tables: [], graphs: [] },
+      { number: 6, title: 'Key Statistics and Diagnostic Limitations', paragraphs: [], cards: [], items: [], tables: [], graphs: [] },
+    ] }
+    render(<ReportDocument preview={preview} />)
+    expect(screen.queryByText('This saved report uses an earlier presentation layout.', { exact: false })).not.toBeInTheDocument()
+    const contents = within(screen.getByRole('navigation', { name: 'Report contents' })).getAllByRole('link')
+    expect(contents[2]).toHaveAttribute('href', '#report-section-3')
+    expect(contents[2]).toHaveTextContent('Prioritized Action Plan')
+    expect(screen.getByText('R1 · high')).toHaveClass('priority-high')
+    expect(screen.getByText('Compare the next capture')).toBeVisible()
+    expect(screen.getByText('No numeric samples are available for graphs.')).toBeVisible()
+    expect(document.querySelector('pre')).not.toBeVisible()
+    await userEvent.click(screen.getByText('Detailed technical evidence · redacted saved records'))
+    expect(document.querySelector('pre')).toBeVisible()
+    expect(document.querySelector('pre')).toHaveTextContent('original-uuid')
+  })
+}

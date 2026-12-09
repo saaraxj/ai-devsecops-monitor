@@ -7,10 +7,10 @@ models, monitoring sessions, tools or approval permissions.
 import re
 from datetime import UTC, datetime
 from itertools import combinations
-from math import isclose
 
 import numpy as np
 
+from app.agents.measurement_validation import check_matches, prose_matches, tokens
 from app.analytics.rules import RuleConfig, episodes
 from app.analytics.statistics import PROCESS_METRICS, SYSTEM_METRICS, number, prepare, seconds
 
@@ -651,33 +651,24 @@ def validate_claims(conclusion, evidence):
                 refs += claim.contradictory_fact_ids
             if any(ref not in facts or facts[ref][1] not in claim.evidence_ids for ref in refs):
                 issues.append("Unknown fact or fact not present in cited evidence")
+            # Strip timestamps and separately validated quotes before numeric parsing.
+            statement = re.sub(r"\d{4}-\d\d-\d\dT[^\s]+", "", claim.text)
+            for quote in claim.diagnostic_quotes:
+                statement = statement.replace(quote.quote, "")
+            literals = tokens(statement)
+            verified = []
             for check in claim.measurements:
                 entry = facts.get(check.fact_id)
                 if not entry or entry[1] not in claim.evidence_ids or check.fact_id not in refs:
                     issues.append("Measurement fact was not retrieved from cited evidence")
                     continue
-                actual = entry[0].get(check.field)
-                if number(actual) is None or not isclose(
-                    actual, check.value, rel_tol=1e-4, abs_tol=1e-4
-                ):
+                if not check_matches(check, entry[0], literals):
                     issues.append("Measurement value disagrees with stored evidence")
-            # Enhanced numeric statements must carry matching structured checks.
-            # Unit conversions are checked against the original stored-unit value.
-            statement = re.sub(r"\d{4}-\d\d-\d\dT[^\s]+", "", claim.text)
-            for quote in claim.diagnostic_quotes:
-                statement = statement.replace(quote.quote, "")
-            numeric = re.findall(r"(?<![\w:])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?", statement)
-            verified = [c.value for c in claim.measurements]
-            equivalents = list(verified)
-            for check in claim.measurements:
-                entry = facts.get(check.fact_id)
-                if entry and str(entry[0].get("unit", "")).startswith("bytes"):
-                    equivalents.extend(check.value / scale for scale in (1024, 1024**2, 1024**3))
+                    continue
+                verified.append((check, entry[0]))
             if any(
-                not any(
-                    isclose(float(v), known, rel_tol=0.005, abs_tol=0.005) for known in equivalents
-                )
-                for v in numeric
+                not any(prose_matches(value, unit, check, fact) for check, fact in verified)
+                for value, unit in literals
             ):
                 issues.append("Numeric statement lacks a matching structured measurement check")
             for check in claim.diagnostic_quotes:

@@ -204,20 +204,22 @@ are preserved.
    authorized scope, after backend revalidation. No unrestricted shell, process
    termination or system changes exist. Report generation never grants approval.
 7. Stop automatically queues a report after analytics. Follow the progress link
-   or select a historical session in **Reports**. Preview the seven-section intelligent report,
+   or select a historical session in **Reports**. Preview the six-section intelligent report,
    download PDF or export raw CSV. Reports still complete with disclosed missing
    Gemini/ML/incomplete investigation data. To include later findings or approval
    results, **Regenerate Report**; previous versions remain unchanged. Rerun
    Analytics first when thresholds/model results should change.
 
-New reports contain an Intelligent Executive Summary, ranked AI Root Cause Analysis,
-Performance & Event Timeline, ML & Rule-Based Findings, Prioritized Action Plan,
-Diagnostic Coverage & Limitations, and a Technical Appendix. Saved M7.3 scores,
-factors, supporting/contradictory evidence and recommendations are reused without
-new reasoning or scoring. Missing scores stay unavailable. Secondary charts and
-full statistics remain in the appendix; all PDF/CSV/PNG artifacts remain accessible.
-Older report versions keep their original layouts and bytes. Short evidence
-references preserve traceability; detailed redacted source records remain expandable.
+New reports contain an Intelligent Executive Summary, AI Findings and Root Cause
+Analysis, an earlier Prioritized Action Plan, Performance Trends and Anomaly
+Timeline, Consolidated ML and Rule-Based Findings, and Key Statistics and Diagnostic
+Limitations. Saved M7.3 scores, factors, support/counter-evidence and recommendations
+are reused without new reasoning or scoring. Similar anomalies and baseline
+comparisons are grouped with counts and source references. Related charts share
+time/units; original metric PNGs and full-precision CSV remain downloadable.
+Typical complete fixtures take 5–8 pages, with adaptive length for complex captures.
+Full technical evidence remains expandable in the dashboard. Missing scores stay
+unavailable, and older report versions retain their original layouts and bytes.
 See [M7.4 implementation and validation](docs/MILESTONE_7_4.md).
 
 History survives backend restarts. Graceful shutdown stops captures, cancels

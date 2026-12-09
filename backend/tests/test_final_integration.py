@@ -98,7 +98,10 @@ def test_complete_capture_ai_approval_report_regeneration_and_restart(settings, 
         assert before.startswith(b"%PDF-")
         calls = client.get(f"/api/investigations/{ai['id']}/tools").json()["items"]
         assert [call["name"] for call in calls] == ["get_session_metrics", "get_session_anomalies"]
-        reference = preview["presentation"]["sections"][1]["items"][0]["reference"]
+        reference = next(
+            p for p in preview["presentation"]["sections"][1]["paragraphs"] if "[D1]" in p
+        )
+        reference = reference.rsplit("[", 1)[1].rstrip("]")
         assert reference == "D1"  # tool:<UUID> and raw UUID identify the same saved record.
         ref = next(
             item for item in preview["presentation"]["references"] if item["ref"] == reference
