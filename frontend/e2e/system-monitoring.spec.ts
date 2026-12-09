@@ -1,10 +1,11 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('system capture survives mode changes, persists deltas, stops and replays', async ({ page, request }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/')
-  await page.getByRole('button', { name: 'System & Network Monitoring' }).click()
+  await navigate(page, 'System & Network Monitoring')
   await expect(page.getByRole('heading', { name: 'System & Network Monitoring' })).toBeVisible()
   await expect(page.getByLabel('Running process')).toBeHidden()
   await page.getByLabel('System sampling (seconds)').fill('0.2')
@@ -14,9 +15,9 @@ test('system capture survives mode changes, persists deltas, stops and replays',
   await expect(page.getByRole('img', { name: /System RAM:/ })).toBeVisible()
   await expect(page.getByRole('img', { name: /Upload rate:/ })).toBeVisible()
   await expect(page.getByRole('img', { name: /Disk read rate:/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Application Monitoring' }).click()
+  await navigate(page, 'Application Monitoring')
   await expect(page.getByRole('heading', { name: 'Live monitoring' })).toBeVisible()
-  await page.getByRole('button', { name: 'System & Network Monitoring' }).click()
+  await navigate(page, 'System & Network Monitoring')
   await expect(page.getByRole('status')).toHaveText('running')
   await page.getByRole('button', { name: 'Stop system monitoring' }).click()
   await expect(page.getByRole('status')).toHaveText('stopped')
@@ -32,7 +33,7 @@ test('system capture survives mode changes, persists deltas, stops and replays',
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.screenshot({ path: 'test-results/system-dashboard-mobile.png', fullPage: true })
   await page.reload()
-  await page.getByRole('button', { name: 'System & Network Monitoring' }).click()
+  await navigate(page, 'System & Network Monitoring')
   await page.getByRole('button', { name: `View system session ${session.id}` }).click()
   await expect(page.getByRole('status')).toHaveText('stopped')
   await expect(page.getByRole('img', { name: /System RAM:/ })).toBeVisible()
@@ -42,10 +43,10 @@ test('system capture survives mode changes, persists deltas, stops and replays',
 test('system mode remains usable when the backend is unavailable', async ({ page }) => {
   await page.route('**/api/system/**', route => route.abort('connectionrefused'))
   await page.goto('/')
-  await page.getByRole('button', { name: 'System & Network Monitoring' }).click()
+  await navigate(page, 'System & Network Monitoring')
   await expect(page.getByRole('alert')).toContainText('Cannot reach the backend')
   await expect(page.getByLabel('System CPU chart')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Start system monitoring' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Application Monitoring' }).click()
+  await navigate(page, 'Application Monitoring')
   await expect(page.getByLabel('Running process')).toBeEnabled()
 })

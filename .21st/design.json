@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "project": {
+    "name": "AppMonitor AI",
+    "productType": "Local performance monitoring and evidence-led AI investigation",
+    "stack": [
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "Recharts",
+      "Vite"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "frontend/src/spectrum.css",
+      "frontend/src/styles.css"
+    ],
+    "components": [
+      "frontend/src/components"
+    ],
+    "assets": [
+      "frontend/src/assets/fonts"
+    ],
+    "instructions": [
+      "docs/MILESTONE_7_5_3_VISUAL_REVIEW.md"
+    ]
+  },
+  "design": {
+    "colorMode": "dark and light",
+    "colors": {
+      "dark": {
+        "background": "#0b0d17",
+        "surface": "#141826",
+        "text": "#eef1ff",
+        "violet": "#beaaff",
+        "cyan": "#69ddeb",
+        "teal": "#6cddc8",
+        "emerald": "#6fe4b3"
+      },
+      "light": {
+        "background": "#f2f4fb",
+        "surface": "#ffffff",
+        "text": "#1c2440",
+        "violet": "#6740b6",
+        "cyan": "#056f83",
+        "teal": "#067264",
+        "emerald": "#08744e"
+      }
+    },
+    "typography": {
+      "display": "Local Space Grotesk variable",
+      "body": "System sans-serif",
+      "labels": "12px minimum with responsive layout"
+    },
+    "spacing": {},
+    "radius": {
+      "panels": "17px",
+      "controls": "10px"
+    },
+    "shadows": {},
+    "motion": {
+      "hover": "160\u2013180ms; clickable cards lift 2px",
+      "reduced": "OS preference and in-app preference; no recurring decorative animation"
+    },
+    "density": "compact telemetry with deliberate breathing room"
+  },
+  "components": {
+    "installed": [
+      "lucide-react",
+      "recharts"
+    ],
+    "preferredPrimitives": [
+      "AppShell",
+      "MetricChart",
+      "HomeGauge",
+      "HelpTip",
+      "StatusBadge",
+      "EvidenceScoreCard"
+    ],
+    "patterns": [
+      "Asymmetric bento",
+      "Linked chart workspace and sample inspector",
+      "Evidence narrative with separate observations, hypotheses and human review"
+    ]
+  },
+  "constraints": {
+    "must": [
+      "Use real live or saved measurements; preserve gaps and unavailable values",
+      "Preserve monitoring, AI, ML, reports, accessibility and installation workflows",
+      "Match the approved Spectrum Console visual richness in both themes",
+      "Keep design tools development-only; retain existing packages"
+    ],
+    "avoid": [
+      "Hosted component fetches or AI generation credits",
+      "Remote runtime assets or new accounts",
+      "Fabricated metrics, probabilities or progress",
+      "WebGL, background animation loops and decorative particle systems"
+    ]
+  },
+  "decisions": [
+    "Spectrum Console approved by the user; this overrides generic minimal or monochrome design defaults.",
+    "Retain React, TypeScript, Tailwind and Recharts; no new package dependencies."
+  ],
+  "evidence": [],
+  "generatedAt": "2026-12-09T19:09:02.945Z"
+}

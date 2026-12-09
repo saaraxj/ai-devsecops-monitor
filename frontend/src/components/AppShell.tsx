@@ -1,5 +1,5 @@
-import { useContext, useEffect, useRef, type ReactNode } from 'react'
-import { ChevronRight, Moon, Sun } from 'lucide-react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronRight, Menu, Moon, Sun, X } from 'lucide-react'
 import { navigation } from '../ui/navigation'
 import { Sidebar, type MonitoringMode } from './Sidebar'
 import { ShellContext } from '../ui/shell-context'
@@ -11,6 +11,13 @@ export function AppShell({ mode, onModeChange, children }: {
   const { resolvedTheme, setTheme, motion, collapsed, setCollapsed } = usePreferences()
   const content = useRef<HTMLElement>(null)
   const previousMode = useRef(mode)
+  const menu = useRef<HTMLDialogElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  function closeMenu() { menu.current?.close(); setMenuOpen(false) }
+  useEffect(() => {
+    if (menuOpen) menu.current?.showModal()
+  }, [menuOpen])
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme
     document.documentElement.dataset.motion = motion ? 'system' : 'reduced'
@@ -30,7 +37,10 @@ export function AppShell({ mode, onModeChange, children }: {
       <Sidebar mode={mode} onModeChange={onModeChange} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       <div className="workspace">
         <div className="workspace-bar">
+          <button ref={menuButton} className="icon-button mobile-menu" aria-label="Open navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={20} /></button>
+          <span className="mobile-brand">AppMonitor <b>AI</b></span>
           <div className="breadcrumbs"><span>Workspace</span><ChevronRight size={14} /><strong>{navigation.find(item => item.mode === mode)?.label}</strong></div>
+          <span className="workspace-signature">SPECTRUM CONSOLE <span aria-hidden="true">/</span> AppMonitor AI</span>
           <button className="icon-button theme-toggle" aria-label={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
             title={`Switch to ${resolvedTheme === 'dark' ? 'light' : 'dark'} theme`}
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
@@ -40,6 +50,10 @@ export function AppShell({ mode, onModeChange, children }: {
         <main ref={content} id="main-content" tabIndex={-1}>{children}</main>
       </div>
     </div>
+    <dialog ref={menu} className="navigation-dialog" aria-label="Workspace navigation" onCancel={() => setMenuOpen(false)} onClose={() => setMenuOpen(false)}>
+      {menuOpen && <><div className="mobile-menu-heading"><strong>Workspace</strong><button className="icon-button" aria-label="Close navigation" onClick={closeMenu}><X size={20} /></button></div>
+        <Sidebar mode={mode} onHistory={closeMenu} onModeChange={next => { closeMenu(); onModeChange?.(next) }} /></>}
+    </dialog>
   </ShellContext>
 }
 

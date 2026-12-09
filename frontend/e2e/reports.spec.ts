@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 
 for (const mode of ['process', 'system'] as const) {
@@ -7,7 +8,7 @@ for (const mode of ['process', 'system'] as const) {
     page.on('pageerror', error => errors.push(error.message))
     await page.goto('/')
     if (mode === 'process') {
-      await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
+      await navigate(page, 'Application Monitoring')
       const processes = await (await request.get('/api/processes')).json()
       const target = processes.find((item: { pid: number }) => item.pid === process.pid)
       expect(target).toBeTruthy()
@@ -17,7 +18,7 @@ for (const mode of ['process', 'system'] as const) {
       await expect(page.getByRole('img', { name: /Resident memory:/ })).toBeVisible()
       await page.getByRole('button', { name: 'Stop', exact: true }).click()
     } else {
-      await page.getByRole('button', { name: 'System & Network Monitoring', exact: true }).click()
+      await navigate(page, 'System & Network Monitoring')
       await page.getByLabel('System sampling (seconds)').fill('0.2')
       await page.getByRole('button', { name: 'Start system monitoring' }).click()
       await expect(page.getByRole('img', { name: /System RAM:/ })).toBeVisible()

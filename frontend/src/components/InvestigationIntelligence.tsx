@@ -1,8 +1,9 @@
 import { Activity, Database, Fingerprint } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { InvestigationIntelligence as Intelligence } from '../services/investigationApi'
 import { EvidenceScoreCard } from './EvidenceScoreCard'
 
-export default function InvestigationIntelligence({ value }: { value: Intelligence }) {
+export default function InvestigationIntelligence({ value, children }: { value: Intelligence; children?: ReactNode }) {
   const profile = value.profile
   const stopped = profile.stopped_at ? Date.parse(profile.stopped_at) : NaN
   const historical = !Number.isFinite(stopped) || Date.now() - stopped > 300_000
@@ -10,11 +11,11 @@ export default function InvestigationIntelligence({ value }: { value: Intelligen
     <div className="section-heading"><div><p className="eyebrow">CAPTURE INTELLIGENCE</p><h2 id="evidence-intelligence-heading">What the evidence can tell us</h2></div>
       <span className="subtle-badge">{historical ? 'Historical capture' : 'Recent capture'} · v{value.version}</span></div>
     <p className="muted text-sm mt-2">{value.score_disclosure}</p>
-    <div className="intelligence-grid mt-4">
+    <div className={children ? 'intelligence-overview' : undefined}>{children}<div className="intelligence-grid mt-4">
       <EvidenceScoreCard title="Data Quality Score" score={value.scores.data_quality} icon={<Database size={17} />} help="How much usable evidence was captured: sample depth, metric availability, time coverage and completion." />
       <EvidenceScoreCard title="Behavioural Interpretation Confidence" score={value.scores.behavioural_confidence} icon={<Activity size={17} />} help="Support for describing behavior within this window, including normal or stable work. It does not measure the probability of a cause." />
       <EvidenceScoreCard title="Root Cause Evidence Score" score={value.scores.root_cause_evidence} icon={<Fingerprint size={17} />} help="Evidence available for investigating causes. Correlations and outliers are clues. Without causal verification this score cannot reach 100." />
-    </div>
+    </div></div>
     <section className="panel mt-4"><h3>Workload &amp; capture scope</h3>
       {profile.sample_count == null ? <p className="muted text-sm mt-2">Full-window measurements unavailable; review tool failures below.</p> : <p className="muted text-sm mt-2">{profile.sample_count} stored samples · {(profile.covered_seconds ?? 0).toFixed(1)}s covered of {(profile.duration_seconds ?? 0).toFixed(1)}s · {profile.gap_count ?? 0} gaps</p>}
       <p className="muted text-xs mt-2">{profile.started_at ? new Date(profile.started_at).toLocaleString() : 'Capture time unavailable'} → {profile.stopped_at ? new Date(profile.stopped_at).toLocaleString() : 'End time unavailable'}. Scores describe this window at investigation time, not the current computer.</p>
@@ -43,7 +44,7 @@ export default function InvestigationIntelligence({ value }: { value: Intelligen
       {value.baseline_explanations.map(item => <details className="mt-4 text-sm" key={item.anomaly_id}><summary>Outlier {item.anomaly_id.slice(0, 8)} · {item.available ? `${item.training_rows ?? 'Unknown'} training rows` : 'Statistics unavailable'}</summary>
         {!item.available ? <p className="muted mt-2">{item.reason ?? 'Baseline statistics or measured feature values unavailable.'}</p> : <>
           <p className="muted mt-2">Original model {item.model_id?.slice(0, 8)} · {item.at ? new Date(item.at).toLocaleString() : 'Time unavailable'}</p>
-          <div className="overflow-x-auto mt-3"><table><thead><tr><th>Feature</th><th>Observed</th><th>Baseline mean</th><th>Scale</th><th>Standardized deviation</th></tr></thead>
+          <div tabIndex={0} className="overflow-x-auto mt-3"><table><thead><tr><th>Feature</th><th>Observed</th><th>Baseline mean</th><th>Scale</th><th>Standardized deviation</th></tr></thead>
             <tbody>{item.deviations?.map(d => <tr key={d.feature}><td>{d.feature}{d.imputed_elsewhere_in_episode && <span className="muted block text-xs">Imputed elsewhere in episode</span>}</td><td>{d.observed.toLocaleString()}</td><td>{d.baseline_mean.toLocaleString()}</td><td>{d.baseline_scale.toLocaleString()}</td><td>{d.standardized_deviation.toFixed(2)}</td></tr>)}</tbody></table></div>
           <p className="muted text-xs mt-3">{item.limitations}</p></>}
       </details>)}

@@ -62,7 +62,7 @@ export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mo
       {agent && <section className="panel mt-5" aria-label="AI configuration"><h2>AI investigation</h2>
         <p className="text-sm mt-3">{agent.configured ? 'Backend key configured; a live connection is verified only by an actual investigation.' : 'AI unavailable until a backend Gemini key is configured.'}</p>
         {agent.reason && <p className="muted text-sm mt-2">{agent.reason}</p>}
-        <div className="overflow-x-auto mt-3"><table><tbody>
+        <div tabIndex={0} className="overflow-x-auto mt-3"><table><tbody>
           <tr><th>Configured model</th><td>{agent.model}</td></tr>
           <tr><th>Investigation limits</th><td>{agent.limits.rounds} rounds · {agent.limits.tool_calls} tool calls · {agent.limits.seconds}s</td></tr>
           <tr><th>Authorized log aliases</th><td>{agent.capabilities.logs.join(', ') || 'None'}</td></tr>

@@ -1,4 +1,6 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
+
 
 test('Home lands with real transient metrics, personalization and no automatic persistent work', async ({ page, request }) => {
   test.setTimeout(60000)
@@ -20,21 +22,21 @@ test('Home lands with real transient metrics, personalization and no automatic p
   expect(snapshot.cpu_percent).toBeGreaterThanOrEqual(0)
   expect(snapshot.cpu_percent).toBeLessThanOrEqual(100)
   await expect(page.getByRole('button', { name: 'Personalize', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await navigate(page, 'Settings')
   const personalization = page.getByRole('region', { name: 'Dashboard Personalization' })
   await expect(personalization).toBeVisible()
   await personalization.getByRole('button', { name: 'Personalize', exact: true }).click()
   await page.getByLabel('What should we call you? (optional)').fill('Ari')
   await page.getByRole('button', { name: 'Save name' }).click()
   await expect(personalization.getByRole('status')).toHaveText('Name saved on this device.')
-  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await navigate(page, 'Home')
   await expect(page.getByText(/Good (morning|afternoon|evening), Ari/)).toBeVisible()
   await page.reload()
   await expect(page.getByText(/Good (morning|afternoon|evening), Ari/)).toBeVisible()
   await page.getByText('How this score is calculated', { exact: true }).click()
   await expect(page.getByRole('columnheader', { name: 'Points lost' })).toBeVisible()
   for (const theme of ['dark', 'light']) {
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await navigate(page, 'Settings')
     await page.getByRole('button', { name: theme === 'dark' ? 'Dark' : 'Light', exact: true }).click()
     await expect(personalization).toContainText('Greeting name: Ari')
     await personalization.getByRole('button', { name: 'Personalize', exact: true }).click()
@@ -46,7 +48,7 @@ test('Home lands with real transient metrics, personalization and no automatic p
       if (width !== 320) await page.screenshot({ path: `test-results/personalization-${theme}-${width}.png`, fullPage: true })
     }
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await navigate(page, 'Home')
     await expect(page.getByText(/Good (morning|afternoon|evening), Ari/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Personalize', exact: true })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Home CPU', exact: true }).locator('.recharts-surface')).toBeVisible({ timeout: 12000 })
@@ -80,14 +82,14 @@ test('quick actions and recent details preserve real concurrent captures, findin
     // Bounded real CPU work in the owned monitored runner; no inserted metric rows.
     const until = performance.now() + 1000
     while (performance.now() < until) Math.sqrt(performance.now())
-    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await navigate(page, 'Home')
     await page.getByRole('button', { name: 'Monitor system and network', exact: false }).click()
     await page.getByLabel('System sampling (seconds)').fill('0.2')
     await page.getByRole('button', { name: 'Start system monitoring' }).click()
     await expect(page.getByRole('img', { name: /System RAM:/ })).toBeVisible()
     systemId = (await (await request.get('/api/system/sessions')).json()).items.find((row: { state: string }) => row.state === 'running').id
     const before = (await (await request.get(`/api/sessions/${processId}/metrics`)).json()).items.length
-    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await navigate(page, 'Home')
     await expect(page.getByRole('button', { name: `Open active process session ${processId}` })).toBeVisible()
     await expect(page.getByRole('button', { name: `Open active system session ${systemId}` })).toBeVisible()
     await page.getByRole('button', { name: /Switch to .* theme/ }).click()
@@ -101,7 +103,7 @@ test('quick actions and recent details preserve real concurrent captures, findin
     await expect.poll(async () => (await (await request.get(`/api/sessions/${processId}/analytics`)).json()).status).toBe('complete')
     const findings = (await (await request.get(`/api/sessions/${processId}/anomalies`)).json()).items
     expect(findings.length).toBeGreaterThan(0)
-    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await navigate(page, 'Home')
     await page.getByRole('group', { name: 'Activity filter' }).getByRole('button', { name: 'Show recent findings' }).click()
     const latestFinding = [...findings].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0]
     const finding = page.getByRole('button', { name: `Review historical anomaly ${latestFinding.id}` })
@@ -111,17 +113,17 @@ test('quick actions and recent details preserve real concurrent captures, findin
     await expect(page.getByLabel('Historical session', { exact: true })).toHaveValue(processId!)
     await expect.poll(async () => (await (await request.get(`/api/reports?mode=process&session_id=${processId}`)).json()).items[0]?.status).toBe('completed')
     const saved = (await (await request.get(`/api/reports?mode=process&session_id=${processId}`)).json()).items[0]
-    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await navigate(page, 'Home')
     await page.getByRole('group', { name: 'Activity filter' }).getByRole('button', { name: 'Show recent reports' }).click()
     await page.getByRole('button', { name: `Open report ${saved.id}` }).click()
     await expect(page.getByLabel('Report session')).toHaveValue(processId!)
     await expect(page.getByRole('status')).toContainText(`Version ${saved.version}`)
     await expect(page.getByRole('article', { name: 'Report preview' })).toBeVisible()
-    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await navigate(page, 'Home')
     await page.getByRole('button', { name: `Open active system session ${systemId}` }).click()
     await expect(page.getByRole('status')).toHaveText('running')
     await page.getByRole('button', { name: 'Stop system monitoring' }).click()
-    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await navigate(page, 'Home')
     await page.getByRole('button', { name: 'Investigate an issue', exact: false }).click()
     await expect(page.getByRole('heading', { name: 'AI Investigation', exact: true })).toBeVisible()
     expect(errors).toEqual([])
@@ -137,7 +139,7 @@ test('Home discloses lost connection and recovers without presenting a stale hea
   await page.route('**/api/home/snapshot', route => route.abort('connectionrefused'))
   await page.getByRole('button', { name: 'Refresh Home', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Cannot reach the backend')
-  await expect(page.getByRole('meter', { name: 'PC performance score' })).not.toHaveAttribute('aria-valuenow')
+  await expect(page.getByRole('img', { name: 'PC performance score' })).not.toHaveAttribute('aria-valuenow')
   await expect(page.getByText('Current insights need fresh', { exact: false })).toBeVisible()
   await page.unroute('**/api/home/snapshot')
   await page.getByRole('button', { name: 'Refresh Home', exact: true }).click()

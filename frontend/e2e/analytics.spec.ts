@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('real process baseline training and evaluation analytics work through the UI', async ({ page, request }) => {
@@ -14,7 +15,7 @@ test('real process baseline training and evaluation analytics work through the U
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/')
-  await page.getByRole('button', { name: 'Analytics', exact: true }).click()
+  await navigate(page, 'Analytics')
   // Reproduce the CI ordering: auto-selection finishes loading before the same
   // option is explicitly selected. Its existing result must remain visible.
   await expect(page.getByLabel('Historical session')).toHaveValue(baseline.id)
@@ -45,7 +46,7 @@ test('real process baseline training and evaluation analytics work through the U
   await page.setViewportSize({ width: 390, height: 844 })
   // Recharts applies the new viewport dimensions through ResizeObserver.
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  await page.getByRole('button', { name: 'Anomalies', exact: true }).click()
+  await navigate(page, 'Anomalies')
   await expect(page.getByRole('heading', { name: 'Anomalies', exact: true })).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -55,7 +56,7 @@ test('system analysis uses real stored host samples and handles an empty baselin
   await expect.poll(async () => (await (await request.get(`/api/system/sessions/${session.id}/metrics`)).json()).items.length).toBeGreaterThanOrEqual(2)
   await request.post(`/api/system/sessions/${session.id}/stop`)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Analytics', exact: true }).click()
+  await navigate(page, 'Analytics')
   await page.getByLabel('Analysis monitoring mode').selectOption('system')
   await page.getByLabel('Historical session').selectOption(session.id)
   await expect(page.getByRole('status')).toContainText('complete')
