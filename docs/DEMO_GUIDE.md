@@ -1,8 +1,7 @@
-# Windows demonstration and final acceptance
+# Windows demonstration and acceptance guide
 
-This guide demonstrates the integrated M1–M6 platform using actual measurements.
-M1–M5 were locally tested by the user. New M6 manual Windows and live Gemini
-acceptance must be recorded separately; successful CI is not a substitute.
+This guide demonstrates AppMonitor AI using actual measurements. Record native
+Windows and live Gemini acceptance separately; successful CI is not a substitute.
 Do not present test-only provider reasoning as a live Gemini demonstration.
 
 ## 1. Prepare the local installation
@@ -33,11 +32,12 @@ npm run dev
 ```
 
 Open http://127.0.0.1:5173/. Both services must remain running. Use one backend
-worker and no --reload. Settings is read-only: verify the configured model,
-report flags, alias names and scanner availability without exposing credentials.
+worker and no --reload. Settings shows backend configuration read-only: verify
+the model, report flags, aliases and scanner availability without exposing credentials.
+Appearance and local personalization controls remain editable.
 A configured key does not establish provider connectivity.
 
-Baseline offline demonstration: reports never start Gemini investigations in M7.4.
+Baseline offline demonstration: reports never start Gemini investigations.
 The legacy REPORTS_USE_AI flag cannot enable new AI work. Missing Gemini and ML must remain explicit; statistics, rules, charts,
 PDF and CSV still work. To demonstrate a genuinely absent ML model without
 deleting existing models/data, use a dedicated new SQLite database via
@@ -263,7 +263,7 @@ From backend, after installing development dependencies:
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.validate_platform --capture-seconds 60
 .\.venv\Scripts\python.exe -m scripts.validate_demonstrations
-# Longer bounded capture (also used in M6 CI):
+# Longer bounded capture (also used in CI):
 .\.venv\Scripts\python.exe -m scripts.validate_platform --capture-seconds 180
 ```
 
@@ -311,7 +311,7 @@ not validate native provider behavior. Production startup remains app.main:app.
 Record acceptance date, Windows version, Python/SDK versions, commit, mode/session
 IDs, relevant screenshots, PDF/CSV hashes, test counts, workload settings,
 performance manifest, actual Gemini stage outcomes and remaining limitations.
-Do not include the key or private evidence. Use this checklist in the final PR:
+Do not include the key or private evidence. Use this checklist to record local acceptance:
 
 - [ ] Install/upgrade preserves historical sessions, reports and Gemini configuration.
 - [ ] Both modes capture/Stop correctly; live charts and unsupported counters are clear.

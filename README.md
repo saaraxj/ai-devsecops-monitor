@@ -1,106 +1,487 @@
+<div align="center">
+
+<img src="frontend/public/favicon.svg" width="64" height="64" alt="AppMonitor AI waveform symbol">
+
 # AppMonitor AI
 
-AppMonitor AI is a Windows-first local performance monitoring and investigation
-platform. Capture a running application or the whole system, review statistics
-and anomalies, investigate with Gemini and validated diagnostic tools, then
-download an evidence-based PDF report and the recorded metrics as CSV.
+**Measure performance. Investigate with evidence. Preserve the result.**
 
-**Measurements describe the computer running FastAPI.** Run the backend on your
-Windows machine to monitor its applications. Monitoring, analytics and reports
-work without Gemini or a trained ML model. Missing evidence stays unavailable.
+A local application, system and network performance workspace with statistical
+analytics, bounded AI diagnostic tools and versioned PDF reports.
 
-M1–M5, including the Gemini schema fixes and redesigned reports, are merged and
-locally tested by the user. M6 adds final integration checks, reliability fixes,
-security auditing and reproducible demonstrations. Current results and remaining
-Windows/live-provider acceptance steps are in
-[the consolidated validation notes](docs/README_NOTES.md#historical-validation-and-remaining-acceptance).
-The master specification remains unchanged.
+![Python 3.12](docs/images/badges/python.svg)
+![React 19](docs/images/badges/react.svg)
+![TypeScript 5.9](docs/images/badges/typescript.svg)
+![FastAPI](docs/images/badges/fastapi.svg)
+![SQLite](docs/images/badges/sqlite.svg)
+![LangGraph](docs/images/badges/langgraph.svg)
+![Gemini](docs/images/badges/gemini.svg)
+![Vite](docs/images/badges/vite.svg)
 
-M7.1 adds a shared visual system across the seven existing pages, collapsible
-navigation, persistent Light/Dark/System themes and interactive metric/history
-charts. Appearance controls are in Settings and the header. Active captures survive
-navigation and theme changes. See [interface notes](docs/README_NOTES.md#interface-and-design-contract).
+[Get started](#installation) · [Explore the application](#application-showcase) ·
+[API reference](docs/API.md) · [Testing](#testing-and-verification)
 
-Home is now the landing page. It shows transient read-only CPU/RAM/storage/network
-snapshots, a disclosed deterministic headroom score, measured insights and recent
-activity. It does not start or save a monitoring session. Choose a quick action to
-record a capture explicitly. Change the optional greeting name in **Settings →
-Dashboard Personalization**; existing device preferences are retained.
-[Home methodology](docs/README_NOTES.md#home-and-headroom).
+</div>
 
-M7.3 extends investigations with full-capture temporal/cross-metric evidence,
-original ML baseline comparisons, ranked hypotheses, measured next steps and
-three transparent evidence-support scores. Optional workload context stays
-unverified, and unsupported structured claims are withheld. See
-[investigation methodology and live-provider limits](docs/README_NOTES.md#investigations-and-evidence-support).
+![Home dashboard showing real resource measurements](docs/images/home-dark.png)
 
-## Features
+## Contents
 
-- Application discovery/search and PID + creation-time identity validation.
-  Start/Stop, live CPU, resident memory (RSS), threads and supported process I/O.
-- Independent System & Network captures: overall/per-core CPU, RAM, network
-  bytes/packets/errors/drops, upload/download rates, disk I/O and storage capacity.
-- SQLite history and cursor-based WebSocket replay. Captures continue while
-  navigating the dashboard or disconnecting the browser.
-- Deterministic statistics, time-window moving means, trends, sampling-gap
-  information and configurable rule anomalies. Separate saved Isolation Forest
-  baselines for application and system data, with training-leakage protection.
-- Gemini + LangGraph investigations with actual authorized metric, process, log
-  and Bandit/Semgrep tools; evidence-linked hypotheses and recommendations.
-  Backend validation and explicit human approval protect follow-up execution.
-- Asynchronous automatic reports after Stop, historical generation/regeneration,
-  immutable versions, readable dashboard/PDF presentation and raw-metric CSV.
-  AI/model failures are disclosed without blocking deterministic reports.
-- Consistent Application, System & Network, Analytics, Anomalies, AI Investigation,
-  Reports and read-only Settings views, including loading/error/empty states.
+- [Overview and objectives](#overview-and-objectives)
+- [Implemented features](#implemented-features)
+- [Application showcase](#application-showcase)
+- [Architecture and technology](#architecture-and-technology)
+- [End-to-end workflow](#end-to-end-workflow)
+- [Monitoring and metric collection](#monitoring-and-metric-collection)
+- [Analytics and anomaly detection](#analytics-and-anomaly-detection)
+- [Autonomous DevSecOps agent](#autonomous-devsecops-agent)
+- [Evidence and confidence scoring](#evidence-and-confidence-scoring)
+- [Intelligent reports and PDF capabilities](#intelligent-reports-and-pdf-capabilities)
+- [Repository structure](#repository-structure)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [API reference](#api-reference)
+- [Testing and verification](#testing-and-verification)
+- [Security and privacy](#security-and-privacy)
+- [Limitations](#limitations)
+- [Future scope](#future-scope)
+- [Documentation and licensing](#documentation-and-licensing)
+
+## Overview and objectives
+
+AppMonitor AI connects a recorded performance interval to an inspectable explanation.
+Select a running process or the whole system, collect real measurements, review
+anomalies, optionally investigate with Gemini, and export the evidence as PDF or CSV.
+It is designed for a local operator, with Windows 10/11 as the primary target and
+Linux-based automated verification.
+
+**Measurements describe the computer running the backend.** To investigate a Windows
+application, run FastAPI on that Windows computer. A browser connected from another
+device does not change what is measured.
+
+The application addresses two connected problems: retaining useful performance
+evidence beyond a live graph, and investigating it with tools whose scope and
+conclusions can be reviewed.
+
+| Original problem | How AppMonitor AI addresses it |
+| --- | --- |
+| Short-lived resource spikes are difficult to reconstruct. | Captures persist timestamps, samples, target identity, session state and collection limitations. |
+| Application demand and machine-wide activity are easily confused. | Separate process and system modes preserve distinct CPU, memory, network, disk and storage semantics. |
+| An alert or generic AI summary hides the basis for a suggestion. | Statistical rules, fitted baselines, temporal facts, native tool calls and evidence-linked hypotheses provide a traceable investigation. |
+| Diagnostic steps can expose private files or give an AI excessive authority. | Backend-enforced aliases, schemas, budgets, redaction and human approval restrict access and follow-up collection. |
+| Findings are hard to share or compare later. | Saved report snapshots, readable PDFs, raw metric CSVs and immutable versions preserve the original result. |
+
+Monitoring, deterministic analytics and reports work without Gemini or a trained
+model. AI findings are optional; unavailable evidence stays unavailable.
+
+## Implemented features
+
+| Workspace | Capabilities |
+| --- | --- |
+| **Home** | Read-only CPU/RAM/storage/network snapshots, freshness notices, resource-headroom heuristic, local greeting preferences, active captures, measured insights and recent-history navigation. Opening Home creates no recording. |
+| **Application Monitoring** | Process discovery/search, PID plus creation-time validation, 0.2–60 second sampling, CPU/RSS/threads, optional process I/O, live charts, pointer/keyboard inspection, Pause view, Stop and saved-session replay. |
+| **System & Network** | Overall/per-core CPU, physical RAM, network bytes/packets/errors/drops, transfer rates, disk counters/rates, optional busy time and mounted-storage capacity. |
+| **Analytics** | Sample/time-weighted means, min/max/P95, peaks, fitted trends, counter deltas, sampling coverage, configurable rule reruns and explicit normal-baseline training. |
+| **Anomalies** | Persisted rule episodes and Isolation Forest outliers, severity/text filters, searchable detector methods, measured thresholds/evidence and pagination. |
+| **AI Investigation** | Native Gemini tool selection through LangGraph, authorized logs/source scans, full-window evidence, ranked hypotheses, contradictory facts, evidence-support scores, recommendations and explicit follow-up approval. |
+| **Reports** | Automatic generation after terminal captures, saved-evidence dashboard preview, PDF/CSV downloads, graphs, history, regeneration and immutable versions. Reports never initiate AI work. |
+| **Settings and shared UI** | Light/Dark/System themes, local personalization, animation preferences, capability/status views, responsive navigation, keyboard focus and reduced-motion support. |
+
+Captures continue across navigation, theme changes and browser disconnection.
+SQLite retains measurements, analyses, baseline artifacts, investigations,
+approvals and reports across backend restarts.
+
+## Application showcase
+
+These current screenshots use real psutil measurements, a bounded owned Python
+workload, a separately recorded normal baseline and an isolated local database.
+No monitoring samples or AI findings were fabricated. The AI page shows the actual
+**unconfigured-provider** state. Private usernames, credentials, authorized personal
+paths and device inventories are not displayed.
+See [capture provenance and image inventory](docs/images/README.md).
+
+<details>
+<summary><strong>Application Monitoring — recorded signals and sample inspection</strong></summary>
+
+![Application Monitoring with actual CPU, memory and thread samples](docs/images/application-monitoring.png)
+
+</details>
+
+<details>
+<summary><strong>System & Network — host resource measurements</strong></summary>
+
+![System and Network Monitoring with CPU, RAM and transfer plots](docs/images/system-monitoring.png)
+
+</details>
+
+<details>
+<summary><strong>Analytics and Anomalies — statistics and detector evidence</strong></summary>
+
+![Analytics for a real held-out application capture](docs/images/analytics.png)
+
+![Anomalies detected from the recorded workload](docs/images/anomalies.png)
+
+</details>
+
+<details>
+<summary><strong>AI Investigation — configuration and evidence workflow</strong></summary>
+
+![AI Investigation showing that Gemini is unconfigured](docs/images/ai-investigation.png)
+
+</details>
+
+<details>
+<summary><strong>Reports — saved evidence, downloads and readable analysis</strong></summary>
+
+![Reports workspace with a completed immutable report](docs/images/reports.png)
+
+![Saved report reading surface](docs/images/report-reading.png)
+
+![First page rendered from the actual generated PDF](docs/images/report-pdf.png)
+
+</details>
+
+<details>
+<summary><strong>Settings, light theme and mobile layout</strong></summary>
+
+![Settings with preferences and backend capability status](docs/images/settings.png)
+
+![Home dashboard in light theme](docs/images/home-light.png)
+
+<img src="docs/images/home-mobile.png" width="390" alt="Home dashboard on a 390-pixel mobile viewport">
+
+</details>
 
 ## Architecture and technology
 
+React communicates with one FastAPI backend over REST and cursor-based WebSockets.
+Collection, analytics, inference, diagnostic tools and rendering run in the backend.
+Gemini credentials never enter the browser. Home uses a cached read-only snapshot
+service rather than a hidden capture.
+
 ```mermaid
-flowchart TD
-    UI["React + TypeScript · Vite · Tailwind · Recharts"]
-    API["FastAPI · REST + WebSockets · one Uvicorn worker"]
-    Collect["psutil · application and system collectors"]
-    DB[("SQLite · SQLAlchemy · stored evidence and immutable artifacts")]
-    Analysis["NumPy / Pandas · rules · scikit-learn Isolation Forest · skops"]
-    Agent["LangGraph · Gemini · validated native tool calls"]
-    Tools["Allowlisted logs / process inspection / Bandit / Semgrep"]
-    Approval["Explicit human decision · revalidation · read-only follow-up"]
-    Reports["ReportLab + headless Matplotlib · PDF / PNG / CSV"]
-    UI <--> API
-    API --> Collect
-    Collect --> DB
-    DB --> Analysis
-    Analysis --> DB
-    Analysis --> Agent
-    Agent <--> Tools
-    Agent --> Approval
-    Approval --> DB
+flowchart TB
+    UI["React workspace"] <-->|"REST and WebSockets"| API["FastAPI - one Uvicorn worker"]
+    API --> Home["Read-only Home snapshots"]
+    Home --> Host["Backend host via psutil"]
+    API --> Capture["Process and system session managers"]
+    Capture --> Host
+    Capture --> DB[("SQLite via SQLAlchemy")]
+    API --> Analytics["Statistics, rules and Isolation Forest"]
+    Analytics <--> DB
+    API -->|"Explicit investigation"| Agent["Bounded LangGraph workflow"]
+    Agent <-->|"Native tools and structured output"| Gemini["Gemini API"]
+    Agent --> Tools["Validated metrics, process, log and scanner tools"]
+    Tools --> DB
+    Tools --> Sources["Authorized local sources"]
     Agent --> DB
+    API --> Reports["Report service - saved evidence only"]
     DB --> Reports
-    Reports --> DB
-    API <--> DB
+    Reports --> Render["ReportLab, Matplotlib and CSV"]
+    Render --> DB
 ```
 
-Stop commits terminal measurements before scheduling analytics and reports.
-Numerical analysis and rendering run in worker threads; report jobs have bounded
-waits for analytics and already-running investigations. Reports only reuse saved
-investigations; generation, regeneration and formatting never request Gemini. Shutdown stops report producers before waiting for analytics,
-and startup marks unfinished jobs interrupted instead of replaying actions.
+| Layer | Technology and role |
+| --- | --- |
+| UI | React 19, TypeScript 5.9, Vite, Tailwind CSS, Recharts, Axios and Lucide React; locally bundled Space Grotesk display font. |
+| API/lifecycle | Python 3.12, FastAPI, Uvicorn, Pydantic, REST and WebSockets. |
+| Collection/storage | psutil; SQLAlchemy and SQLite with WAL, foreign keys and additive initialization. |
+| Analytics/ML | NumPy, Pandas, scikit-learn Isolation Forest, median imputation, StandardScaler and skops serialization. |
+| AI | LangGraph, LangChain Google GenAI integration and Google GenAI SDK. |
+| Scanners | Bandit; optional separately installed Semgrep with repository-local rules. |
+| Reports | ReportLab PDF, headless Matplotlib PNG charts and CSV; PDFium is development-only rasterization. |
+| Verification | pytest, Vitest, Testing Library, Playwright/Chromium, Ruff, ESLint, Bandit, dependency audits and GitHub Actions. |
 
-Testing uses pytest, Vitest, Playwright/Chromium, Ruff, ESLint, Bandit, Semgrep,
-pip-audit and npm audit in GitHub Actions. Python **3.12**, Node.js **22.12+**
-(or 24 LTS) and a current Chromium are the supported development setup.
+Source entry points: [backend lifecycle](backend/app/main.py),
+[frontend composition](frontend/src/App.tsx), [database models](backend/app/db/models.py)
+and [technical reference](docs/TECHNICAL_REFERENCE.md).
 
-## Installation and startup on Windows
+## End-to-end workflow
 
-Use PowerShell and two terminals from the repository root. Activation and
-PowerShell execution-policy changes are unnecessary. On an upgrade, stop the
-backend and back up your configured SQLite database before installing updates.
-Do not replace an existing .env or delete historical data. Startup creates
-additive tables and the existing nullable process-I/O migration.
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as React workspace
+    participant API as FastAPI
+    participant DB as SQLite
+    participant Analysis as Analytics
+    participant Agent as LangGraph and Gemini
+    participant Report as Report service
+    User->>UI: Choose target and Start
+    UI->>API: Start process or system capture
+    loop Until Stop or collection ends
+        API->>DB: Commit real timestamped samples
+        API-->>UI: Replay committed samples over WebSocket
+    end
+    User->>UI: Stop
+    UI->>API: Request Stop
+    API->>DB: Commit final sample and terminal state
+    API->>Analysis: Queue analysis without blocking Stop
+    opt Automatic reports enabled
+        API->>Report: Queue report independently
+    end
+    par Analysis job
+        Analysis->>DB: Save statistics and anomalies
+    and Automatic report job if queued
+        Report->>Analysis: Wait within configured analysis bound
+        DB-->>Report: Available analysis or deterministic fallback
+        Report->>DB: Save snapshot and PDF, CSV, PNG artifacts
+    end
+    opt User explicitly requests AI investigation
+        User->>UI: Start investigation
+        UI->>API: Submit capture and optional context
+        API->>Agent: Run bounded evidence and tool workflow
+        Agent->>DB: Save findings and any pending proposal
+        User->>UI: Review and decide any follow-up
+        UI->>API: Explicit approve or reject
+        API->>DB: Save decision and authorized follow-up outcome
+    end
+    User->>UI: Generate or regenerate report
+    UI->>API: Request saved-evidence report
+    API->>Report: Schedule generation
+    DB-->>Report: Measurements and saved investigation
+    Report->>DB: Persist a new immutable version
+    API-->>UI: Preview and original PDF or CSV download
+```
 
-Terminal 1:
+Automatic reports can precede an investigation. Regenerate after new analysis,
+findings or an approval decision to include newer saved evidence. Older downloads
+remain unchanged. Graceful shutdown drains collection in order; startup marks
+unfinished work interrupted or failed with retry guidance rather than replaying
+actions. There is no distributed task queue or transparent mid-node replay.
+
+## Monitoring and metric collection
+
+| Mode | Measurements | Interpretation |
+| --- | --- | --- |
+| Application | CPU, RSS, threads, status and supported cumulative I/O bytes/operations. | Identity is PID **and creation time**. CPU is percent of one logical CPU and can exceed 100%. RSS is physical resident memory, not all virtual memory. |
+| System | Overall/per-core CPU, RAM total/used/available and percentage. | Entire backend host, including other workloads. |
+| Network | Interface counters, bytes/packets/errors/drops, transfer rates and known session deltas. | Aggregate host activity, not a selected application's traffic or an internet speed test. |
+| Disk/storage | Device counters, read/write rates, supported busy time, mounted capacity and free/used space. | I/O and capacity are separate. Layered devices/mounts can overlap; capacities are not summed into a fictitious physical total. |
+
+Collection uses a validated **0.2–60 second** interval. CPU is primed before the
+first periodic sample; Stop attempts a final real measurement. Exit, PID reuse,
+permission loss and collection errors produce explicit terminal states. Stop ends
+recording without terminating the target application.
+
+Rates divide counter deltas by **actual monotonic elapsed time**. Missing counters,
+resets/wraps and device changes require rebaselining. Lost intervals retain coverage
+notices; unknown activity is not reconstructed. Unsupported values stay null,
+distinct from measured zero. Slow sources can increase sample spacing.
+
+WebSockets replay committed samples with an `after_id` cursor. The frontend
+deduplicates by ID, reconnects and retains the latest 300 samples in its live view;
+SQLite retains the full capture. Pause view freezes only the visible array.
+The optional live mean uses up to five observed samples; timestamp-window analytics
+uses a different, explicitly time-based method.
+
+Home shares host snapshots for five seconds and storage for 30 seconds without
+recording a session. Its 0–100 headroom heuristic weights CPU/RAM/storage pressure
+at 40/40/20, with no penalty through 60%/70%/80% usage. Stale/incomplete factors
+withhold the score. It is not a hardware, security or reliability diagnosis.
+[Formula and freshness rules](docs/TECHNICAL_REFERENCE.md#home-and-headroom).
+
+## Analytics and anomaly detection
+
+**Statistics.** Valid observations provide mean, min/max, P95, peaks, endpoint
+change and fitted slope. Gauge time means integrate adjacent valid intervals;
+rate means weight actual elapsed intervals. Missing values and gaps over three
+configured intervals break coverage. Counters use deltas, not throughput averages.
+Short/empty captures retain insufficient-data notices.
+
+**Rules.** Configurable detectors identify sustained CPU, CPU jumps, rapid/sustained
+memory growth, thread changes, host network/disk bursts and network error/drop
+increases. Consecutive flags form episodes with timestamps, duration, thresholds
+and measured evidence. Memory growth does not establish a leak; detector severity
+does not establish a cause.
+
+**Isolation Forest.** Training is explicit, mode-specific and uses selected normal
+captures, not an external pretrained dataset. It needs at least **50 usable, varying
+rows** and rejects High/Critical default-rule source episodes. Process features
+are CPU/RSS/threads; system features are CPU/RAM and network/disk rates. Median
+imputation and standardization precede a 100-tree forest; defaults are contamination
+0.05 and seed 42.
+
+Training sources and overlapping evaluation windows are excluded from inference.
+Record a later capture for evaluation. Negative decision scores mark outliers,
+not probability or root cause. Provenance, preprocessing, checksums and compatible
+internal skops artifacts persist in SQLite. Incompatible/corrupt models leave rules
+available. No external model-upload API or classifier accuracy benchmark is claimed.
+
+Analysis/report jobs and the combined training corpus are bounded to **100,000
+samples**. Full bounded data informs statistics; charts select at most 1,000 points.
+Reruns atomically replace current findings; failed reruns retain the earlier result.
+[Rule defaults and methods](docs/TECHNICAL_REFERENCE.md#analytics-and-baseline-methods).
+
+## Autonomous DevSecOps agent
+
+The agent performs native multi-step tool calling rather than a single summary
+prompt. An explicit investigation selects a completed capture, optionally an
+anomaly and workload context. LangGraph collects stored evidence, Gemini selects
+diagnostics from prior results, and the backend validates and executes each request.
+Native call IDs/messages/signatures remain in memory for matching tool responses;
+conclusions use structured output and strict internal validation.
+
+```mermaid
+flowchart TD
+    Start["Explicit investigation"] --> Collect["Collect scoped metrics and anomalies"]
+    Collect --> Select["Gemini selects tools from prior results"]
+    Select --> More{"Tool calls requested?"}
+    More -->|"Yes"| Validate["Validate schemas, aliases and budget"]
+    Validate --> Execute["Execute authorized diagnostics and record actual outcomes"]
+    Execute --> Budget{"Another round allowed?"}
+    Budget -->|"Yes"| Select
+    Budget -->|"No"| Conclude["Structured evidence-linked conclusion"]
+    More -->|"No"| Conclude
+    Conclude --> Claims["Check sources, numbers and quotes; withhold failed claims"]
+    Claims --> Proposal{"Follow-up proposed?"}
+    Proposal -->|"No"| Integrity["Fixed evidence-integrity check"]
+    Proposal -->|"Yes"| Pending["Persist proposal and wait for human decision"]
+    Pending --> Decision{"Approve or reject?"}
+    Decision -->|"Reject"| Reject["Record rejection; execute nothing"]
+    Decision -->|"Approve"| Revalidate["Revalidate authorization, expiry and identity"]
+    Revalidate --> Followup["Bounded read-only telemetry follow-up"]
+    Integrity --> Save["Persist verification and final status"]
+    Followup --> Save
+    Reject --> Done["Persist rejection and final status"]
+```
+
+| Tool | Backend-enforced scope |
+| --- | --- |
+| `get_session_metrics` | Selected capture; full-window scalar statistics, temporal patterns, availability/gaps and bounded sample detail. |
+| `get_session_anomalies` | Saved session findings, prioritized selected anomaly and original fitted-baseline comparisons. |
+| `inspect_process` | Application mode only; PID/creation-time recheck and explicitly post-capture readings. |
+| `read_authorized_log` | Configured file alias; bounded tail, regular-file/path checks and redaction. |
+| `run_security_scan` | Configured directory alias; fixed Bandit/Semgrep invocation on a bounded snapshot. |
+| `verify_session_integrity` | Checks capture completion, samples and analysis state; does not prove a cause or remediation. |
+
+Defaults: four selection rounds, eight diagnostic calls, 150 seconds overall,
+30 seconds per AI request, one retry and 20 seconds per scanner. Outputs/source
+snapshots are bounded. Denied, unavailable, failed and completed checks remain
+distinct. [Exact permissions and limits](docs/TECHNICAL_REFERENCE.md#investigations-and-evidence-support).
+
+The only executable proposal is **`capture_followup`**: 1–5 read-only samples at
+0.2–1 second intervals, with a 15-second action deadline and one-hour expiry.
+Explicit Approve/Reject and backend revalidation are required. The AI cannot change
+settings, terminate applications, run arbitrary commands or deploy code. Pending
+decisions survive restart; interrupted actions are not replayed.
+
+## Evidence and confidence scoring
+
+Root cause analysis produces **qualified hypotheses**, supporting/contradictory
+facts, uncertainty and verification recommendations. It does not certify a cause.
+Full-window facts describe equal-time thirds, sustained demand, transitions,
+recovery and bounded cross-metric associations. Correlation is descriptive, not
+causation. Redacted workload context remains unverified user input and grants no
+tool permissions.
+
+Accepted claims must cite successful tool evidence and bound facts. Numeric checks
+distinguish decimal/binary bytes, rates, quantities and time units; quoted
+diagnostics must match recorded sources. Unsupported claims are withheld and
+retained separately for audit. Hypotheses rank by distinct supporting minus
+contradictory facts, with stable ties. These checks cannot certify every meaning
+of free text or the completeness of an explanation.
+
+| Saved score | Contributions and caps |
+| --- | --- |
+| **Data Quality Score** | Depth 30; availability 30; time coverage 25; clean Stop 15. Capped by actual availability and in-window timestamps. |
+| **Behavioural Interpretation Confidence** | Depth 25; coverage 25; CPU/memory availability 25; temporal resolution 25. Core availability and timestamp caps apply. |
+| **Root Cause Evidence Score** | Pattern 20; association 15; anomaly 10; aligned diagnostic clue 10; causal verification 45. Current capabilities earn **zero causal credit**, so maximum **55**, also capped by Data Quality. |
+
+These deterministic **evidence-support rubrics** are not AI self-confidence,
+calibrated probabilities, incident severity or the Home score. Factors, caps and
+version persist with an investigation; reports do not recalculate them. Legacy
+records without scores show unavailable scores. Recommendations include priority,
+measurement-specific reasoning, expected benefit, evidence and verification steps;
+they do not execute changes. Deterministic measured next steps complement accepted
+AI suggestions. [Formulas and caveats](docs/TECHNICAL_REFERENCE.md#investigations-and-evidence-support).
+
+## Intelligent reports and PDF capabilities
+
+Reports combine statistics, rule/ML findings and the latest available saved
+investigation for the exact mode/session, including incomplete/failed states.
+Generation never constructs a provider, starts an investigation, approves an action
+or recalculates scores. An already-running investigation can be awaited within
+the configured bound.
+
+PDF and dashboard share one adaptive presentation:
+
+1. **Intelligent Executive Summary** — scope, measurements, saved scores and leading actions.
+2. **AI Findings and Root Cause Analysis** — observations, hypotheses, evidence, contradictions and uncertainty.
+3. **Prioritized Action Plan** — saved recommendations, reasoning and verification.
+4. **Performance Trends and Anomaly Timeline** — actual event bands and aligned plots.
+5. **Consolidated ML and Rule-Based Findings** — referenced event groups and original baseline deviations.
+6. **Key Statistics and Diagnostic Limitations** — statistics, tool outcomes, coverage and source key.
+
+ReportLab produces paginated PDFs with embedded fonts, repeated headers, readable
+units, UTC dates and references. Matplotlib generates original/combined PNG plots
+with missing-data gaps. CSV preserves raw recorded columns/precision; null is
+blank and spreadsheet-formula strings are escaped. Full technical/audit records
+remain expandable in the dashboard.
+
+PDF/CSV/PNG BLOBs persist in SQLite and are checked against SHA-256 hashes on
+download. Regenerate creates a new immutable version; older PDFs/layouts remain
+unchanged. Typical complete fixtures take 5–8 pages, with no hard page cap that
+silently drops distinct findings. Bounds are 500 included anomalies, 100 bounded
+tool records, 1,000 chart points and 32 MiB per artifact; truncation is disclosed.
+[Storage, compatibility and rendering details](docs/TECHNICAL_REFERENCE.md#reports-and-saved-artifacts).
+
+## Repository structure
+
+```text
+ai-devsecops-monitor/
+├── backend/
+│   ├── app/
+│   │   ├── api/          REST routes and WebSocket replay
+│   │   ├── core/         Runtime settings
+│   │   ├── monitoring/   Process/system collectors and Home snapshots
+│   │   ├── analytics/    Statistics, rules and ML baselines
+│   │   ├── agents/       Gemini, LangGraph, tools, evidence checks and approval
+│   │   ├── reporting/    Snapshots, presentation, PDF/PNG/CSV and versioning
+│   │   ├── db/           SQLite initialization and SQLAlchemy models
+│   │   └── schemas/      Monitoring and Home contracts
+│   ├── sample_apps/      Bounded real workload demonstrations
+│   ├── scripts/          Report, performance/restart and security validators
+│   ├── tests/            Unit, API, persistence and integration regressions
+│   ├── .env.example
+│   └── requirements*.txt
+├── frontend/
+│   ├── src/              Pages, components, hooks, API clients and themes
+│   ├── e2e/              Core browser workflows
+│   ├── agent-e2e/        Tool and human-decision browser workflows
+│   ├── integration-e2e/  Complete capture-to-report workflows
+│   └── package*.json
+├── datasets/             Optional raw/generated/processed local data scaffolding
+├── docs/                 API, methods, guides, verification and screenshots
+└── .github/workflows/    Tests, security, report and performance checks
+```
+
+Optional design tools under `.agents/`, `.codex/` and `.21st/` are not required to
+run the application. Generated databases, reports, model files, caches, dependencies
+and local secrets are excluded by `.gitignore`.
+
+## Installation
+
+### Prerequisites
+
+- Git, **Python 3.12**, **Node.js 22.12+ or 24 LTS**, npm and a modern browser.
+- Windows 10/11 is the primary operator platform. Linux verification is documented;
+  macOS uses the POSIX commands below but has not been validated in this workspace.
+- Optional Gemini API access for investigations. Bandit is included with development
+  requirements; Semgrep is an optional separate installation.
+
+This is a **source installation**. A packaged Windows executable is **not yet
+available**; packaging and distribution are future work.
+
+```sh
+git clone https://github.com/saaraxj/ai-devsecops-monitor.git
+cd ai-devsecops-monitor
+```
+
+### Windows PowerShell
+
+First terminal, from the repository root:
 
 ```powershell
 cd backend
@@ -110,7 +491,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --env-file .env --host 127.0.0.1 --port 8000
 ```
 
-Terminal 2:
+Second terminal, from the repository root:
 
 ```powershell
 cd frontend
@@ -118,160 +499,162 @@ npm ci
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/).
-Keep **one backend worker**; avoid --reload while measuring. Vite uses strict
-port 5173 and proxies /api and /ws to FastAPI on 8000. npm run preview uses the
-same port/proxy after npm run build; the backend must still run separately.
-Production hosting requires equivalent proxy routes.
+Open **[http://127.0.0.1:5173/](http://127.0.0.1:5173/)**. Activation and PowerShell
+execution-policy changes are unnecessary with the explicit venv executable.
 
-Linux/macOS backend equivalent:
+### Linux or macOS shell
+
+First terminal, from the repository root:
 
 ```sh
 cd backend
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
-# First setup only:
 test -f .env || cp .env.example .env
 .venv/bin/python -m uvicorn app.main:app --env-file .env --host 127.0.0.1 --port 8000
 ```
 
-Frontend commands are the same. Semgrep is optional for operators; Bandit is
-included with development requirements. Missing scanners remain explicitly
-unavailable. M6 CI installs Semgrep separately to avoid changing runtime SDK
-dependencies.
+Use the same frontend commands in a second terminal. Development requirements
+include runtime requirements and test/scan tools. A minimal backend may install
+`requirements.txt`, with developer-only tools then unavailable.
+
+### Build, startup and upgrades
+
+```sh
+cd frontend
+npm run build
+npm run preview
+```
+
+The built preview still requires FastAPI separately. Dev/preview pin port 5173 and
+proxy `/api` and `/ws` to loopback 8000. Use **one backend worker** and avoid
+`--reload` during measurements. This preview is not an authenticated deployment.
+
+Before upgrades, stop FastAPI and back up the configured SQLite database. Preserve
+an existing `.env` and history. Startup creates missing tables/additive nullable
+process-I/O columns; no reset is required. Dependency changes can make older
+baseline artifacts incompatible, requiring explicit retraining.
 
 ## Configuration
 
-All secrets and authorized filesystem paths belong in **backend/.env**.
-Never put a Gemini key in frontend variables, URLs or committed files.
-Restart the backend after configuration changes. Settings shows configuration
-and capabilities; “key configured” does not mean a live provider call succeeded.
+Edit **`backend/.env`** and restart FastAPI. The startup command loads this file;
+existing environment variables take precedence. Never place keys in frontend
+variables, URLs or tracked files. Settings displays capabilities/aliases, not
+secrets, and does not establish live provider connectivity.
 
-| Variable | Default / purpose |
-|---|---|
-| DATABASE_URL | sqlite:///./data/appmonitor.db |
-| FRONTEND_ORIGINS | http://localhost:5173,http://127.0.0.1:5173 |
-| GEMINI_API_KEY | Empty; optional, backend only |
-| GEMINI_MODEL | gemini-3.5-flash-lite; configurable |
-| AGENT_AI_TIMEOUT_SECONDS / AGENT_MAX_OUTPUT_TOKENS / AGENT_AI_RETRIES | 30 / 8192 / 1 |
-| AGENT_TIMEOUT_SECONDS / AGENT_TOOL_TIMEOUT_SECONDS | 150 / 20 |
-| AGENT_LOG_SOURCES / AGENT_SCAN_ROOTS | Empty JSON alias maps; deny all log/source access |
-| AGENT_SEMGREP_EXECUTABLE | Optional absolute path; otherwise PATH |
-| REPORTS_AUTOMATIC | true; queue reports after terminal captures |
-| REPORTS_USE_AI | Deprecated compatibility setting; reports never initiate investigations |
-| REPORTS_ANALYSIS_WAIT_SECONDS / REPORTS_AI_WAIT_SECONDS | 60 / 60; bounded waits |
+| Variable | Default and purpose |
+| --- | --- |
+| `DATABASE_URL` | Example: `sqlite:///./data/appmonitor.db`, relative to backend working directory. Without an override, code uses the backend's absolute `data/appmonitor.db` path. Only SQLite is implemented. |
+| `FRONTEND_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173`; comma-separated allowed browser origins. |
+| `GEMINI_API_KEY` | Empty; optional, backend-only. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite`; access/quota must be verified for your account. |
+| `AGENT_AI_TIMEOUT_SECONDS` | `30`, allowed 0.1–120 per request. |
+| `AGENT_MAX_OUTPUT_TOKENS` | `8192`, allowed 256–32768. |
+| `AGENT_AI_RETRIES` | `1`, allowed 0–2. |
+| `AGENT_TIMEOUT_SECONDS` | `150`, allowed 1–600 overall. |
+| `AGENT_TOOL_TIMEOUT_SECONDS` | `20`, allowed 1–60. |
+| `AGENT_LOG_SOURCES` | `{}`; JSON alias-to-absolute-file-path map. Empty denies log access. |
+| `AGENT_SCAN_ROOTS` | `{}`; JSON alias-to-absolute-directory map. Empty denies scans. |
+| `AGENT_SEMGREP_EXECUTABLE` | Empty; optional absolute executable path, otherwise PATH. |
+| `REPORTS_AUTOMATIC` | `true`; automatic reports after capture ends; false still allows manual reports. |
+| `REPORTS_USE_AI` | Deprecated; neither value starts AI work from reports. Example sets `false`. |
+| `REPORTS_ANALYSIS_WAIT_SECONDS` | `60`, allowed 0.1–180. |
+| `REPORTS_AI_WAIT_SECONDS` | `60`, allowed 0–180; waits only for an already-running investigation. |
 
-Use simple aliases and absolute paths, for example
-AGENT_LOG_SOURCES={"app":"C:/AppMonitor/logs/app.log"}.
-Authorize only sources you control and intend to send as bounded, redacted
-evidence to Gemini. Explicitly started investigations can consume provider quota. Reports and Stop
-do not start investigations.
+Authorize only sources you control and intend to share as bounded, redacted evidence.
+Windows JSON paths can use forward slashes:
 
-REPORTS_USE_AI and the legacy request field use_ai remain accepted for compatibility;
-neither can enable report-triggered AI work. Saved findings remain reusable. REPORTS_AUTOMATIC=false disables automatic reports, not manual reports.
-Invalid optional AI/report configuration produces an availability reason while
-monitoring remains usable.
+```dotenv
+AGENT_LOG_SOURCES={"demo":"C:/AppMonitor/authorized-logs/demo.log"}
+AGENT_SCAN_ROOTS={"demo":"C:/AppMonitor/authorized-source"}
+```
 
-For provider diagnosis, use the
-[staged Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md). Text generation alone
-does not verify native tools, continuation or structured conclusions. The latest
-shared conservative Gemini schema and strict internal conclusion/evidence checks
-are preserved.
+Alias names use 1–64 letters, digits, underscores or hyphens. Clients/model do not
+gain arbitrary-path authority. Invalid optional AI/report configuration exposes an
+availability reason while monitoring stays usable. [Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md)
+covers actual text, native tools, continuation and structured probes. Live probes
+can consume quota; a configured key or text-only success does not validate every stage.
 
-## Monitoring, analysis, investigation and reports
+## Usage
 
-1. In **Application Monitoring**, refresh/search processes and select a process
-   owned by your account. Choose a 0.2–60 second interval and Start. The first
-   periodic sample arrives after one interval. Stop records a final real sample;
-   it does not terminate the application. An immediate Stop can yield only that
-   short terminal interval.
-2. In **System & Network Monitoring**, Start without a PID. Both modes can run
-   concurrently; switching pages does not stop capture. View live measurements,
-   counter totals, storage and collection warnings.
-3. Stop, then open **Analytics** for the exact mode/session. Review statistical
-   tables, sampling gaps, trends and historical charts. **Anomalies** distinguishes
-   documented rule severity from model outliers, with measured evidence. Optional
-   rule JSON overrides apply on Analyze / rerun; reruns replace findings atomically.
-4. For ML, capture predominantly normal baseline sessions with at least **50
-   usable, varying samples**. Confirm the selected sessions are normal, then
-   Train baseline model. Application/system models are separate. Use a new,
-   non-overlapping held-out session to evaluate; training/overlapping sessions
-   are excluded. No suitable model means rules continue with an explicit reason.
-5. In **AI Investigation**, choose a completed session and optionally an anomaly.
-   Gemini autonomously selects validated tools using their returned evidence.
-   Observations, hypotheses, uncertainty, recommendations and tool history are
-   separate. Unavailable/denied/failed tools are not successful diagnostics.
-6. If a proposal appears, review and explicitly approve or reject it. The only
-   executable action captures **1–5 additional read-only samples** of the same
-   authorized scope, after backend revalidation. No unrestricted shell, process
-   termination or system changes exist. Report generation never grants approval.
-7. Stop automatically queues a report after analytics. Follow the progress link
-   or select a historical session in **Reports**. Preview the six-section intelligent report,
-   download PDF or export raw CSV. Reports still complete with disclosed missing
-   Gemini/ML/incomplete investigation data. To include later findings or approval
-   results, **Regenerate Report**; previous versions remain unchanged. Rerun
-   Analytics first when thresholds/model results should change.
+1. **Inspect Home.** Check actual host measurements, age and availability. Select a
+   monitoring mode to record; Home is transient.
+2. **Start a capture.** Choose an accessible process or PID-free system capture,
+   interval and Start. Inspect readings and Stop after the workload. Other captures
+   continue independently.
+3. **Review Analytics/Anomalies.** Select the exact mode/session. Inspect statistics,
+   missing values, scope, thresholds and evidence. Optional rule JSON applies through
+   Analyze / rerun.
+4. **Train an optional baseline.** Record predominantly normal, varying work with
+   at least 50 usable samples, confirm source selection and Train baseline model.
+   Evaluate a new non-overlapping later capture. Training never happens implicitly.
+5. **Investigate explicitly.** Configure Gemini/authorized aliases, choose a completed
+   capture and optional anomaly/context, then Start. Review tools, facts, scores,
+   hypotheses, uncertainty and verification recommendations.
+6. **Decide follow-up.** Read the proposed reason, impact and risks. Approve or reject
+   explicitly while the target remains valid; inspect the recorded outcome.
+7. **Export evidence.** Open an automatic report or generate one for history.
+   Download PDF/CSV. Regenerate after new evidence; original versions stay unchanged.
 
-New reports contain an Intelligent Executive Summary, AI Findings and Root Cause
-Analysis, an earlier Prioritized Action Plan, Performance Trends and Anomaly
-Timeline, Consolidated ML and Rule-Based Findings, and Key Statistics and Diagnostic
-Limitations. Saved M7.3 scores, factors, support/counter-evidence and recommendations
-are reused without new reasoning or scoring. Similar anomalies and baseline
-comparisons are grouped with counts and source references. Related charts share
-time/units; original metric PNGs and full-precision CSV remain downloadable.
-Typical complete fixtures take 5–8 pages, with adaptive length for complex captures.
-Full technical evidence remains expandable in the dashboard. Missing scores stay
-unavailable, and older report versions retain their original layouts and bytes.
-See [report implementation notes](docs/README_NOTES.md#reports-and-saved-artifacts).
+For a bounded demonstration, from the repository root in another terminal:
 
-History survives backend restarts. Graceful shutdown stops captures, cancels
-outstanding report/investigation jobs and waits for analytics. An unclean restart
-marks running captures/jobs interrupted with retry guidance.
-A pending approval is never automatically executed after restart. Generate or
-regenerate explicitly when needed.
+```powershell
+py -3.12 backend/sample_apps/workloads.py cpu --warmup 10 --seconds 20
+```
 
-## Metric accuracy, bounds and limitations
+The utility prints its real PID. Capture during warmup and stop after active work;
+outcomes depend on actual counters/scheduling. Other scenarios cover normal work,
+memory, threads, loopback network, owned temporary disk I/O and structured errors.
+[Complete demonstration guide](docs/DEMO_GUIDE.md).
 
-- Application CPU is percent of one logical CPU and can exceed 100% across cores.
-  RSS means resident physical memory; bytes are formatted as MiB where labelled.
-  Threads are counts. RSS growth alone is not proof of a memory leak.
-- System CPU is host-wide 0–100%; RAM is physical memory. Network/disk counters
-  and rates describe the whole host, **never an individual process's traffic**.
-  Per-interface/device records are retained. Virtual adapters, bridges and
-  layered devices can double count the same I/O.
-- Rates use actual monotonic elapsed time. Deltas sum valid intervals from Start
-  through Stop. Resets/wraps, device changes, missing counters and invalid
-  intervals rebaseline and disclose partial coverage. Missing is not zero.
-- Windows can deny protected process/volume access or omit disk/busy counters.
-  Use an owned process; unsupported measurements stay unavailable. No automatic
-  elevation or Windows configuration changes occur. Native event logs,
-  virtual-memory measurements, function timings and application HTTP latency
-  are not collected. The benchmark's API latency measures this monitor only.
-- Sampling is not hard real time. Collect/storage overhead and slow volumes
-  affect actual spacing, which is recorded. Live charts retain 300 samples;
-  stored metrics remain paginated. At most 8 application sessions and one system
-  session run in one backend worker.
-- Analysis/report generation is bounded to 100,000 samples per session. Oversized
-  jobs return an explicit error without loading the full capture on the API
-  event loop; stored raw metrics remain available through paginated APIs.
-  Report workers: 2; queue: 32 jobs. PDF/CSV artifacts: 32 MiB each; oversized CSV
-  is explicitly unavailable rather than silently truncated.
-- Report graphs have at most 1,000 points; statistics and ordinary CSV use the
-  full stored capture within that bound. Reports disclose bounded anomaly/tool
-  excerpts and source availability. Immutable versions increase SQLite size;
-  no automatic pruning is implemented.
-- P95 means the 95th percentile, not a worst-case guarantee. Isolation Forest
-  identifies multivariate statistical outliers, not confirmed faults or root
-  causes. Scores are comparable only within their compatible model/feature space.
-  AI claims remain hypotheses unless supported by validated observations.
-- This is a **local operator dashboard**, with browser-Origin checks but no
-  multi-user authentication. Bind to loopback. Remote/public deployment requires
-  an authentication and deployment design. Successful scanners do not establish
-  that an application is free from vulnerabilities.
+Use the running HTTP frontend, not `index.html` as a file. Restore FastAPI and
+Refresh after connection errors; HTML from an API route is reported as a routing
+problem. In managed cloud workspaces, choose a permitted alternate backend port
+when 8000 is reserved and update the Vite proxy accordingly. `npm run dev:cloud`
+binds Vite to all interfaces for authorized forwarding; keep the backend private.
 
-## Tests, security checks and demonstrations
+## API reference
 
-From backend on Windows:
+Default base: `http://127.0.0.1:8000`. While running:
+[Swagger UI](http://127.0.0.1:8000/docs), [ReDoc](http://127.0.0.1:8000/redoc),
+[OpenAPI JSON](http://127.0.0.1:8000/openapi.json).
+[Complete endpoint/pagination reference](docs/API.md).
+
+| Group | Main endpoints |
+| --- | --- |
+| Health/Home | `GET /api/health`, `GET /api/home/snapshot` |
+| Process capture | `GET /api/processes`, `GET/POST /api/sessions`, `GET /api/sessions/{id}`, `POST .../{id}/stop`, `GET .../{id}/metrics` |
+| System capture | `GET /api/system/info`, equivalent session routes under `/api/system/sessions` |
+| Analytics | Both session namespaces: `GET .../{id}/analytics`, `POST .../{id}/analyze`, `GET .../{id}/anomalies` |
+| Baselines | `GET /api/analytics/models/{mode}`, `POST /api/analytics/models/{mode}/train` |
+| Investigations | `GET /api/investigations/status`, `GET/POST /api/investigations`, `GET /api/investigations/{id}`, `GET .../{id}/tools` |
+| Human decisions | `POST /api/approvals/{id}/decision`, only `approve` or `reject` |
+| Reports | `GET /api/reports/status`, `GET/POST /api/reports`, `GET /api/reports/{id}`, `/preview`, `/pdf`, `/csv`, `/figures/{name}` suffixes |
+| Streams | `WS /ws/sessions/{id}?after_id=0`, `WS /ws/system/sessions/{id}?after_id=0` |
+
+`mode` is `process` or `system`; namespaces are not interchangeable. Process Start
+accepts `pid`, optional discovered `process_create_time`, and `sample_interval_seconds`;
+system Start needs only the interval. Stream envelopes are `metric`, `session_status`
+or `error`; terminal state follows committed samples. Validation uses 422, missing
+records 404, forbidden origins/access 403 and state/concurrency conflicts 409.
+Poll asynchronous status before downloading.
+
+## Testing and verification
+
+Verified on **10–11 December 2026 (Asia/Kolkata)** in the Linux workspace with Python 3.12.14,
+Node 24.22.1 and Chromium. See [verification scope, source revision and commands](docs/VERIFICATION.md).
+
+| Check | Verified result |
+| --- | --- |
+| Backend pytest | **302 passed** |
+| Frontend Vitest | **90 passed**, 15 files |
+| TypeScript/Vite build | **Passed** |
+| Ruff lint/format, ESLint, Bandit and dependency compatibility | **Passed** |
+| npm dependency audit | **0 vulnerabilities reported** |
+| Core/agent/integrated Chromium flows | **19 + 2 + 2 passed**; [scope and timings](docs/VERIFICATION.md#browser-workflows) |
+| Documentation | Links/images, anchors, Mermaid rendering, API/schema claims and setup smoke checks validated. |
+
+From `backend` in PowerShell:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
@@ -281,9 +664,10 @@ From backend on Windows:
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-From frontend (stop manual servers first for browser suites):
+On POSIX use `.venv/bin/python`. From `frontend`:
 
-```powershell
+```sh
+npm ci
 npm run lint
 npm test
 npm run build
@@ -294,96 +678,90 @@ npm run test:agent-e2e
 npm run test:integration-e2e
 ```
 
-Run browser suites **sequentially**: all reserve ports 8000/5173 and start/stop
-their own servers. Install backend/.venv first. An existing Chromium binary can
-be selected with PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH. Tests must share the backend
-host so its process API can find the real Node runner. Browser tests leave no
-running Web Preview service.
+Stop manual servers first and run browser suites sequentially: their configurations
+own the same ports and isolated databases. Select a compatible installed Chromium
+with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` when needed.
 
-Backend tests use isolated databases and bounded real subprocesses. Browser
-monitoring uses actual psutil measurements. Test-only agent reasoning injection
-exercises real log/scanner tools, approvals and reports without consuming a key;
-it is not a live Gemini validation or a production provider option. Tests clear
-inherited Gemini credentials.
+Tests exercise real collectors, SQLite, model fitting, log/scanner tools, approval,
+reports and artifact preservation. SDK responses/reasoning are mocked where needed
+in test-only entry points. These tests do not prove live Gemini access or diagnostic
+correctness for a particular account/workload.
 
-M6 CI runs Linux **and Windows** backend tests, frontend lint/tests/build,
-all three browser suites, real PDF example rendering/text-bounds checks, Bandit,
-repository-local Semgrep rules and its actual agent adapter, pip check, resolved
-Python vulnerability auditing and npm audit. Defining a workflow is not proof
-of passing it: see [historical results and acceptance limits](docs/README_NOTES.md#historical-validation-and-remaining-acceptance).
-pip check validates compatibility; pip-audit separately checks known advisories.
+[CI](.github/workflows/ci.yml) also defines Ubuntu/Windows backend checks, isolated
+resolved-Python dependency auditing, Semgrep, real PDF examples and bounded
+performance/restart/scenario validators. Configured checks are distinguished from
+locally executed results. A bounded benchmark is not a soak test or production SLA.
 
-Bounded performance/restart and scenario validation, from backend:
+## Security and privacy
 
-```powershell
-.\.venv\Scripts\python.exe -m scripts.validate_platform --capture-seconds 60
-.\.venv\Scripts\python.exe -m scripts.validate_demonstrations
-```
+- **Local trust boundary:** no authentication, accounts or multi-user isolation.
+  Keep FastAPI on loopback. Origin/CORS checks restrict browser requests but do not
+  authenticate local clients or secure public hosting.
+- **Credentials:** Gemini keys stay in backend configuration; `.env`, credentials,
+  databases, models, reports and common outputs are ignored.
+- **External transfer:** explicit investigations can send authorized redacted
+  evidence to Gemini and consume quota. Monitoring, analysis, Home, report generation
+  and downloads do not initiate provider calls.
+- **Authority:** fixed tools/argv, strict schemas, aliases, path/link checks,
+  time/output budgets and human approval are enforced in code. Untrusted source
+  content cannot grant extra tool permissions.
+- **Redaction:** known keys/common secret patterns are removed before tool
+  persistence/model calls. Provider failures use sanitized metadata; LangSmith
+  tracing is disabled. Pattern redaction cannot identify all private data. Review
+  sources before authorizing them; avoid verbose SDK/HTTP tracing.
+- **Stored evidence:** SQLite/backups contain captures, redacted diagnostics,
+  source references, models and report BLOBs. The application does not encrypt
+  the database. Protect it and review exports before sharing.
+- **Integrity:** only internally fitted supported model artifacts are loaded;
+  report downloads use database references/verified hashes and CSV formula escaping.
 
-M6 CI uses --capture-seconds 180 for a longer bounded run. The first command
-starts and stops its **own** backend, isolated temporary
-database and two owned idle targets; no Gemini request or model training.
-It measures concurrent capture, API latency, CPU/RSS, report time, crash recovery
-and artifact preservation. Results go to a unique data/final-validation directory.
-It does not test hours-long stability or establish a performance SLA.
+The publication audit reported no Gitleaks detections in tracked files or the
+63 reachable historical commits examined. Contributor email metadata and old
+demonstration artifacts remain in history; removing current files does not erase
+them. This bounded scan is not a guarantee against every secret/private datum.
+[Audit scope and publication concerns](docs/VERIFICATION.md#publication-audit).
 
-The second command measures seven actual bounded scenarios with cleanup and saves
-data/final-demonstrations.json. Threshold overrides are labelled as demonstration
-settings; detector outputs and host activity are observations, not guaranteed
-ground-truth classifications. See the complete
-[Windows demonstration and acceptance guide](docs/DEMO_GUIDE.md) for normal/CPU/
-memory/thread/network/disk/error commands, AI setup, approval and PDF/CSV review.
-[The validation notes](docs/README_NOTES.md#historical-validation-and-remaining-acceptance) include isolated pip-audit
-and optional Semgrep commands.
+## Limitations
 
-## Web Preview troubleshooting
+- **Platform acceptance:** current local results are Linux results. Native Windows
+  process permissions, optional counters, loopback traffic, slow mounts, PDF viewers/
+  printers and Semgrep vary. Windows acceptance/live Gemini probes need separate records.
+- **Scope and gaps:** host network/disk cannot identify one application's traffic.
+  Missing/reset intervals stay unknown. Collection overhead and other workloads
+  affect observations.
+- **Inference:** rules/outliers, correlation, diagnostic keyword overlap and scores
+  do not prove causation. No classifier accuracy benchmark, causal profiler or
+  automatic remediation is claimed.
+- **Local scale:** one backend worker, eight application captures and one system
+  capture, bounded jobs/exports, growing SQLite storage and no automatic retention
+  pruning or distributed recovery. [Resource bounds](docs/TECHNICAL_REFERENCE.md).
+- **Optional services:** Gemini requires model access/quota; scans require compatible
+  tools and authorized sources. Absence is explicit, not replaced by invented findings.
+- **Presentation/distribution:** Vite retains a JavaScript-chunk warning above
+  500 kB. Automated accessibility coverage is not full assistive-technology or PDF/UA
+  certification. No Windows executable/installer or authenticated public deployment
+  is supplied.
 
-Open the **running HTTP app on port 5173, path /**, not frontend/index.html as a
-file. Vite transforms React/TypeScript; a file preview cannot do that. In a cloud
-workspace, npm run dev:cloud binds Vite to 0.0.0.0 for port forwarding. FastAPI
-must also run, with the /api and /ws proxy targeting its actual port; respect the
-workspace's reserved-port rules. Local Windows commands above use 8000/5173.
+## Future scope
 
-If the backend is down, the dashboard still renders empty charts and a clear
-connection error; no metrics are substituted. Restore FastAPI and Refresh
-processes. Report progress retries transient status failures. HTML returned by an
-API route displays a configuration error rather than crashing React. Check Vite's
-terminal, browser console/network, and /api/health through the frontend origin.
+Potential extensions, **not completed capabilities**, include Windows packaging
+and distribution; broader native-device acceptance; long-duration stability and
+performance studies; configurable retention/archival; frontend code splitting;
+additional authorized Windows diagnostics; and representative labelled-workload
+evaluation. Remote/multi-user hosting would first require authentication, transport
+protection, access isolation and a revised threat model.
 
-The cloud executor was unavailable for M6. CI execution and artifacts do not imply
-a running personal Web Preview or a native Windows/live Gemini check.
+## Documentation and licensing
 
-## API, storage and project layout
+- [API reference](docs/API.md) — routes, payloads, replay and pagination.
+- [Technical reference](docs/TECHNICAL_REFERENCE.md) — rules, ML/scoring methods, limits, report semantics and Home freshness.
+- [Demonstration guide](docs/DEMO_GUIDE.md) — bounded workloads and Windows acceptance.
+- [Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md) — compatibility and staged live probes.
+- [Verification record](docs/VERIFICATION.md) — executed checks, provenance and publication concerns.
+- [Screenshot provenance](docs/images/README.md) — actual capture context and inventory.
 
-[API reference](docs/API.md) ·
-[OpenAPI while running](http://127.0.0.1:8000/docs)
-
-Existing session, metric, analytics, anomaly, model, investigation, approval,
-report and WebSocket APIs remain compatible. Report status/history do not decode
-full snapshots; exact-ID/kind artifact downloads check hashes and never accept
-client filesystem paths. SQLite stores measurements, analyses, model provenance,
-investigation/audit records and immutable PDF/CSV/PNG BLOBs.
-
-```text
-frontend/src/              components/, pages/, services/, hooks/
-frontend/e2e/              monitoring, analytics, offline/report regressions
-frontend/agent-e2e/        M4 agent browser cases
-frontend/integration-e2e/  complete M6 workflow in both modes
-backend/app/              api/, core/, monitoring/, db/, schemas/,
-                          analytics/, agents/, reporting/
-backend/sample_apps/      bounded normal/CPU/memory/thread/network/disk/error demos
-backend/scripts/          real PDF examples, performance/restart/security/demo validation
-backend/tests/            preserved M1–M5 regressions plus M6 integration cases
-datasets/                 optional raw/, generated/, processed/ directories
-docs/                     permanent specification, README source notes and demo guide
-.github/workflows/        CI, security, browser, performance and report review
-```
-
-Local secrets, databases, dependencies, reports and user logs are ignored.
-Keep backups of your configured SQLite database and locally owned ML artifacts.
-See [implementation status](docs/README_NOTES.md#current-implementation-and-limits),
-[master specification](docs/CODEX_PROJECT_SPEC.md),
-[M3](docs/README_NOTES.md#analytics-and-baseline-methods), [M4](docs/README_NOTES.md#investigations-and-evidence-support),
-[Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md),
-[M5](docs/README_NOTES.md#reports-and-saved-artifacts) and
-[report design](docs/README_NOTES.md#reports-and-saved-artifacts) for detailed contracts.
+There is currently **no top-level project license**. Public visibility does not
+grant an open-source license; distribution terms must be selected separately.
+The [Space Grotesk font license](frontend/src/assets/fonts/SPACE-GROTESK-LICENSE.txt)
+is preserved. Third-party dependencies and optional development-tool assets retain
+their own applicable licenses, which should be reviewed before redistribution.

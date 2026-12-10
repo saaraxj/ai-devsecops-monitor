@@ -25,15 +25,15 @@ the API-key Developer API used in a standalone request.
 
 These changes fix confirmed implementation gaps. The exact exception behind the
 reported Windows failure is still unknown until the new sanitized log or live
-diagnostic identifies it. No successful live Gemini request was made in the
-unavailable cloud computer. Mocked responses belong exclusively to tests.
+diagnostic identifies it. Automated protocol tests use mocked SDK responses;
+live compatibility requires staged probes in the actual backend environment.
 
 ## Model and SDK compatibility
 
 The configurable default is now **gemini-3.5-flash-lite**. Existing .env files are
 not rewritten; update GEMINI_MODEL yourself if they contain an older default.
-No automatic model fallback hides errors. Google documents native function calling
-and structured output for this model. The application keeps model sampling and
+No automatic model fallback hides errors. The application requires native function calling
+and structured output; verify those stages for your configured model/account. The application keeps model sampling and
 thinking defaults instead of forcing a legacy thinking budget.
 
 Backend compatibility floors are langchain-google-genai 4.5.4, langchain-core
@@ -43,8 +43,8 @@ your installed environment or project has working model access. The diagnostic
 reports actual installed versions. Upgrade the **backend venv**, not a different
 global Python. Keep LangGraph and all current monitoring requirements installed.
 
-Sources: [Google model capabilities](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite),
-[LangChain native history/signatures and JSON output](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai),
+Sources: [Google GenAI SDK](https://github.com/googleapis/python-genai),
+[LangChain Google GenAI integration](https://github.com/langchain-ai/langchain-google/tree/main/libs/genai),
 [upstream integration dependencies](https://github.com/langchain-ai/langchain-google/blob/master/libs/genai/pyproject.toml).
 The 4.5.4 floor also handles current Developer API reroutes of older 2.5 model IDs.
 Access, rate limits, endpoints and availability remain project-specific.
@@ -243,7 +243,7 @@ Do not enable verbose SDK/HTTP tracing to obtain these diagnostics.
 Opaque native model messages live only in the per-investigation provider instance,
 not SQLite, backend logs or frontend results. Previously collected, redacted tool
 evidence remains durable after any failure. Approvals, parameter validation, source
-allowlists, execution budgets and all M1–M4 monitoring behavior stay enforced.
+allowlists, execution budgets and monitoring behavior stay enforced.
 
 ## Regression checks and limits
 
