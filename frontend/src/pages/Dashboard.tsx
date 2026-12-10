@@ -4,7 +4,7 @@ import { CircleStop, Play, RefreshCw, Search } from 'lucide-react'
 import type { MonitoringMode } from '../components/Sidebar'
 import { PageLayout } from '../components/AppShell'
 import { ReportProgress } from '../components/ReportProgress'
-import { MetricChart } from '../components/MetricChart'
+import { MonitoringWorkbench } from '../components/MonitoringWorkbench'
 import { useSessionStream } from '../hooks/useSessionStream'
 import { api, errorMessage, type ProcessInfo, type Session } from '../services/api'
 
@@ -89,7 +89,8 @@ export default function Dashboard({ onModeChange, onOpenReport, initialSession }
 
       {session && session.state !== 'running' && <ReportProgress mode="process" sessionId={session.id} onOpen={() => onOpenReport?.(session.id)} />}
       <section className="panel mt-7" aria-labelledby="target-heading" aria-busy={loading}>
-        <div className="flex items-center justify-between gap-3 mb-5"><h2 id="target-heading">Target process</h2>
+        <details className="capture-setup" open={!session}><summary id="target-heading">Capture setup{session ? ` · ${session.process_name} · PID ${session.pid}` : ' · choose a target process'}</summary>
+        <div className="flex items-center justify-between gap-3 mb-5 mt-3"><h2>Target process</h2>
           <button className="button-secondary" onClick={() => void refreshProcesses()} disabled={loading}>
             <RefreshCw size={15} className={loading ? 'is-spinning' : undefined} />{loading ? 'Loading…' : 'Refresh processes'}</button></div>
         <div className="process-controls">
@@ -110,11 +111,12 @@ export default function Dashboard({ onModeChange, onOpenReport, initialSession }
           <button className="button-primary" onClick={() => void start()}
             disabled={!target || running || busy || !Number.isFinite(interval) || interval < 0.2 || interval > 60}>
             <Play size={16} />Start monitoring</button>
-          <button className="button-secondary" onClick={() => void stop()} disabled={!running || busy}>
-            <CircleStop size={16} />Stop</button>
+
         </div>
         {!loading && !filtered.length && <p className="muted mt-3">No accessible processes match this search.</p>}
-        <p className="muted text-xs mt-4">CPU is primed before collection. The first sample arrives after one interval.</p>
+        <p className="muted text-xs mt-4">CPU is primed before collection. The first sample arrives after one interval.</p></details>
+        <div className="capture-toolbar"><span className="muted">{running ? 'Recording measured process telemetry' : session ? 'Saved capture · original measurements retained' : 'Ready for a new capture'}</span>
+          <button className="button-secondary" onClick={() => void stop()} disabled={!running || busy}><CircleStop size={16} />Stop</button></div>
       </section>
 
       <section className="session-strip" aria-label="Session status">
@@ -124,11 +126,7 @@ export default function Dashboard({ onModeChange, onOpenReport, initialSession }
         <div><span className="label">STREAM</span><strong><StatusBadge value={connection} /></strong></div>
       </section>
 
-      <div className="chart-grid">
-        <MetricChart title="CPU utilization" unit="%" field="cpu_percent" color="#087f8c" metrics={metrics} />
-        <MetricChart title="Resident memory" unit="MiB" field="rss_bytes" color="#6854c6" metrics={metrics} />
-        <MetricChart title="Threads" unit="threads" field="threads" color="#b26720" metrics={metrics} />
-      </div>
+      <MonitoringWorkbench key={session?.id ?? 'ready'} metrics={metrics} scope={`process-${session?.id ?? 'ready'}`} />
       <p className="muted text-xs mt-3">{metrics.length ? `Latest sample: ${new Date(metrics.at(-1)!.timestamp).toLocaleString()} · Process status: ${metrics.at(-1)!.process_status}` : 'No samples collected yet.'}
         {' '}Charts retain the latest 300 samples; all samples persist in SQLite. Process CPU can exceed 100% across cores.</p>
 
@@ -136,7 +134,7 @@ export default function Dashboard({ onModeChange, onOpenReport, initialSession }
         <div className="flex items-center justify-between mb-4 gap-3"><h2 id="history-heading">Session history</h2>
           <span className="muted text-sm">{historyTotal} sessions</span></div>
         {!history.length ? <p className="muted py-6">No sessions yet. Start monitoring a process to create one.</p> :
-          <div className="overflow-x-auto"><table><thead><tr><th>Process / PID</th><th>Started</th><th>Interval</th><th>Status</th><th>Details</th></tr></thead>
+          <div tabIndex={0} className="overflow-x-auto"><table><thead><tr><th>Process / PID</th><th>Started</th><th>Interval</th><th>Status</th><th>Details</th></tr></thead>
             <tbody>{history.map(item => <tr key={item.id}>
               <td>{item.process_name}<span className="muted ml-2">{item.pid}</span></td>
               <td>{new Date(item.started_at).toLocaleString()}</td><td>{item.sample_interval_seconds}s</td>

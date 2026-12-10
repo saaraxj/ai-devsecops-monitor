@@ -24,7 +24,7 @@ export function ReportDocument({ preview }: { preview: ReportPreview }) {
             <small>{card.detail} <span>[{card.reference}]</span></small></div>)}</div>}
         {part.paragraphs.map((paragraph, index) => <p className="report-prose" key={index}>{paragraph}</p>)}
         {part.tables.filter(table => table.rows.length).map((table, index) =>
-          <div className="report-table" key={index}><h3>{table.title}</h3>{table.note && <p className="muted text-sm mt-2">{table.note}</p>}<div className="overflow-x-auto"><table>
+          <div className="report-table" key={index}><h3>{table.title}</h3>{table.note && <p className="muted text-sm mt-2">{table.note}</p>}<div tabIndex={0} className="overflow-x-auto"><table>
             <thead><tr>{table.columns.map((column, i) => <th key={i} scope="col">{column}</th>)}</tr></thead>
             <tbody>{table.rows.map((row, r) => <tr key={r}>{row.map((cell, c) => <td key={c}>{table.title === 'Prioritized actions' && c === 0
                 ? <span className={`report-badge priority-${cell.split(' · ')[1]}`}>{cell}</span> : cell}</td>)}</tr>)}</tbody>
@@ -52,7 +52,7 @@ export function ReportDocument({ preview }: { preview: ReportPreview }) {
           {!!item.uncertainties?.length && <ul className="text-sm list-disc pl-5 mt-3">{item.uncertainties.map((value, i) => <li key={i}>Uncertainty: {value}</li>)}</ul>}
           {!!item.verification_steps?.length && <details className="mt-3 text-sm"><summary>Verification steps</summary><ol className="list-decimal pl-5 mt-2">{item.verification_steps.map((value, i) => <li key={i}>{value}</li>)}</ol></details>}
           {item.significance && <p className="report-prose"><strong>Why it matters: </strong>{item.significance}</p>}
-          {!!item.evidence?.length && <div className="overflow-x-auto"><table><thead><tr><th>Measured evidence</th><th>Recorded value</th></tr></thead>
+          {!!item.evidence?.length && <div tabIndex={0} className="overflow-x-auto"><table><thead><tr><th>Measured evidence</th><th>Recorded value</th></tr></thead>
             <tbody>{item.evidence.map(([key, value], i) => <tr key={i}><td>{key}</td><td>{value}</td></tr>)}</tbody></table></div>}
         </div>)}
         {(part.title === 'Technical Appendix' || part.title === 'Key Statistics and Diagnostic Limitations') && <TechnicalEvidence preview={preview} />}
@@ -75,10 +75,10 @@ function TechnicalEvidence({ preview }: { preview: ReportPreview }) {
     <summary>Detailed technical evidence · redacted saved records</summary>
     <p className="muted text-sm mt-3">Original identifiers, model metadata, thresholds and bounded tool records. These source records are distinct from AI interpretations.</p>
     <h3 className="mt-4">Report and session provenance</h3>
-    <pre className="evidence-json mt-2">{JSON.stringify({ report: preview.report, session: snapshot.session, summary: snapshot.summary, analysis: snapshot.analysis, references: (preview.presentation ?? snapshot.presentation)?.references }, null, 2)}</pre>
+    <pre tabIndex={0} className="evidence-json mt-2">{JSON.stringify({ report: preview.report, session: snapshot.session, summary: snapshot.summary, analysis: snapshot.analysis, references: (preview.presentation ?? snapshot.presentation)?.references }, null, 2)}</pre>
     <h3 className="mt-4">Original anomaly evidence</h3>
-    <pre className="evidence-json mt-2">{JSON.stringify(snapshot.anomalies, null, 2)}</pre>
+    <pre tabIndex={0} className="evidence-json mt-2">{JSON.stringify(snapshot.anomalies, null, 2)}</pre>
     <h3 className="mt-4">Original investigation, tool evidence and approvals</h3>
-    <pre className="evidence-json mt-2">{JSON.stringify(snapshot.investigation, null, 2)}</pre>
+    <pre tabIndex={0} className="evidence-json mt-2">{JSON.stringify(snapshot.investigation, null, 2)}</pre>
   </details>
 }

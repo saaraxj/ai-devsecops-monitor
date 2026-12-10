@@ -60,7 +60,7 @@ it('withholds score/current insights on disconnection while preserving labelled 
   vi.mocked(useHomeOverview).mockReturnValue({ ...state(), error: 'Cannot reach the backend' })
   render(<HomeDashboard {...handlers()} />)
   expect(screen.getByRole('alert')).toHaveTextContent('Cannot reach the backend')
-  expect(screen.getByRole('meter', { name: 'PC performance score' })).not.toHaveAttribute('aria-valuenow')
+  expect(screen.getByRole('img', { name: 'PC performance score' })).not.toHaveAttribute('aria-valuenow')
   expect(screen.getByText('Current insights need fresh', { exact: false })).toBeVisible()
   expect(screen.getByText('Recorded historical CPU spike.')).toBeVisible()
 })

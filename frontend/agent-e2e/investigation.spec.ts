@@ -27,6 +27,8 @@ for (const mode of ['process', 'system'] as const) {
     await expect(page.getByRole('status')).toHaveText('awaiting_approval')
     await expect(page.getByText('Stored measurements retrieved by the real tool.')).toBeVisible()
     await expect(page.getByLabel('Tool execution evidence')).toContainText('get session metrics')
+    await page.getByRole('link', { name: /Evidence/ }).first().click()
+    await expect(page.getByLabel('Tool execution evidence').getByRole('heading', { name: /get session metrics/ })).toBeVisible()
     await expect(page.getByRole('meter', { name: 'Data Quality Score', exact: true })).toBeVisible()
     await expect(page.getByRole('meter', { name: 'Behavioural Interpretation Confidence', exact: true })).toBeVisible()
     await expect(page.getByRole('meter', { name: 'Root Cause Evidence Score', exact: true })).toBeVisible()

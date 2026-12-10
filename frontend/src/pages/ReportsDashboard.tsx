@@ -140,7 +140,7 @@ export default function ReportsDashboard({ onModeChange, initialSelection }: {
       {report?.status === 'completed' && !preview && !error && <p className="muted mt-5">Loading report preview…</p>}
       {preview && <ReportDocument preview={preview} />}
       <section className="panel mt-5" id="report-history"><h2>Report history · {total}</h2>
-        {!history.length ? <p className="muted mt-3">No reports for this capture yet.</p> : <div className="overflow-x-auto mt-3"><table><thead><tr><th>Version</th><th>Created</th><th>Status</th><th>Preview</th></tr></thead><tbody>
+        {!history.length ? <p className="muted mt-3">No reports for this capture yet.</p> : <div tabIndex={0} className="overflow-x-auto mt-3"><table><thead><tr><th>Version</th><th>Created</th><th>Status</th><th>Preview</th></tr></thead><tbody>
           {history.map(item => <tr key={item.id}><td>{item.version}</td><td>{reportTime(item.created_at)}</td><td><StatusBadge value={item.status} /></td><td><button className="text-button" aria-label={'View report ' + item.id} onClick={() => { setSelectedId(item.id); setReport(undefined); setPreview(undefined); setRefresh(value => value + 1) }}>View</button></td></tr>)}
         </tbody></table></div>}
         {total > 25 && <div className="flex gap-3 mt-3"><button className="button-secondary" disabled={!offset} onClick={() => setOffset(offset - 25)}>Previous reports</button><button className="button-secondary" disabled={offset + 25 >= total} onClick={() => setOffset(offset + 25)}>Older reports</button></div>}

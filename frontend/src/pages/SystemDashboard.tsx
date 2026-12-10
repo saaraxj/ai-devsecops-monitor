@@ -130,7 +130,7 @@ export default function SystemDashboard({ onModeChange, onOpenReport, initialSes
         <h2 id="counter-heading">Network &amp; disk counters</h2>
         <p className="muted text-xs mt-2">Raw counters are cumulative host counters. Session deltas sum valid intervals;
           {session?.counter_coverage.length ? ' totals are partial because coverage was lost.' : ' totals cover observed intervals only.'}</p>
-        <details className="mt-4"><summary>Explore raw counters and session deltas</summary><div className="overflow-x-auto mt-4"><table><thead><tr><th>Counter / unit</th><th>Raw cumulative</th><th>Session delta</th></tr></thead>
+        <details className="mt-4"><summary>Explore raw counters and session deltas</summary><div tabIndex={0} className="overflow-x-auto mt-4"><table><thead><tr><th>Counter / unit</th><th>Raw cumulative</th><th>Session delta</th></tr></thead>
           <tbody>{[
             ['Sent bytes', 'network_bytes_sent', 'network', 'bytes_sent'],
             ['Received bytes', 'network_bytes_recv', 'network', 'bytes_recv'],
@@ -153,7 +153,7 @@ export default function SystemDashboard({ onModeChange, onOpenReport, initialSes
       </section>
       <section className="panel mt-7" aria-labelledby="storage-heading">
         <h2 id="storage-heading">Mounted storage capacity</h2>
-        <div className="overflow-x-auto mt-4"><table><thead><tr><th>Volume</th><th>Total MiB</th><th>Used MiB</th><th>Available MiB</th><th>Used %</th></tr></thead>
+        <div tabIndex={0} className="overflow-x-auto mt-4"><table><thead><tr><th>Volume</th><th>Total MiB</th><th>Used MiB</th><th>Available MiB</th><th>Used %</th></tr></thead>
           <tbody>{(latest?.storage ?? info?.storage ?? []).map(volume => <tr key={volume.mountpoint}>
             <td>{volume.mountpoint}</td><td>{value(volume.total_bytes, 1024 ** 2)}</td>
             <td>{value(volume.used_bytes, 1024 ** 2)}</td><td>{value(volume.free_bytes, 1024 ** 2)}</td>
@@ -161,7 +161,7 @@ export default function SystemDashboard({ onModeChange, onOpenReport, initialSes
       </section>
       <section className="panel mt-7" id="system-sessions" aria-labelledby="system-history-heading">
         <div className="flex justify-between gap-3"><h2 id="system-history-heading">System session history</h2><span className="muted text-sm">{total} sessions</span></div>
-        {!history.length ? <p className="muted mt-4">No system sessions yet.</p> : <div className="overflow-x-auto mt-4"><table><thead><tr><th>Started</th><th>Status</th><th>Interval</th><th>Details</th></tr></thead>
+        {!history.length ? <p className="muted mt-4">No system sessions yet.</p> : <div tabIndex={0} className="overflow-x-auto mt-4"><table><thead><tr><th>Started</th><th>Status</th><th>Interval</th><th>Details</th></tr></thead>
           <tbody>{history.map(item => <tr key={item.id}><td>{new Date(item.started_at).toLocaleString()}</td>
             <td><StatusBadge value={item.state} /></td><td>{item.sample_interval_seconds}s</td><td><button className="text-button"
               disabled={busy || (running && item.id !== session?.id)} onClick={() => setSession(item)}

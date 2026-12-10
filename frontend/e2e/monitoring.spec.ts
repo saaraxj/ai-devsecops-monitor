@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('entry file shows startup guidance before JavaScript runs', async ({ browser }) => {
@@ -15,7 +16,7 @@ test('renders with connection errors and recovers when the backend returns', asy
   page.on('pageerror', error => errors.push(error.message))
   await page.route('**/api/**', route => route.abort('connectionrefused'))
   await page.goto('/')
-  await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
+  await navigate(page, 'Application Monitoring')
   await expect(page.getByRole('heading', { name: 'Live monitoring' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('Cannot reach the backend')
   await expect(page.getByLabel('CPU utilization chart')).toBeVisible()
@@ -35,7 +36,7 @@ test('reports an HTML API response without crashing the dashboard', async ({ pag
     status: 200, contentType: 'text/html', body: '<html><body>Incorrect SPA fallback</body></html>',
   }))
   await page.goto('/')
-  await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
+  await navigate(page, 'Application Monitoring')
   await expect(page.getByRole('heading', { name: 'Live monitoring' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('unexpected response')
   await expect(page.getByRole('button', { name: 'Start monitoring' })).toBeDisabled()
@@ -52,7 +53,7 @@ test('collects real process metrics through the browser and persists Stop', asyn
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/')
-  await page.getByRole('button', { name: 'Application Monitoring', exact: true }).click()
+  await navigate(page, 'Application Monitoring')
   await page.getByLabel('Running process').selectOption(`${target.pid}:${target.create_time}`)
   await page.getByLabel('Interval (seconds)').fill('0.2')
   await page.getByRole('button', { name: 'Start monitoring' }).click()
@@ -71,6 +72,7 @@ test('collects real process metrics through the browser and persists Stop', asyn
   expect(metrics.items[0].threads).toBeGreaterThanOrEqual(1)
   await page.screenshot({ path: 'test-results/dashboard-desktop.png', fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByText(/^Capture setup/).click()
   await expect(page.getByRole('button', { name: 'Start monitoring' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.screenshot({ path: 'test-results/dashboard-mobile.png', fullPage: true })

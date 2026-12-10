@@ -139,7 +139,7 @@ export default function AnalyticsDashboard({ view, onModeChange, initialSelectio
       {analysis?.status === 'running' && analysis.summary.sample_count !== undefined &&
         <p className="muted mt-3">Showing the previous completed result while analysis runs.</p>}
       {analysis?.generated_at && <details className="mt-3 text-sm"><summary>Thresholds used for this result</summary>
-        <pre className="overflow-x-auto mt-2 text-xs">{JSON.stringify(analysis.config, null, 2)}</pre></details>}
+        <pre tabIndex={0} className="overflow-x-auto mt-2 text-xs">{JSON.stringify(analysis.config, null, 2)}</pre></details>}
       {view === 'analytics' && analysis?.summary.sample_count !== undefined && <>
         <section className="session-strip" aria-label="Session analytics summary">
           <div><span className="label">SAMPLES</span><strong>{analysis.summary.sample_count}</strong></div>
@@ -149,11 +149,14 @@ export default function AnalyticsDashboard({ view, onModeChange, initialSelectio
         </section>
         <div className="mt-5"><label htmlFor="history-field">Historical metric</label><select id="history-field" value={field} onChange={event => setField(event.target.value)}>
           {Object.entries(analysis.summary.metrics ?? {}).map(([name, stat]) => <option key={name} value={name}>{metricLabel(name)} ({stat.unit})</option>)}</select></div>
+        {analysis.summary.metrics?.[field] && <div className="analysis-readings" aria-label="Selected metric statistics">{([
+          ['Sample mean', analysis.summary.metrics[field].mean], ['95th percentile', analysis.summary.metrics[field].p95], ['Observed peak', analysis.summary.metrics[field].max],
+        ] as const).map(([label, value]) => <div key={label}><span>{label}</span><strong>{format(value)}<small>{analysis.summary.metrics?.[field]?.unit}</small></strong></div>)}</div>}
         <HistoryChart analysis={analysis} field={field} anomalies={anomalies} />
         <section className="panel mt-5"><div className="flex items-center gap-2"><h2>Statistics and trends</h2><HelpTip label="statistics">Mean is the average observed value. P95 means 95% of recorded values fall at or below this number. Missing values are excluded, not counted as zero.</HelpTip></div>
           <p className="muted text-xs mt-2">Mean is the observed sample mean. Time mean weights valid intervals; growth is a fitted per-second slope.
             Rates are weighted over their measured intervals. Cumulative counters use deltas below.</p>
-          <div className="overflow-x-auto mt-4"><table><thead><tr><th>Metric / unit</th><th>Mean</th><th>Time mean</th><th>Min</th><th>Peak</th><th>P95</th><th>Net change</th><th>Growth / s</th><th>Trend</th><th>Missing</th></tr></thead>
+          <div tabIndex={0} className="overflow-x-auto mt-4"><table><thead><tr><th>Metric / unit</th><th>Mean</th><th>Time mean</th><th>Min</th><th>Peak</th><th>P95</th><th>Net change</th><th>Growth / s</th><th>Trend</th><th>Missing</th></tr></thead>
             <tbody>{Object.entries(analysis.summary.metrics ?? {}).map(([name, stat]) => <tr key={name}>
               <td>{name.replaceAll('_', ' ')}<br /><span className="muted">{stat.unit} · {stat.scope}</span></td>
               <td>{format(stat.mean)}</td><td>{format(stat.time_weighted_mean)}</td><td>{format(stat.min)}</td>
@@ -163,20 +166,24 @@ export default function AnalyticsDashboard({ view, onModeChange, initialSelectio
           <p className="muted text-xs mt-3">Measured interval seconds: min {format(analysis.summary.sampling?.min_seconds)} · mean {format(analysis.summary.sampling?.mean_seconds)} · max {format(analysis.summary.sampling?.max_seconds)}</p>
         </section>
         <section className="panel mt-5"><h2>Known counter deltas</h2>
-          <div className="overflow-x-auto mt-3"><table><thead><tr><th>Scope</th><th>Counter</th><th>Unit</th><th>Measured change</th></tr></thead>
+          <div tabIndex={0} className="overflow-x-auto mt-3"><table><thead><tr><th>Scope</th><th>Counter</th><th>Unit</th><th>Measured change</th></tr></thead>
             <tbody>{counterRows.map(item => <tr key={`${item.scope}:${item.name}`}><td>{item.scope}</td><td>{item.name}</td><td>{item.unit}</td><td>{format(item.measured)}</td></tr>)}</tbody></table></div>
           <ul className="list-disc pl-5 mt-3 muted text-sm">{analysis.summary.caveats?.map(note => <li key={note}>{note}</li>)}</ul></section>
       </>}
       <section className="panel mt-5" aria-label="Detected anomalies"><div className="section-heading"><div><p className="eyebrow">DETECTION RESULTS</p><h2>Detected anomalies · {totalAnomalies}</h2></div><span className="subtle-badge">Rule-based + Isolation Forest</span></div>
+        {!!anomalies.length && <><p className="muted text-xs mt-4">Severity distribution on this loaded result page · select a level to filter</p><div className="finding-overview">{['critical', 'high', 'medium', 'low'].map(level => {
+          const count = anomalies.filter(item => item.severity.toLowerCase() === level).length
+          return <button key={level} className={`finding-summary finding-${level}`} aria-pressed={severity === level} onClick={() => setSeverity(severity === level ? 'all' : level)}><span>{level}</span><strong>{count}</strong><span className="finding-share" aria-hidden="true"><i style={{ width: `${count / anomalies.length * 100}%` }} /></span><small>{count} of {anomalies.length} loaded findings</small></button>
+        })}</div></>}
         {!!anomalies.length && <div className="finding-filters mt-4"><div><label htmlFor="finding-search">Search this result page</label><input id="finding-search" placeholder="Finding, explanation or method" value={findingSearch} onChange={event => setFindingSearch(event.target.value)} /></div>
           <div><label htmlFor="finding-severity">Severity</label><select id="finding-severity" value={severity} onChange={event => setSeverity(event.target.value)}><option value="all">All severities</option>{['low', 'medium', 'high', 'critical'].map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></div><span className="muted text-xs">{visibleAnomalies.length} of {anomalies.length} on this page</span></div>}
         <p className="muted text-xs mt-2">{analysis?.ml_status.reason ?? analysis?.ml_status.inference ?? 'ML detection not evaluated yet.'} Rule-based detection is independent of ML availability.</p>
         {!anomalies.length ? <p className="muted py-5">No anomalies in this result page. This does not establish that the application is issue-free.</p> :
-          <div className="overflow-x-auto mt-4"><table><thead><tr><th>Timestamp / end</th><th>Severity</th><th>Method</th><th>Finding / evidence</th><th>ML score</th></tr></thead>
+          <div tabIndex={0} className="overflow-x-auto mt-4"><table><thead><tr><th>Timestamp / end</th><th>Severity</th><th>Method</th><th>Finding / evidence</th><th>ML score</th></tr></thead>
             <tbody>{visibleAnomalies.map(item => <tr key={item.id}><td>{new Date(item.timestamp).toLocaleString()}<br />{new Date(item.ended_at).toLocaleTimeString()}</td>
               <td><StatusBadge value={item.severity} /></td><td>{item.method}</td>
               <td className="anomaly-description"><strong>{item.kind.replaceAll('_', ' ')}</strong><p>{item.explanation}</p>
-                <details className="mt-2"><summary>Measured evidence / thresholds</summary><pre className="overflow-x-auto text-xs">{JSON.stringify(item.evidence, null, 2)}</pre></details></td>
+                <details className="mt-2"><summary>Measured evidence / thresholds</summary><pre tabIndex={0} className="overflow-x-auto text-xs">{JSON.stringify(item.evidence, null, 2)}</pre></details></td>
               <td>{format(item.ml_score)}</td></tr>)}</tbody></table></div>}
         {!!anomalies.length && !visibleAnomalies.length && <p className="empty-state">No findings match these filters. Try another severity or search.</p>}
         {totalAnomalies > 100 && <div className="flex gap-3 mt-3"><button className="button-secondary" disabled={!offset} onClick={() => setOffset(offset - 100)}>Previous anomalies</button>

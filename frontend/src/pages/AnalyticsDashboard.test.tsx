@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import AnalyticsDashboard from './AnalyticsDashboard'
@@ -83,6 +83,13 @@ it('filters only the current anomaly page by severity and text, and can clear th
   const user = userEvent.setup()
   render(<AnalyticsDashboard view="anomalies" />)
   await screen.findByText('CPU remained above its measured threshold.')
+  const high = screen.getByRole('button', { name: /^high /i })
+  expect(within(high).getByText('1 of 1 loaded findings')).toBeInTheDocument()
+  await user.click(high)
+  expect(screen.getByLabelText('Severity', { exact: true })).toHaveValue('high')
+  expect(screen.getByText('CPU remained above its measured threshold.')).toBeVisible()
+  await user.click(high)
+  expect(screen.getByLabelText('Severity', { exact: true })).toHaveValue('all')
   await user.selectOptions(screen.getByLabelText('Severity', { exact: true }), 'low')
   expect(screen.queryByText('CPU remained above its measured threshold.')).not.toBeInTheDocument()
   expect(screen.getByText('No findings match these filters.', { exact: false })).toBeVisible()
