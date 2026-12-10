@@ -1,4 +1,4 @@
-# Milestone 4 live Gemini diagnostics
+# Live Gemini diagnostics
 
 A valid key and a successful text-only request do not establish native tool or JSON
 schema compatibility. Use the **same backend Python environment and .env** as
@@ -154,12 +154,9 @@ confidence, unsafe actions and out-of-bounds action parameters remain rejected.
 Session-scoped evidence validation and explicit approval still execute afterward.
 There is no fallback to text-only output, invented conclusions or another model.
 
-From the repository root, on the existing PR branch:
+From the repository root, after updating your checkout:
 
 ```powershell
-git fetch origin
-git switch fix/gemini-integration
-git pull --ff-only
 cd backend
 .\.venv\Scripts\python.exe -m pip install --upgrade -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pip check
@@ -264,8 +261,6 @@ construction, independent stages and no-key/versions-only behavior.
 .\.venv\Scripts\python.exe -m bandit -r app -q
 ```
 
-This task's cloud computer failed to provision. Local commands and live provider
-requests could not run there; actual CI outcomes are reported separately in the PR.
 CI's mocked-provider tests establish request construction and safeguards, not live
 Gemini compatibility for a particular account. Run the above probes locally before
-claiming live integration success. No master specification or Milestone 5 changes.
+claiming live integration success.

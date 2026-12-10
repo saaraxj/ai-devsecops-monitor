@@ -210,8 +210,6 @@ tempCodeRunnerFile.py
 # AppMonitor local artifacts and secrets
 node_modules/
 *.tsbuildinfo
-.env.*
-!.env.example
 *.db
 *.db-*
 *.sqlite*
@@ -234,3 +232,54 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local credentials and authentication state (never application configuration)
+.aws/
+.ssh/
+.netrc
+.git-credentials
+.npmrc
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Keep shareable environment templates, including named variants
+!.env.*.example
+
+# Generated data, exports and trained models; retain empty dataset scaffolding
+/datasets/raw/*
+!/datasets/raw/.gitkeep
+/datasets/processed/*
+!/datasets/processed/.gitkeep
+/datasets/generated/*
+!/datasets/generated/.gitkeep
+/reports/
+/artifacts/
+*.pkl
+*.pickle
+*.joblib
+*.skops
+*.onnx
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.keras
+*.safetensors
+
+# Frontend/tool caches, coverage and local packaging outputs
+.vite/
+.vitest/
+.eslintcache
+coverage/
+*.tgz
+
+# Editor/OS scratch files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

@@ -13,26 +13,26 @@ M1–M5, including the Gemini schema fixes and redesigned reports, are merged an
 locally tested by the user. M6 adds final integration checks, reliability fixes,
 security auditing and reproducible demonstrations. Current results and remaining
 Windows/live-provider acceptance steps are in
-[the M6 validation record](docs/MILESTONE_6_VALIDATION.md).
+[the consolidated validation notes](docs/README_NOTES.md#historical-validation-and-remaining-acceptance).
 The master specification remains unchanged.
 
 M7.1 adds a shared visual system across the seven existing pages, collapsible
 navigation, persistent Light/Dark/System themes and interactive metric/history
 charts. Appearance controls are in Settings and the header. Active captures survive
-navigation and theme changes. See [M7.1 changes and validation](docs/MILESTONE_7_1.md).
+navigation and theme changes. See [interface notes](docs/README_NOTES.md#interface-and-design-contract).
 
 Home is now the landing page. It shows transient read-only CPU/RAM/storage/network
 snapshots, a disclosed deterministic headroom score, measured insights and recent
 activity. It does not start or save a monitoring session. Choose a quick action to
 record a capture explicitly. Change the optional greeting name in **Settings →
 Dashboard Personalization**; existing device preferences are retained.
-[M7.2 methodology and validation](docs/MILESTONE_7_2.md).
+[Home methodology](docs/README_NOTES.md#home-and-headroom).
 
 M7.3 extends investigations with full-capture temporal/cross-metric evidence,
 original ML baseline comparisons, ranked hypotheses, measured next steps and
 three transparent evidence-support scores. Optional workload context stays
 unverified, and unsupported structured claims are withheld. See
-[M7.3 methodology, validation and live-provider limits](docs/MILESTONE_7_3.md).
+[investigation methodology and live-provider limits](docs/README_NOTES.md#investigations-and-evidence-support).
 
 ## Features
 
@@ -222,7 +222,7 @@ time/units; original metric PNGs and full-precision CSV remain downloadable.
 Typical complete fixtures take 5–8 pages, with adaptive length for complex captures.
 Full technical evidence remains expandable in the dashboard. Missing scores stay
 unavailable, and older report versions retain their original layouts and bytes.
-See [M7.4 implementation and validation](docs/MILESTONE_7_4.md).
+See [report implementation notes](docs/README_NOTES.md#reports-and-saved-artifacts).
 
 History survives backend restarts. Graceful shutdown stops captures, cancels
 outstanding report/investigation jobs and waits for analytics. An unclean restart
@@ -310,7 +310,7 @@ M6 CI runs Linux **and Windows** backend tests, frontend lint/tests/build,
 all three browser suites, real PDF example rendering/text-bounds checks, Bandit,
 repository-local Semgrep rules and its actual agent adapter, pip check, resolved
 Python vulnerability auditing and npm audit. Defining a workflow is not proof
-of passing it: see [actual results](docs/MILESTONE_6_VALIDATION.md).
+of passing it: see [historical results and acceptance limits](docs/README_NOTES.md#historical-validation-and-remaining-acceptance).
 pip check validates compatibility; pip-audit separately checks known advisories.
 
 Bounded performance/restart and scenario validation, from backend:
@@ -333,7 +333,7 @@ settings; detector outputs and host activity are observations, not guaranteed
 ground-truth classifications. See the complete
 [Windows demonstration and acceptance guide](docs/DEMO_GUIDE.md) for normal/CPU/
 memory/thread/network/disk/error commands, AI setup, approval and PDF/CSV review.
-[The validation record](docs/MILESTONE_6_VALIDATION.md) includes isolated pip-audit
+[The validation notes](docs/README_NOTES.md#historical-validation-and-remaining-acceptance) include isolated pip-audit
 and optional Semgrep commands.
 
 ## Web Preview troubleshooting
@@ -375,15 +375,15 @@ backend/sample_apps/      bounded normal/CPU/memory/thread/network/disk/error de
 backend/scripts/          real PDF examples, performance/restart/security/demo validation
 backend/tests/            preserved M1–M5 regressions plus M6 integration cases
 datasets/                 optional raw/, generated/, processed/ directories
-docs/                     permanent specification, milestone records and demo guide
+docs/                     permanent specification, README source notes and demo guide
 .github/workflows/        CI, security, browser, performance and report review
 ```
 
 Local secrets, databases, dependencies, reports and user logs are ignored.
 Keep backups of your configured SQLite database and locally owned ML artifacts.
-See [implementation status](docs/IMPLEMENTATION_PLAN.md),
+See [implementation status](docs/README_NOTES.md#current-implementation-and-limits),
 [master specification](docs/CODEX_PROJECT_SPEC.md),
-[M3](docs/MILESTONE_3.md), [M4](docs/MILESTONE_4.md),
+[M3](docs/README_NOTES.md#analytics-and-baseline-methods), [M4](docs/README_NOTES.md#investigations-and-evidence-support),
 [Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md),
-[M5](docs/MILESTONE_5.md) and
-[report design](docs/MILESTONE_5_REPORT_DESIGN.md) for detailed contracts.
+[M5](docs/README_NOTES.md#reports-and-saved-artifacts) and
+[report design](docs/README_NOTES.md#reports-and-saved-artifacts) for detailed contracts.
