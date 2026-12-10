@@ -1,11 +1,11 @@
-# Monitoring API (review milestone)
+# Monitoring API
 
-Milestone 3 adds `/analytics`, `/anomalies`, and POST `/analyze` to both session
+Analytics adds `/analytics`, `/anomalies`, and POST `/analyze` to both session
 namespaces, plus model readiness/training at `/api/analytics/models/{process|system}`.
-See [Milestone 3 API and measurement methods](MILESTONE_3.md#api) for request
+See [API and measurement methods](README_NOTES.md#analytics-and-baseline-methods) for request
 bodies, asynchronous states, limits and model provenance.
 
-## Milestone 2 system endpoints
+## System endpoints
 
 Existing process endpoints and response schemas below are unchanged. System
 sessions use their own identity, history and metric tables; no synthetic PID is
@@ -40,10 +40,11 @@ unavailable counters/volumes add warnings without failing the other sources.
 
 The two system tables are initialized additively without changing existing tables.
 System shutdown commits a final sample; unclean restart marks running system rows
-interrupted while preserving previously persisted measurements and deltas. No
-analytics, anomalies, investigations or reports are scheduled in Milestone 2.
+interrupted while preserving previously persisted measurements and deltas.
+Stop queues analysis and automatic reports when configured; investigations require
+an explicit request.
 
-## Milestone 1 process endpoints
+## Process endpoints
 
 Base: `http://127.0.0.1:8000`. Interactive schemas: `/docs`. Intended for local use
 with a single backend worker; no authentication yet. Browser origins other than
@@ -90,11 +91,12 @@ state follows all samples, then normal close (1000). Missing sessions send error
 then close 1008; disallowed origins are rejected before acceptance. The stream
 reads SQLite every 250 ms, bounded to 200 records per batch; it does not create
 additional measurements. Reconnect with the last metric ID to avoid duplicates.
-There are no anomaly/agent messages in this milestone.
+Analysis and investigation status are retrieved through their separate APIs.
 
 States: `running`, `stopped`, `terminated` (exit/PID reuse), `error` (access denied
 or collection failure), `interrupted` (unclean backend restart). Stop returns only
-after pending sample persistence and state update. No reports/analysis scheduled.
+after pending sample persistence and state update, then analysis and automatic
+reports are queued when configured.
 
 Errors use FastAPI `detail`: 403 permission denied/browser origin, 404 unknown
 process/session, 409 stale PID/concurrency limit, 422 invalid request/query.
@@ -102,7 +104,7 @@ Inaccessible processes can be omitted from discovery; null usernames indicate
 unavailable metadata. Permissions may change between discovery and collection.
 
 
-## Home live snapshot (Milestone 7.2)
+## Home live snapshot
 
 `GET /api/home/snapshot` returns `scope: "system-wide"`, UTC `timestamp`, separate
 `storage_timestamp`, actual `interval_seconds`, nullable `cpu_percent`, `ram_percent`,
@@ -116,11 +118,11 @@ This additive GET reads the backend host, creates no monitoring session or job,
 and never starts analysis, training, AI or reports. Host sampling is shared/cached
 for five seconds; storage for 30 seconds. Active-session SELECTs run on each GET.
 The response sends `Cache-Control: no-store`; existing Origin checks apply. No
-snapshot is stored in SQLite. See MILESTONE_7_2.md for polling, timestamps, scoring
+snapshot is stored in SQLite. See [Home notes](README_NOTES.md#home-and-headroom) for polling, timestamps, scoring
 and bounded historical activity assembled from existing endpoints.
 
 
-## Saved-evidence reports (Milestone 7.4)
+## Saved-evidence reports
 
 The existing `POST /api/reports` body remains `{mode, session_id, regenerate?, use_ai?}`.
 `use_ai` is deprecated and accepted for compatibility; neither value initiates an
@@ -140,4 +142,35 @@ Existing metadata/history/preview and PDF/CSV/figure routes are unchanged. The
 `disk_rates` figures use the existing artifact route where relevant. Individual
 metric PNG names and raw CSV columns/values remain available. Full technical
 records/reference mappings remain expandable in the dashboard, outside the concise
-PDF. See MILESTONE_7_4.md for source and layout bounds.
+PDF. See [report notes](README_NOTES.md#reports-and-saved-artifacts) for source and layout bounds.
+
+| Method / route | Behavior |
+| --- | --- |
+| GET `/api/reports/status` | Configuration, waits and saved-evidence-only capability |
+| POST `/api/reports` | Queue/reuse a report; body `mode`, `session_id`, optional `regenerate` and deprecated `use_ai` |
+| GET `/api/reports?mode=process&session_id=ID&offset=0&limit=25` | History, optional session filter, maximum limit 100 |
+| GET `/api/reports/{id}` | Status, metadata and artifact references |
+| GET `/api/reports/{id}/preview` | Completed saved JSON snapshot |
+| GET `/api/reports/{id}/pdf` | Original PDF attachment |
+| GET `/api/reports/{id}/csv` | Original raw metric CSV attachment |
+| GET `/api/reports/{id}/figures/{name}` | Stored PNG |
+
+Generation is asynchronous and rejects running captures. Poll metadata until
+completed, error or interrupted. Preview/downloads require a completed report;
+missing artifacts return 404 and integrity failures return 409. `mode` is
+`process` or `system` and must match the session namespace.
+
+## Investigations and approval
+
+| Method / route | Behavior |
+| --- | --- |
+| GET `/api/investigations/status` | Configuration, aliases and budgets; no keys, paths or live connection claim |
+| POST `/api/investigations` | Start explicitly with `mode`, `session_id`, optional `anomaly_id` and `workload_context` |
+| GET `/api/investigations?mode=process&session_id=ID&offset=0&limit=25` | Filtered history, maximum limit 100 |
+| GET `/api/investigations/{id}` | Status, conclusion, transitions, approval and verification |
+| GET `/api/investigations/{id}/tools?offset=0&limit=25` | Ordered tool history, maximum limit 100 |
+| POST `/api/approvals/{id}/decision` | Only `{"decision":"approve"}` or `{"decision":"reject"}`; backend revalidates stored authorization |
+
+See [investigation notes](README_NOTES.md#investigations-and-evidence-support)
+for evidence, bounds, human approval and privacy limitations. The running backend's
+`/docs` is the complete generated schema reference.
