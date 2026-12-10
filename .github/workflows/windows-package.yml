@@ -1,0 +1,39 @@
+name: Windows standalone packaging
+
+on:
+  pull_request:
+    paths: ['backend/**', 'frontend/**', 'packaging/**', '.github/workflows/windows-package.yml']
+  push:
+    branches: ['feature/windows-executable']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build and smoke-test Windows x64 executable
+        shell: pwsh
+        run: ./packaging/build-windows.ps1 -PythonExe '${{ steps.python.outputs.python-path }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppMonitor-windows-x64-unsigned
+          path: |
+            dist/windows/AppMonitor.exe
+            dist/windows/AppMonitor.build.json
+          retention-days: 7
+          if-no-files-found: error

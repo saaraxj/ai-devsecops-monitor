@@ -236,14 +236,20 @@ class ToolRegistry:
         if source not in self.config.log_sources:
             return {"status": "denied", "error": "log_source_not_authorized"}
         path = self.config.log_sources[source]
-        if path.name.startswith(".env") or path.suffix.lower() in {
-            ".pem",
-            ".key",
-            ".p12",
-            ".pfx",
-            ".db",
-            ".sqlite",
-        }:
+        if (
+            path.name.lower() in {"instance.json", "gemini-key.dpapi"}
+            or path.name.lower().startswith(".env")
+            or path.suffix.lower()
+            in {
+                ".pem",
+                ".key",
+                ".p12",
+                ".pfx",
+                ".db",
+                ".sqlite",
+                ".dpapi",
+            }
+        ):
             return {"status": "denied", "error": "credential_or_database_file_not_a_log"}
         if any(part.lower() in {".git", ".aws", ".codex"} for part in path.parts):
             return {"status": "denied", "error": "credential_directory_not_a_log"}

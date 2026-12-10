@@ -6,6 +6,8 @@ import { PageLayout } from '../components/AppShell'
 import { analyticsError } from '../services/analyticsApi'
 import { investigationApi, type AgentAvailability } from '../services/investigationApi'
 import { reportApi, type ReportAvailability } from '../services/reportApi'
+import { DesktopControls } from '../components/DesktopControls'
+import { isDesktop } from '../services/desktopApi'
 
 export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mode: MonitoringMode) => void }) {
   const { theme, setTheme, motion, setMotion, displayName, setDisplayName } = usePreferences()
@@ -69,7 +71,7 @@ export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mo
           <tr><th>Authorized source aliases</th><td>{agent.capabilities.projects.join(', ') || 'None'}</td></tr>
           <tr><th>Bandit / Semgrep</th><td>{agent.capabilities.bandit_available ? 'Available' : 'Unavailable'} / {agent.capabilities.semgrep_available ? 'Available' : 'Unavailable'}</td></tr>
         </tbody></table></div>
-        <p className="muted text-sm mt-4">Credentials stay in backend/.env. The browser never edits or receives API keys. New investigations send bounded, redacted authorized evidence to Gemini and may consume provider quota.</p>
+        <p className="muted text-sm mt-4">{isDesktop() ? 'Credentials stay in Windows user-bound encrypted storage. Configure Gemini through the native AppMonitor dialog.' : 'Credentials stay in backend/.env.'} The browser never edits or receives API keys. New investigations send bounded, redacted authorized evidence to Gemini and may consume provider quota.</p>
       </section>}
       {reports && <section className="panel mt-5" aria-label="Report configuration"><h2>Automatic reports</h2>
         <p className="text-sm mt-3">After Stop: {reports.automatic ? 'enabled' : 'disabled'}. Reports reuse saved AI findings; they never request Gemini.</p>
@@ -77,9 +79,10 @@ export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mo
         {reports.reason && <p className="muted text-sm mt-3">{reports.reason}</p>}
         <p className="muted text-sm mt-3">Reports never approve actions. Review proposals in AI Investigation. Regenerate a report to include later investigation or approval findings; old versions stay unchanged.</p>
       </section>}
+      <DesktopControls />
       <section className="panel mt-5"><h2>Measurement scope and local setup</h2>
         <p className="text-sm mt-3">Measurements describe the computer running FastAPI. Process CPU is percent of one logical CPU and can exceed 100%. Network and disk totals describe the whole host; they are not attributed to an application.</p>
-        <p className="muted text-sm mt-3">Restart the backend after changing backend/.env. Use README and docs/DEMO_GUIDE.md for setup, source allowlists and Windows acceptance steps. Virtual memory, function timings and application HTTP latency are not collected by this monitor; missing optional counters remain unavailable.</p>
+        <p className="muted text-sm mt-3">{isDesktop() ? 'Use the AppMonitor window for secure Gemini configuration. Advanced desktop settings take effect after restarting the application.' : 'Restart the backend after changing backend/.env. Use README and docs/DEMO_GUIDE.md for setup, source allowlists and Windows acceptance steps.'} Virtual memory, function timings and application HTTP latency are not collected by this monitor; missing optional counters remain unavailable.</p>
       </section>
   </PageLayout>
 }

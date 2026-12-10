@@ -232,3 +232,23 @@ without regeneration can return the latest existing report. `use_ai` is accepted
 only for compatibility. Status/history responses are metadata; full saved content
 is retrieved separately through preview/artifact endpoints. Figure names must match
 the report's stored artifact references. Downloads never accept a filesystem path.
+
+## Standalone desktop controls
+
+These routes are installed **only by the standalone launcher**, not ordinary
+`app.main:app` development startup. They share the dashboard's loopback origin.
+
+| Method / route | Contract |
+| --- | --- |
+| GET `/api/desktop/status` | Desktop capability and non-secret credential notice; never a key or user path |
+| GET `/api/desktop/preferences` | Allowlisted persisted theme, motion, sidebar and optional greeting |
+| POST `/api/desktop/preferences` | `{ "key": "appmonitor.theme", "value": "light" }`; supported preference names/values only |
+| POST `/api/desktop/configure` | Empty object; opens a **native** credential dialog, never accepts or returns an API key |
+| POST `/api/desktop/shutdown` | Empty object; requests graceful shutdown, returns 202 |
+
+The native bootstrap establishes an HttpOnly same-site instance cookie. Browser
+mutations additionally require the exact Origin and `X-AppMonitor-Desktop: 1`.
+The launcher/CLI has a separate private capability for identity probes and stop;
+it is not a Gemini key. Responses are not cached. Reopen through the AppMonitor
+window if the browser's control session is missing or stale. See
+[Windows packaging and data/security details](WINDOWS_PACKAGING.md).

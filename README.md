@@ -39,6 +39,7 @@ analytics, bounded AI diagnostic tools and versioned PDF reports.
 - [Intelligent reports and PDF capabilities](#intelligent-reports-and-pdf-capabilities)
 - [Repository structure](#repository-structure)
 - [Installation](#installation)
+- [Windows standalone build](#windows-standalone-build)
 - [Configuration](#configuration)
 - [Usage](#usage)
 - [API reference](#api-reference)
@@ -435,6 +436,7 @@ ai-devsecops-monitor/
 │   ├── app/
 │   │   ├── api/          REST routes and WebSocket replay
 │   │   ├── core/         Runtime settings
+│   │   ├── desktop/      Optional launcher, secure native controls and user data
 │   │   ├── monitoring/   Process/system collectors and Home snapshots
 │   │   ├── analytics/    Statistics, rules and ML baselines
 │   │   ├── agents/       Gemini, LangGraph, tools, evidence checks and approval
@@ -454,6 +456,7 @@ ai-devsecops-monitor/
 │   └── package*.json
 ├── datasets/             Optional raw/generated/processed local data scaffolding
 ├── docs/                 API, methods, guides, verification and screenshots
+├── packaging/            Windows x64 recipe, build script and binary smoke harness
 └── .github/workflows/    Tests, security, report and performance checks
 ```
 
@@ -471,8 +474,9 @@ and local secrets are excluded by `.gitignore`.
 - Optional Gemini API access for investigations. Bandit is included with development
   requirements; Semgrep is an optional separate installation.
 
-This is a **source installation**. A packaged Windows executable is **not yet
-available**; packaging and distribution are future work.
+The commands below install from source. A Windows x64 standalone build recipe is
+also provided in [Windows standalone build](#windows-standalone-build). There is
+no published signed executable, installer or GitHub Release to download here.
 
 ```sh
 git clone https://github.com/saaraxj/ai-devsecops-monitor.git
@@ -535,9 +539,57 @@ an existing `.env` and history. Startup creates missing tables/additive nullable
 process-I/O columns; no reset is required. Dependency changes can make older
 baseline artifacts incompatible, requiring explicit retraining.
 
+## Windows standalone build
+
+The optional standalone launcher bundles FastAPI, the compiled React frontend,
+ML/reporting dependencies, runtime data and native controls into **`AppMonitor.exe`**.
+End users do not need Python, Node or a separately started backend. Build it on
+Windows 10/11 x64 with Python 3.12 x64 (including Tcl/Tk) and Node 22.12+ or 24 LTS:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-windows.ps1
+.\dist\windows\AppMonitor.exe
+```
+
+The script recreates a disposable `.build-venv`, installs pinned constraints,
+builds React, runs tests, freezes the executable and runs the supplied binary's
+smoke checks. Output is **`dist/windows/AppMonitor.exe`**, with a neighboring
+SHA-256/build manifest. Outputs and credentials are ignored by Git. The script
+does not publish a GitHub Release. See [full build/testing instructions and limits](docs/WINDOWS_PACKAGING.md).
+
+The launcher binds **127.0.0.1 only**, preferring 8765 and falling back to a free
+port. It holds an OS single-instance lock, waits for HTTP health, then opens the
+default browser. A repeated launch reopens the existing instance. The native window
+provides Open dashboard, secure Gemini configuration and Exit; closing a browser
+tab alone does not stop capture. CLI shutdown is also available:
+
+```powershell
+.\dist\windows\AppMonitor.exe --stop
+```
+
+Persistent data lives under **`%LOCALAPPDATA%\AppMonitorAI`**: SQLite holds captures,
+models and report artifacts; preferences/non-secret settings and rotating logs are
+separate files. Nothing writable depends on the executable directory or temporary
+extraction folder. Source-installation data is preserved and is not automatically
+moved; back up and transfer a closed database only when needed.
+
+Gemini keys are entered in a masked **native Windows dialog**, never in React or
+an HTTP request. Windows DPAPI encrypts them for the current user; no personal key
+is bundled, logged or stored in ordinary settings. The standalone launcher ignores
+ambient developer keys and does not load `.env`. Missing keys leave local monitoring,
+analytics and reports functional. Settings can request the native dialog and
+graceful shutdown with same-origin, per-instance controls.
+
+**Validation scope:** the local task environment is Linux, so native Windows
+executable/DPAPI/GUI validation must be observed separately. A Linux frozen headless
+check is not Windows validation. The Windows CI recipe builds and smoke-tests the
+actual `.exe` when it runs; a configured workflow alone is not a passing result.
+The build is unsigned; no installer or clean-machine compatibility certification
+is claimed.
+
 ## Configuration
 
-Edit **`backend/.env`** and restart FastAPI. The startup command loads this file;
+For a source installation, edit **`backend/.env`** and restart FastAPI. The startup command loads this file;
 existing environment variables take precedence. Never place keys in frontend
 variables, URLs or tracked files. Settings displays capabilities/aliases, not
 secrets, and does not establish live provider connectivity.
@@ -641,18 +693,20 @@ Poll asynchronous status before downloading.
 
 ## Testing and verification
 
-Verified on **10–11 December 2026 (Asia/Kolkata)** in the Linux workspace with Python 3.12.14,
-Node 24.22.1 and Chromium. See [verification scope, source revision and commands](docs/VERIFICATION.md).
+Verified on **11 December 2026 (Asia/Kolkata)** in the Linux workspace with Python 3.12.14,
+Node 24.22.1 and Chromium. See the [standalone verification record](docs/WINDOWS_PACKAGING.md#validation-and-remaining-acceptance)
+and [earlier product verification scope and commands](docs/VERIFICATION.md).
 
 | Check | Verified result |
 | --- | --- |
-| Backend pytest | **302 passed** |
-| Frontend Vitest | **90 passed**, 15 files |
+| Backend pytest | **314 passed**, one Windows-only DPAPI test skipped |
+| Frontend Vitest | **95 passed**, 16 files |
 | TypeScript/Vite build | **Passed** |
 | Ruff lint/format, ESLint, Bandit and dependency compatibility | **Passed** |
-| npm dependency audit | **0 vulnerabilities reported** |
+| npm dependency audit | **0 vulnerabilities reported** in the [earlier product verification](docs/VERIFICATION.md) |
 | Core/agent/integrated Chromium flows | **19 + 2 + 2 passed**; [scope and timings](docs/VERIFICATION.md#browser-workflows) |
 | Documentation | Links/images, anchors, Mermaid rendering, API/schema claims and setup smoke checks validated. |
+| Frozen runtime | Actual Linux binary and production-browser checks passed; native Windows validation remains pending. |
 
 From `backend` in PowerShell:
 
@@ -739,13 +793,13 @@ them. This bounded scan is not a guarantee against every secret/private datum.
   tools and authorized sources. Absence is explicit, not replaced by invented findings.
 - **Presentation/distribution:** Vite retains a JavaScript-chunk warning above
   500 kB. Automated accessibility coverage is not full assistive-technology or PDF/UA
-  certification. No Windows executable/installer or authenticated public deployment
-  is supplied.
+  certification. No signed executable download, installer or authenticated public
+  deployment is supplied; the optional executable must be built and validated as documented.
 
 ## Future scope
 
-Potential extensions, **not completed capabilities**, include Windows packaging
-and distribution; broader native-device acceptance; long-duration stability and
+Potential extensions, **not completed capabilities**, include code signing and
+installer distribution; broader native-device acceptance; long-duration stability and
 performance studies; configurable retention/archival; frontend code splitting;
 additional authorized Windows diagnostics; and representative labelled-workload
 evaluation. Remote/multi-user hosting would first require authentication, transport
@@ -759,6 +813,7 @@ protection, access isolation and a revised threat model.
 - [Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md) — compatibility and staged live probes.
 - [Verification record](docs/VERIFICATION.md) — executed checks, provenance and publication concerns.
 - [Screenshot provenance](docs/images/README.md) — actual capture context and inventory.
+- [Windows packaging](docs/WINDOWS_PACKAGING.md) — standalone build/run, native key configuration, persistent storage and exact validation scope.
 
 There is currently **no top-level project license**. Public visibility does not
 grant an open-source license; distribution terms must be selected separately.
