@@ -580,12 +580,11 @@ ambient developer keys and does not load `.env`. Missing keys leave local monito
 analytics and reports functional. Settings can request the native dialog and
 graceful shutdown with same-origin, per-instance controls.
 
-**Validation scope:** the local task environment is Linux, so native Windows
-executable/DPAPI/GUI validation must be observed separately. A Linux frozen headless
-check is not Windows validation. The Windows CI recipe builds and smoke-tests the
-actual `.exe` when it runs; a configured workflow alone is not a passing result.
-The build is unsigned; no installer or clean-machine compatibility certification
-is claimed.
+**Validation scope:** [Windows x64 CI](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/48644254959)
+built and smoke-tested the actual `.exe` for runtime revision `2875506`.
+Windows source tests also passed, including DPAPI. Native GUI/default-browser,
+live Gemini and clean-machine acceptance remain separate manual checks. The build
+is unsigned; no installer or clean-machine compatibility certification is claimed.
 
 ## Configuration
 
@@ -699,14 +698,15 @@ and [earlier product verification scope and commands](docs/VERIFICATION.md).
 
 | Check | Verified result |
 | --- | --- |
-| Backend pytest | **314 passed**, one Windows-only DPAPI test skipped |
+| Backend pytest, local Linux | **316 passed**, one Windows-only DPAPI test skipped |
+| Backend pytest, Windows CI | **317 passed**, including actual DPAPI |
 | Frontend Vitest | **95 passed**, 16 files |
 | TypeScript/Vite build | **Passed** |
 | Ruff lint/format, ESLint, Bandit and dependency compatibility | **Passed** |
-| npm dependency audit | **0 vulnerabilities reported** in the [earlier product verification](docs/VERIFICATION.md) |
+| npm dependency audit | **0 vulnerabilities reported**, verified in CI |
 | Core/agent/integrated Chromium flows | **19 + 2 + 2 passed**; [scope and timings](docs/VERIFICATION.md#browser-workflows) |
 | Documentation | Links/images, anchors, Mermaid rendering, API/schema claims and setup smoke checks validated. |
-| Frozen runtime | Actual Linux binary and production-browser checks passed; native Windows validation remains pending. |
+| Frozen runtime | Actual Windows x64 executable build/smoke and Linux binary/production-browser checks passed; [scope and revision](docs/WINDOWS_PACKAGING.md#validation-and-remaining-acceptance). |
 
 From `backend` in PowerShell:
 
@@ -779,7 +779,7 @@ them. This bounded scan is not a guarantee against every secret/private datum.
 
 - **Platform acceptance:** current local results are Linux results. Native Windows
   process permissions, optional counters, loopback traffic, slow mounts, PDF viewers/
-  printers and Semgrep vary. Windows acceptance/live Gemini probes need separate records.
+  printers and Semgrep vary. Native desktop acceptance/live Gemini probes need separate records.
 - **Scope and gaps:** host network/disk cannot identify one application's traffic.
   Missing/reset intervals stay unknown. Collection overhead and other workloads
   affect observations.

@@ -217,12 +217,23 @@ Executed locally on Linux on **11 December 2026 (Asia/Kolkata)**:
 
 | Check | Observed result |
 | --- | --- |
-| Full backend suite | 314 passed; one actual Windows DPAPI test skipped |
+| Full backend suite | 316 passed; one actual Windows DPAPI test skipped |
 | Frontend unit tests | 95 passed across 16 files |
 | Ordinary core/agent/integrated Chromium suites | 19 + 2 + 2 passed |
 | Production TypeScript/Vite build, ESLint, Ruff lint/format, Bandit, pip check | Passed |
 | Actual Linux frozen executable | Built with PyInstaller; shared runtime binary smoke checks passed |
 | Browser against the actual Linux frozen frontend | All eight pages, bootstrap cookie, persistent name/theme across reload and Settings exit passed; zero browser errors |
+
+**Windows x64 CI also passed** for runtime revision
+[`2875506`](https://github.com/saaraxj/ai-devsecops-monitor/commit/28755060cc52714a93df3a97722a3c9c5b28e31a):
+[build and actual-executable smoke run](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/48644254959).
+The Windows source checks passed all **317 backend tests**, including real DPAPI,
+and **95 frontend tests**. The packaging job built the production frontend and
+actual `AppMonitor.exe`, ran the binary smoke harness successfully, and uploaded
+the unsigned executable with its build manifest as
+[`AppMonitor-windows-x64-unsigned`](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/48644254959/artifacts/16454767971).
+That CI artifact expires after seven days; it is not a GitHub Release or installer.
+Documentation-only follow-up changes do not alter that tested runtime revision.
 
 The frozen run exposed and resolved skops legacy-namespace discovery and a startup
 probe that initialized unnecessary transport handlers. The final probe uses direct
@@ -231,11 +242,16 @@ Temporary browser configurations used a permitted alternate backend port; source
 tests/assertions and ordinary startup configuration were not replaced.
 
 Automated coverage includes launcher ownership/health gating, port conflicts,
-failed startup without opening a browser, graceful stop/restart, resource paths,
+failed startup without opening a browser, stopping during slow initialization,
+graceful stop/restart, resource paths,
 persistent preferences, same-origin controls, log redaction, credential failure
 fallback and bundled frontend/API behavior. Actual DPAPI encryption/decryption is
 a Windows-only test, skipped on Linux. Frontend tests ensure the browser never
 collects or transmits a Gemini key.
+
+Static routing normalizes Windows path separators before checking reserved API
+paths and hashed assets. A cross-platform regression case exercises this Windows
+behavior even when the source tests run on Linux.
 
 The binary smoke script starts the **actual supplied executable** in a temporary
 data directory with an occupied preferred port and no API key. It checks production
@@ -244,11 +260,12 @@ real baseline fitting/held-out inference, PDF/CSV generation, duplicate ownershi
 preferences/history/artifact hashes across restart, bundled scanner execution and
 graceful CLI exit. No synthetic monitoring rows or live provider calls are used.
 
-This task's local environment is **Linux**, with no Windows runtime. A Linux frozen
-headless check can catch shared import/assets problems but does **not** establish a
-successful Windows executable, native Tk/browser behavior, DPAPI, antivirus or
-clean-machine compatibility. Windows CI/native results must be observed separately;
-the build recipe alone is not successful validation.
+The local workspace is **Linux**; the Windows validation above ran on a GitHub
+`windows-latest` x64 runner. CI exercised the executable headlessly and the source
+DPAPI round-trip/corruption test. It did **not** validate the native Tk dialog,
+default-browser interaction, live Gemini access, antivirus behavior or a clean
+computer without developer tools. Those remain native acceptance checks; the
+successful headless binary run does not replace them.
 
 Before distribution on the intended Windows computer:
 
