@@ -32,6 +32,9 @@ class FrontendFiles(StaticFiles):
         self.index = Path(directory, "index.html")
 
     async def get_response(self, path, scope):
+        # Starlette normalizes route paths with os.path, yielding backslashes on
+        # Windows. Policy checks and SPA routing must use one canonical separator.
+        path = path.replace("\\", "/")
         # Unknown API/control URLs must never masquerade as successful SPA routes.
         if path.split("/", 1)[0] in {"api", "ws", "_desktop", ".git", ".env"}:
             raise HTTPException(404, "Not found")

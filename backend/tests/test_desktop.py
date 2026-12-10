@@ -17,7 +17,7 @@ from app.desktop.instance import InstanceLock, bind_loopback
 from app.desktop.launcher import await_health, load_agent_config, request_instance
 from app.desktop.paths import UserPaths, frontend_directory
 from app.desktop.storage import PreferenceStore
-from app.desktop.web import install_desktop
+from app.desktop.web import FrontendFiles, install_desktop
 from app.main import create_app
 from app.reporting.config import ReportConfig
 
@@ -57,7 +57,13 @@ def authenticate(client, runtime):
     return {"Origin": runtime.origin, "X-AppMonitor-Desktop": "1"}
 
 
-def test_frontend_spa_assets_api_and_reserved_paths(desktop):
+@pytest.mark.parametrize("windows_separators", [False, True])
+def test_frontend_spa_assets_api_and_reserved_paths(desktop, monkeypatch, windows_separators):
+    if windows_separators:
+        original = FrontendFiles.get_path
+        monkeypatch.setattr(
+            FrontendFiles, "get_path", lambda self, scope: original(self, scope).replace("/", "\\")
+        )
     client, _, _ = desktop
     for path in ("/", "/reports", "/investigations/history", "/index.html"):
         result = client.get(path)
