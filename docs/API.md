@@ -2,8 +2,39 @@
 
 Analytics adds `/analytics`, `/anomalies`, and POST `/analyze` to both session
 namespaces, plus model readiness/training at `/api/analytics/models/{process|system}`.
-See [API and measurement methods](README_NOTES.md#analytics-and-baseline-methods) for request
+See [API and measurement methods](TECHNICAL_REFERENCE.md#analytics-and-baseline-methods) for request
 bodies, asynchronous states, limits and model provenance.
+
+## Analytics and baseline training
+
+Replace `{prefix}` with `/api/sessions` for application mode or
+`/api/system/sessions` for system mode. A record cannot cross mode namespaces.
+
+| Method / route | Contract |
+| --- | --- |
+| GET `{prefix}/{id}/analytics` | Analysis status, applied configuration, summary/series, ML state/reason and errors |
+| POST `{prefix}/{id}/analyze` | Optional rule-override JSON; asynchronously creates/replaces analysis for a terminal capture |
+| GET `{prefix}/{id}/anomalies?offset=0&limit=100` | Saved findings; limit 1–1,000 |
+| GET `/api/analytics/models/{mode}` | Current model readiness, metadata and latest training status |
+| POST `/api/analytics/models/{mode}/train` | Explicit normal-source training; mode `process` or `system` |
+
+Example training request (replace the placeholder with a real completed source ID):
+
+```json
+{"session_ids":["normal-capture-id"],"confirm_normal":true,"contamination":0.05,"seed":42}
+```
+
+Select 1–20 source IDs. Confirmation must be true; contamination is 0.001–0.1 and
+seed is an integer from 0 through 2^32−1. Training is asynchronous; poll model status.
+A concurrent same-mode training request or analysis of a running capture returns
+409. Unknown records return 404; invalid inputs return 422. See technical methods
+for usable-row, source-normality, sample-bound and overlap exclusions.
+
+Example analysis override (all omitted keys retain defaults):
+
+```json
+{"cpu_high_percent":80,"cpu_sustained_seconds":5}
+```
 
 ## System endpoints
 
@@ -47,7 +78,7 @@ an explicit request.
 ## Process endpoints
 
 Base: `http://127.0.0.1:8000`. Interactive schemas: `/docs`. Intended for local use
-with a single backend worker; no authentication yet. Browser origins other than
+with a single backend worker; no authentication. Browser origins other than
 `FRONTEND_ORIGINS` are rejected. Requests without Origin support local CLI clients.
 
 | Method / route | Behavior |
@@ -106,6 +137,10 @@ unavailable metadata. Permissions may change between discovery and collection.
 
 ## Home live snapshot
 
+| Method / route | Contract |
+| --- | --- |
+| GET `/api/home/snapshot` | Read-only transient host measurements and active-session metadata; no capture or persistent job is created |
+
 `GET /api/home/snapshot` returns `scope: "system-wide"`, UTC `timestamp`, separate
 `storage_timestamp`, actual `interval_seconds`, nullable `cpu_percent`, `ram_percent`,
 `ram_used_bytes`, `ram_total_bytes`, `upload_bytes_per_second`,
@@ -118,7 +153,7 @@ This additive GET reads the backend host, creates no monitoring session or job,
 and never starts analysis, training, AI or reports. Host sampling is shared/cached
 for five seconds; storage for 30 seconds. Active-session SELECTs run on each GET.
 The response sends `Cache-Control: no-store`; existing Origin checks apply. No
-snapshot is stored in SQLite. See [Home notes](README_NOTES.md#home-and-headroom) for polling, timestamps, scoring
+snapshot is stored in SQLite. See [Home notes](TECHNICAL_REFERENCE.md#home-and-headroom) for polling, timestamps, scoring
 and bounded historical activity assembled from existing endpoints.
 
 
@@ -133,7 +168,7 @@ bounded wait; it never starts or approves one.
 
 New snapshots use presentation schema 4: six concise sections, nullable saved
 scores/factors, consolidated event/baseline tables, saved hypotheses and an earlier
-prioritized action plan. No M7.3 score is calculated again. Missing/legacy scores
+prioritized action plan. No saved evidence score is calculated again. Missing/legacy scores
 are null, not zero. Stored v2/v3 presentations stay unchanged. A missing-presentation
 preview is read-only; downloading a PDF never regenerates it.
 
@@ -142,7 +177,7 @@ Existing metadata/history/preview and PDF/CSV/figure routes are unchanged. The
 `disk_rates` figures use the existing artifact route where relevant. Individual
 metric PNG names and raw CSV columns/values remain available. Full technical
 records/reference mappings remain expandable in the dashboard, outside the concise
-PDF. See [report notes](README_NOTES.md#reports-and-saved-artifacts) for source and layout bounds.
+PDF. See [report notes](TECHNICAL_REFERENCE.md#reports-and-saved-artifacts) for source and layout bounds.
 
 | Method / route | Behavior |
 | --- | --- |
@@ -171,6 +206,29 @@ missing artifacts return 404 and integrity failures return 409. `mode` is
 | GET `/api/investigations/{id}/tools?offset=0&limit=25` | Ordered tool history, maximum limit 100 |
 | POST `/api/approvals/{id}/decision` | Only `{"decision":"approve"}` or `{"decision":"reject"}`; backend revalidates stored authorization |
 
-See [investigation notes](README_NOTES.md#investigations-and-evidence-support)
+See [investigation notes](TECHNICAL_REFERENCE.md#investigations-and-evidence-support)
 for evidence, bounds, human approval and privacy limitations. The running backend's
 `/docs` is the complete generated schema reference.
+
+Example explicit investigation request:
+
+```json
+{"mode":"process","session_id":"completed-capture-id","workload_context":"A bounded CPU task followed by idle recovery"}
+```
+
+`anomaly_id` is optional and must belong to the selected capture. Workload context
+is limited to 2,000 characters and remains unverified user input. Provider/key
+unavailability is reported by the status endpoint; a configured key is not a
+successful connection probe. No report request can start this investigation for you.
+
+Example report request:
+
+```json
+{"mode":"process","session_id":"completed-capture-id","regenerate":true,"use_ai":false}
+```
+
+`regenerate` defaults to false. Existing active work is deduplicated; generating
+without regeneration can return the latest existing report. `use_ai` is accepted
+only for compatibility. Status/history responses are metadata; full saved content
+is retrieved separately through preview/artifact endpoints. Figure names must match
+the report's stored artifact references. Downloads never accept a filesystem path.

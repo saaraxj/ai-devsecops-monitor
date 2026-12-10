@@ -1,14 +1,10 @@
-# Temporary source notes for the final README
+# Technical reference
 
-Prepared for M8.2 during repository cleanup. This is a consolidation of useful
-M1–M7.5 documentation, not a redesigned README or a new feature specification.
-Resolve and integrate these notes in M8.2, then remove this temporary document.
-The permanent [master specification](CODEX_PROJECT_SPEC.md), [API reference](API.md),
-[Windows demonstration guide](DEMO_GUIDE.md) and [Gemini diagnostics](GEMINI_DIAGNOSTICS.md)
-remain separate. Historical milestone documents and design previews are available
-in Git at the cleanup base, `830db45`; old test counts and plans are historical.
-The task-specific consolidation supersedes the specification's instruction to
-maintain an implementation-plan progress file; the specification itself is preserved.
+Implementation methods, interpretation rules and resource bounds for AppMonitor AI.
+For installation and the product workflow, use the [project README](../README.md).
+For payloads and routes, use the [API reference](API.md); executed checks are recorded
+in [verification](VERIFICATION.md). This reference describes current behavior,
+not proposed features.
 
 ## Current implementation and limits
 
@@ -140,6 +136,8 @@ Three persisted 0–100 rubrics describe evidence support, never probabilities:
 | Behavioural Interpretation | Depth 25; coverage 25; CPU/memory availability 25; temporal resolution 25 (30-second reference, at least nine samples, no gaps). Capped by core availability and in-window percentage. |
 | Root Cause Evidence | Pattern 20; association with pattern 15; anomaly 10; in-window authorized diagnostic clue 10; causal verification 45. Causal credit is currently always zero, so maximum 55, also capped by Data Quality. |
 
+Each factor earns `round(weight * clamp(fraction, 0, 1), 2)` points. The factor
+sum is rounded to an integer using Python's rounding, then the stated caps apply.
 Depth uses a 30-sample reference. Factors/caps/version are saved, not recalculated
 when viewed. Timestamped log keyword clues are not proof of semantic relevance.
 Historical captures (over five minutes old or unknown end) never imply current
@@ -251,31 +249,33 @@ Short event-driven transitions respect OS and in-app reduced motion. Saved repor
 graphs are never recolored into different evidence. Design fixtures, mock metrics
 and generated review screenshots are unnecessary for building the application.
 
-## Historical validation and remaining acceptance
+## Validation and diagnostic utilities
 
-The latest pre-cleanup M7.5 implementation record reports 302 backend tests,
-90 frontend tests and 19 core + 2 agent + 2 integration browser tests passing,
-plus lint/build and desktop/mobile dark/light review. Earlier M6 Linux/Windows CI
-and performance/security evidence remain accessible through
-[PR #9](https://github.com/saaraxj/ai-devsecops-monitor/pull/9) and Git history.
-M6 measured a three-minute concurrent capture, not an hours-long soak or SLA.
-Short-lived historical CI artifacts may have expired; rerun the retained scripts
-for fresh examples. Those historical results are not this cleanup's test results.
+The backend scripts are supported verification utilities:
 
-Current commands remain in README, the demo guide and `.github/workflows/ci.yml`:
-pytest; Ruff lint/format; Bandit; pip check; frontend lint/tests/build/npm audit;
-the three sequential Playwright suites; real report examples; platform, scenario
-and optional Semgrep adapter validators. None of these scripts is obsolete.
-Run pip-audit in a separate environment against the resolved backend/development
-package set (`pip freeze`, then `pip-audit --disable-pip --no-deps -r FILE`), as CI
-does. Install Semgrep separately and run the repository-local rules with metrics
-and version checking disabled; `scripts.validate_security --semgrep-executable PATH`
-verifies the actual adapter with owned source text that is never executed.
+| Command from backend | Purpose |
+| --- | --- |
+| `python -m scripts.generate_report_examples --output-dir data/report-review` | Real short self-process/host capture, PDF/CSV generation, page rasterization and layout manifest. New AI is disabled. |
+| `python -m scripts.validate_platform --capture-seconds 60` | Owned-server concurrent capture, API/resource/report timings and crash/restart preservation. CI requests 180 seconds. |
+| `python -m scripts.validate_demonstrations` | Seven bounded actual workloads, measured rule results and owned-resource cleanup; writes local JSON. |
+| `python -m scripts.validate_security --semgrep-executable PATH` | Actual Semgrep adapter against owned unsafe source text that is never executed. |
 
-Test-only reasoning exercises real collectors, tools, approval and reports; it
-does not prove live Gemini availability/quality. Native Windows browser/PDF/printer
-behavior, permissions, optional Semgrep, live provider stages and long-duration
-stability need actual local acceptance. Follow the retained demonstration checklist.
-Vite's existing main-chunk size advisory remains a publication/performance concern.
-This local application has no authentication: Origin checks do not make it a
-public multi-user service. Public source release does not authorize public hosting.
+Run pip-audit separately against the resolved application/development package set,
+as shown in [the CI workflow](../.github/workflows/ci.yml). Install optional Semgrep
+in its own environment to avoid scanner/application SDK dependency conflicts.
+From backend, a local-rule source check is:
+
+```sh
+/path/to/semgrep scan --config app/agents/semgrep_rules.yml --metrics=off --disable-version-check --no-git-ignore --error app ../frontend/src
+```
+
+Use an actual installed executable path. Native Windows support depends on the
+scanner distribution; unavailable is not a clean scan. Bandit is included in
+`requirements-dev.txt`. Scans are bounded diagnostics, not proof of absence of
+vulnerabilities or performance causation.
+
+Native Windows/browser/PDF/printer behavior, optional counters, device permissions,
+live provider stages and long-duration stability require their own acceptance.
+Follow the [demonstration guide](DEMO_GUIDE.md). Test-only reasoning is not a live
+Gemini response. A three-minute benchmark is not a soak test or SLA. The application
+has no authentication; Origin checks do not make it a public multi-user service.

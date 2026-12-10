@@ -23,7 +23,7 @@
       "frontend/src/assets/fonts"
     ],
     "instructions": [
-      "docs/README_NOTES.md"
+      "docs/TECHNICAL_REFERENCE.md"
     ]
   },
   "design": {
