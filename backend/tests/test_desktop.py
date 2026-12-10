@@ -225,6 +225,42 @@ def test_desktop_log_formatter_redacts_traceback_and_message():
         log_redactor.secrets.remove(secret)
 
 
+def test_stop_during_backend_initialization_does_not_leave_a_server(tmp_path, monkeypatch):
+    import uvicorn
+
+    from app.desktop import launcher
+
+    frontend = tmp_path / "frontend"
+    frontend.mkdir()
+    (frontend / "index.html").write_text("<html><head></head></html>")
+    monkeypatch.setattr(launcher, "frontend_directory", lambda: frontend)
+    paths = UserPaths(tmp_path / "user")
+    paths.initialize()
+    runtime = launcher.DesktopRuntime(paths, 0, headless=True)
+    entered, resume = threading.Event(), threading.Event()
+    original = uvicorn.Config
+
+    def delayed_config(*args, **kwargs):
+        entered.set()
+        assert resume.wait(10)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(uvicorn, "Config", delayed_config)
+    try:
+        runtime.thread.start()
+        assert entered.wait(10)
+        assert runtime.server is None
+        runtime.stop()
+        resume.set()
+        runtime.thread.join(10)
+        assert not runtime.thread.is_alive()
+        assert runtime.socket.fileno() == -1
+    finally:
+        resume.set()
+        runtime.stop()
+        runtime.thread.join(10)
+
+
 def test_frozen_bandit_uses_worker_entry(desktop, tmp_path, monkeypatch):
     from app.agents import scanners
 

@@ -167,6 +167,10 @@ class DesktopRuntime:
                     timeout_graceful_shutdown=30,
                 )
             )
+            # A health timeout/Ctrl+C can request stop while heavy imports or
+            # configuration are still running and no Server exists yet.
+            if self.stop_requested.is_set():
+                self.server.should_exit = True
 
             async def serve():
                 self.loop = asyncio.get_running_loop()
