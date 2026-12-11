@@ -1,16 +1,18 @@
 import { useSyncExternalStore } from 'react'
+import { persistDesktopPreference, savedDesktopPreference } from '../services/desktopApi'
 
 export type ThemePreference = 'dark' | 'light' | 'system'
 const CHANGE = 'appmonitor-preferences'
 const fallbackStorage = new Map<string, string>()
 function read(key: string) {
   if (fallbackStorage.has(key)) return fallbackStorage.get(key)!
-  try { return localStorage.getItem(key) } catch { return null }
+  try { return localStorage.getItem(key) ?? savedDesktopPreference(key) } catch { return savedDesktopPreference(key) }
 }
 function write(key: string, value: string) {
   let persisted = true
   try { localStorage.setItem(key, value); fallbackStorage.delete(key) } catch { fallbackStorage.set(key, value); persisted = false }
   window.dispatchEvent(new Event(CHANGE))
+  persistDesktopPreference(key, value)
   return persisted
 }
 function subscribe(listener: () => void) {

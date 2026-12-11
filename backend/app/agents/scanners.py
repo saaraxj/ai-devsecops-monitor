@@ -72,6 +72,10 @@ def _run_scanner(argv: list[str], timeout: float, directory: Path):
         SEMGREP_SETTINGS_FILE=str(directory / "settings.yml"),
         SEMGREP_LOG_FILE=str(directory / "semgrep.log"),
     )
+    if getattr(sys, "frozen", False):
+        # Let a frozen scanner child reuse its live parent's extraction directory.
+        # Preserve only PyInstaller bootloader bookkeeping, never user/SDK secrets.
+        environment.update({k: v for k, v in os.environ.items() if k.startswith("_PYI_")})
     process = subprocess.Popen(  # nosec B603
         argv,
         stdin=subprocess.DEVNULL,
@@ -81,7 +85,12 @@ def _run_scanner(argv: list[str], timeout: float, directory: Path):
         env=environment,
         cwd=directory,
         start_new_session=os.name != "nt",
-        creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0,
+        creationflags=(
+            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        )
+        if os.name == "nt"
+        else 0,
     )
     chunks, size, overflow = [], 0, threading.Event()
     output_lock = threading.Lock()
@@ -189,8 +198,7 @@ def scan_source(root: Path, scanner, config):
         if scanner == "bandit":
             argv = [
                 sys.executable,
-                "-m",
-                "bandit",
+                *(["--bandit-worker"] if getattr(sys, "frozen", False) else ["-m", "bandit"]),
                 "-r",
                 str(target),
                 "-f",

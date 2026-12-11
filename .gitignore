@@ -283,3 +283,9 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Standalone packaging outputs and local build environment
+/.build-venv/
+*.exe
+*.dpapi
+!packaging/AppMonitor.spec

@@ -7,7 +7,14 @@ router = APIRouter()
 
 @router.get("/api/investigations/status")
 def availability(request: Request):
-    return request.app.state.investigations.availability()
+    result = request.app.state.investigations.availability()
+    if (
+        getattr(request.app.state, "desktop", None)
+        and not result["configured"]
+        and not request.app.state.investigations.config.configuration_error
+    ):
+        result["reason"] = "AI investigation unavailable: configure Gemini in the AppMonitor window"
+    return result
 
 
 @router.post("/api/investigations")
