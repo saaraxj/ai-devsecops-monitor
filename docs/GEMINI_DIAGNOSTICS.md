@@ -45,7 +45,7 @@ global Python. Keep LangGraph and all current monitoring requirements installed.
 
 Sources: [Google GenAI SDK](https://github.com/googleapis/python-genai),
 [LangChain Google GenAI integration](https://github.com/langchain-ai/langchain-google/tree/main/libs/genai),
-[upstream integration dependencies](https://github.com/langchain-ai/langchain-google/blob/master/libs/genai/pyproject.toml).
+[upstream integration dependencies](https://github.com/langchain-ai/langchain-google/blob/main/libs/genai/pyproject.toml).
 The 4.5.4 floor also handles current Developer API reroutes of older 2.5 model IDs.
 Access, rate limits, endpoints and availability remain project-specific.
 

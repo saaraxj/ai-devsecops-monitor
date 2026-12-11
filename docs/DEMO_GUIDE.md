@@ -3,6 +3,11 @@
 This guide demonstrates AppMonitor AI using actual measurements. Record native
 Windows and live Gemini acceptance separately; successful CI is not a substitute.
 Do not present test-only provider reasoning as a live Gemini demonstration.
+The [v1.0.0 acceptance record](RELEASE_VERIFICATION.md#user-confirmed-final-acceptance)
+contains all 10 user-confirmed passes, including clean-machine testing. The detailed
+procedures below are for source-based demonstrations and future regression work,
+not outstanding v1.0.0 release blockers. End users can follow the
+[Windows executable quick start](../README.md#windows-quick-start) without developer tools.
 
 ## 1. Prepare the local installation
 
@@ -311,7 +316,8 @@ not validate native provider behavior. Production startup remains app.main:app.
 Record acceptance date, Windows version, Python/SDK versions, commit, mode/session
 IDs, relevant screenshots, PDF/CSV hashes, test counts, workload settings,
 performance manifest, actual Gemini stage outcomes and remaining limitations.
-Do not include the key or private evidence. Use this checklist to record local acceptance:
+Do not include the key or private evidence. This extended checklist is for future
+revalidation; it is separate from the ten user-confirmed v1.0.0 acceptance results:
 
 - [ ] Install/upgrade preserves historical sessions, reports and Gemini configuration.
 - [ ] Both modes capture/Stop correctly; live charts and unsupported counters are clear.

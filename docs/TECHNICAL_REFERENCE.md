@@ -275,7 +275,9 @@ scanner distribution; unavailable is not a clean scan. Bandit is included in
 vulnerabilities or performance causation.
 
 Native Windows/browser/PDF/printer behavior, optional counters, device permissions,
-live provider stages and long-duration stability require their own acceptance.
-Follow the [demonstration guide](DEMO_GUIDE.md). Test-only reasoning is not a live
+live provider stages and long-duration stability require acceptance on the intended
+configuration. The [v1.0.0 record](RELEASE_VERIFICATION.md) documents the ten
+user-confirmed final passes, including clean-machine testing. For future builds,
+follow the [demonstration guide](DEMO_GUIDE.md). Test-only reasoning is not a live
 Gemini response. A three-minute benchmark is not a soak test or SLA. The application
 has no authentication; Origin checks do not make it a public multi-user service.

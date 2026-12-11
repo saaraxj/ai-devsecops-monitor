@@ -2,8 +2,11 @@
 
 The repository includes a PyInstaller recipe for a single-file Windows x64
 `AppMonitor.exe`, a production React build served by FastAPI, native controls and
-an automated binary smoke harness. This is an unsigned development build recipe;
-no GitHub Release or installer is published by these scripts.
+an automated binary smoke harness. The executable is implemented and tested for
+v1.0.0. End users should use [Download AppMonitor](../README.md#download-appmonitor);
+Python, Node.js and Git are required only to build from source. This guide describes
+the developer build and runtime internals. The executable is unsigned and portable;
+these scripts do not publish a GitHub Release or installer.
 
 ## Build on Windows x64
 
@@ -230,9 +233,10 @@ Executed locally on Linux on **11 December 2026 (Asia/Kolkata)**:
 The Windows source checks passed all **317 backend tests**, including real DPAPI,
 and **95 frontend tests**. The packaging job built the production frontend and
 actual `AppMonitor.exe`, ran the binary smoke harness successfully, and uploaded
-the unsigned executable with its build manifest as
-[`AppMonitor-windows-x64-unsigned`](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/48644254959/artifacts/16454767971).
-That CI artifact expires after seven days; it is not a GitHub Release or installer.
+the unsigned executable with its build manifest as the temporary CI artifact
+`AppMonitor-windows-x64-unsigned`. CI artifacts expire after seven days and are
+not stable release links. The planned v1.0.0 download is in
+[Download AppMonitor](../README.md#download-appmonitor).
 Documentation-only follow-up changes do not alter that tested runtime revision.
 
 The frozen run exposed and resolved skops legacy-namespace discovery and a startup
@@ -260,14 +264,16 @@ real baseline fitting/held-out inference, PDF/CSV generation, duplicate ownershi
 preferences/history/artifact hashes across restart, bundled scanner execution and
 graceful CLI exit. No synthetic monitoring rows or live provider calls are used.
 
-The local workspace is **Linux**; the Windows validation above ran on a GitHub
-`windows-latest` x64 runner. CI exercised the executable headlessly and the source
-DPAPI round-trip/corruption test. It did **not** validate the native Tk dialog,
-default-browser interaction, live Gemini access, antivirus behavior or a clean
-computer without developer tools. Those remain native acceptance checks; the
-successful headless binary run does not replace them.
+The local workspace is **Linux**; the Windows automated validation above ran on a
+GitHub `windows-latest` x64 runner. CI exercised the executable headlessly and the
+source DPAPI round-trip/corruption test. Separately, the user confirmed all 10
+final acceptance tests passed, including independent launch, Gemini/agent use,
+port conflicts, shutdown, persistence and clean-machine testing. See the
+[v1.0.0 acceptance record](RELEASE_VERIFICATION.md#user-confirmed-final-acceptance).
+The headless CI result and manual confirmation are distinct; neither certifies
+every Windows configuration, PDF viewer, antivirus product or optional scanner.
 
-Before distribution on the intended Windows computer:
+For revalidation of future builds on the intended Windows computer:
 
 - Run the full build script without skipping tests/smoke; retain its manifest/hash.
 - Double-click from a read-only install folder with Python/Node absent from PATH.
