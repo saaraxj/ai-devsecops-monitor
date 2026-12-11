@@ -33,9 +33,6 @@ The standalone application supports **Windows 10 and Windows 11, 64-bit (x64)**.
 **Python, Node.js and Git are not required for end users.** You only need the
 executable and a modern web browser; the backend and dashboard are bundled.
 
-> **Publication status:** this is the planned v1.0.0 release download. The link
-> becomes active after the release asset is published. These documentation changes
-> do not publish a release.
 
 ### Windows quick start
 
