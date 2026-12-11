@@ -9,6 +9,8 @@
 A local application, system and network performance workspace with statistical
 analytics, bounded AI diagnostic tools and versioned PDF reports.
 
+**v1.0.0 · Windows 10/11 x64**
+
 ![Python 3.12](docs/images/badges/python.svg)
 ![React 19](docs/images/badges/react.svg)
 ![TypeScript 5.9](docs/images/badges/typescript.svg)
@@ -18,15 +20,93 @@ analytics, bounded AI diagnostic tools and versioned PDF reports.
 ![Gemini](docs/images/badges/gemini.svg)
 ![Vite](docs/images/badges/vite.svg)
 
-[Get started](#installation) · [Explore the application](#application-showcase) ·
+[Download AppMonitor](#download-appmonitor) · [Explore the application](#application-showcase) ·
 [API reference](docs/API.md) · [Testing](#testing-and-verification)
 
 </div>
+
+## Download AppMonitor
+
+**[Download AppMonitor v1.0.0 for Windows x64 — AppMonitor.exe](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.0.0/AppMonitor.exe)**
+
+The standalone application supports **Windows 10 and Windows 11, 64-bit (x64)**.
+**Python, Node.js and Git are not required for end users.** You only need the
+executable and a modern web browser; the backend and dashboard are bundled.
+
+> **Publication status:** this is the planned v1.0.0 release download. The link
+> becomes active after the release asset is published. These documentation changes
+> do not publish a release.
+
+### Windows quick start
+
+1. Download `AppMonitor.exe` using the official link above once it is published.
+   Save it in a folder you can keep, such as `Documents\AppMonitor`.
+2. Double-click `AppMonitor.exe`. There is no installer or development environment
+   to set up. First launch can take a little time while bundled files are extracted.
+3. Wait for the **AppMonitor AI** window and dashboard. The launcher starts its
+   local backend, checks health and opens your default browser. If the tab does
+   not open, choose **Open dashboard** in the AppMonitor window.
+4. Open **Application Monitoring** to select a running process, or **System &
+   Network Monitoring** to monitor the whole computer, then start a capture.
+   Stop the capture to review **Analytics**, **Anomalies** and **Reports** and
+   download PDF/CSV results. Measurements come from the computer running the exe.
+5. To quit, choose **Exit AppMonitor** in the native window or **Settings → Exit
+   AppMonitor**, and wait for background work to finish. Closing only the browser
+   tab does not stop recording. Closing the native AppMonitor window also requests
+   graceful shutdown.
+
+**Unsigned executable / Windows SmartScreen:** v1.0.0 is unsigned and Windows may
+show **Windows protected your PC** or an unknown-publisher warning. Confirm that
+the file came from this repository's official release. If you trust that source,
+choose **More info → Run anyway** when offered. Do not disable Windows security
+protection. If a build manifest accompanies the download, use its SHA-256 value to
+check that the executable matches the tested build.
+
+### Optional Gemini configuration and offline use
+
+Monitoring, rule-based anomaly detection, trained-baseline inference, saved history
+and PDF/CSV reports work **offline and without a Gemini key**. Training a baseline
+uses your local captures. AI investigations require internet access, your own
+Gemini API key and access/quota for the selected model.
+
+Choose **Configure Gemini securely** in the native AppMonitor window; Settings
+can also request this dialog. Enter your key in its masked field and choose
+**Save**, then **Refresh configuration** in Settings. Follow any restart notice
+if an investigation is already active. The key is encrypted with Windows DPAPI
+for your signed-in Windows user. It is never entered in the browser or stored in
+frontend preferences, ordinary settings or logs. No personal key is bundled.
+Use **Remove saved key** in that native dialog to return to monitoring without AI.
+
+### Your data and restarting
+
+Captures, trained models, reports, logs and preferences persist under
+**`%LOCALAPPDATA%\AppMonitorAI`**, separate from the executable. Press **Win+R**,
+enter that path and press Enter to open the folder. Moving or replacing the exe
+does not erase it. Exit AppMonitor before backing up the folder; databases and
+exports can contain private monitoring evidence. Downloaded PDFs/CSVs use your
+browser's chosen download folder. A saved DPAPI key belongs to the Windows user
+who encrypted it; configure your own key on another account or computer.
+
+Launch `AppMonitor.exe` again to resume using saved history. Repeated launches
+reuse the existing instance. The backend listens only on `127.0.0.1`, normally
+port 8765, and selects another local port if necessary. For command-line shutdown
+from the folder containing the executable:
+
+```powershell
+.\AppMonitor.exe --stop
+```
+
+Developers can use the [source installation](#installation) or
+[Windows build guide](docs/WINDOWS_PACKAGING.md). See the
+[release verification record](docs/RELEASE_VERIFICATION.md) for automated results
+and all 10 user-confirmed acceptance tests, including clean-machine testing.
 
 ![Home dashboard showing real resource measurements](docs/images/home-dark.png)
 
 ## Contents
 
+- [Download AppMonitor](#download-appmonitor)
+- [Windows quick start](#windows-quick-start)
 - [Overview and objectives](#overview-and-objectives)
 - [Implemented features](#implemented-features)
 - [Application showcase](#application-showcase)
@@ -58,7 +138,7 @@ It is designed for a local operator, with Windows 10/11 as the primary target an
 Linux-based automated verification.
 
 **Measurements describe the computer running the backend.** To investigate a Windows
-application, run FastAPI on that Windows computer. A browser connected from another
+application, run AppMonitor.exe or the source backend on that Windows computer. A browser connected from another
 device does not change what is measured.
 
 The application addresses two connected problems: retaining useful performance
@@ -466,7 +546,11 @@ and local secrets are excluded by `.gitignore`.
 
 ## Installation
 
-### Prerequisites
+These instructions are for developers installing **from source**. Windows end
+users should use [Download AppMonitor](#download-appmonitor); the standalone
+executable does not need the tools listed below.
+
+### Source prerequisites
 
 - Git, **Python 3.12**, **Node.js 22.12+ or 24 LTS**, npm and a modern browser.
 - Windows 10/11 is the primary operator platform. Linux verification is documented;
@@ -474,9 +558,9 @@ and local secrets are excluded by `.gitignore`.
 - Optional Gemini API access for investigations. Bandit is included with development
   requirements; Semgrep is an optional separate installation.
 
-The commands below install from source. A Windows x64 standalone build recipe is
-also provided in [Windows standalone build](#windows-standalone-build). There is
-no published signed executable, installer or GitHub Release to download here.
+The standalone Windows executable is implemented and tested. Its planned v1.0.0
+asset is linked in [Download AppMonitor](#download-appmonitor). Rebuilding is
+optional and documented in [Windows standalone build](#windows-standalone-build).
 
 ```sh
 git clone https://github.com/saaraxj/ai-devsecops-monitor.git
@@ -541,9 +625,11 @@ baseline artifacts incompatible, requiring explicit retraining.
 
 ## Windows standalone build
 
-The optional standalone launcher bundles FastAPI, the compiled React frontend,
+The standalone launcher bundles FastAPI, the compiled React frontend,
 ML/reporting dependencies, runtime data and native controls into **`AppMonitor.exe`**.
-End users do not need Python, Node or a separately started backend. Build it on
+End users do not need Python, Node.js, Git or a separately started backend. This
+section is for developers rebuilding the executable; end users can use
+[Download AppMonitor](#download-appmonitor). Build it on
 Windows 10/11 x64 with Python 3.12 x64 (including Tcl/Tk) and Node 22.12+ or 24 LTS:
 
 ```powershell
@@ -582,9 +668,11 @@ graceful shutdown with same-origin, per-instance controls.
 
 **Validation scope:** [Windows x64 CI](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/48644254959)
 built and smoke-tested the actual `.exe` for runtime revision `2875506`.
-Windows source tests also passed, including DPAPI. Native GUI/default-browser,
-live Gemini and clean-machine acceptance remain separate manual checks. The build
-is unsigned; no installer or clean-machine compatibility certification is claimed.
+Windows source tests also passed, including DPAPI. All 10 final Windows acceptance
+checks, including Gemini/agent operation and clean-machine testing, were separately
+confirmed by the user; see [release verification](docs/RELEASE_VERIFICATION.md).
+The build is unsigned and portable; no installer or universal device certification
+is claimed.
 
 ## Configuration
 
@@ -692,9 +780,13 @@ Poll asynchronous status before downloading.
 
 ## Testing and verification
 
-Verified on **11 December 2026 (Asia/Kolkata)** in the Linux workspace with Python 3.12.14,
-Node 24.22.1 and Chromium. See the [standalone verification record](docs/WINDOWS_PACKAGING.md#validation-and-remaining-acceptance)
-and [earlier product verification scope and commands](docs/VERIFICATION.md).
+The following automated results were recorded on **11 December 2026
+(Asia/Kolkata)** for the tested runtime revision `2875506`, using the Linux workspace
+and Windows CI. Local tooling was Python 3.12.14, Node 24.22.1 and Chromium. See the
+[release verification record](docs/RELEASE_VERIFICATION.md),
+[standalone verification scope](docs/WINDOWS_PACKAGING.md#validation-and-remaining-acceptance)
+and [historical source verification](docs/VERIFICATION.md). This documentation-only
+release update does not rerun Actions, rebuild the executable or repeat runtime tests.
 
 | Check | Verified result |
 | --- | --- |
@@ -707,6 +799,31 @@ and [earlier product verification scope and commands](docs/VERIFICATION.md).
 | Core/agent/integrated Chromium flows | **19 + 2 + 2 passed**; [scope and timings](docs/VERIFICATION.md#browser-workflows) |
 | Documentation | Links/images, anchors, Mermaid rendering, API/schema claims and setup smoke checks validated. |
 | Frozen runtime | Actual Windows x64 executable build/smoke and Linux binary/production-browser checks passed; [scope and revision](docs/WINDOWS_PACKAGING.md#validation-and-remaining-acceptance). |
+
+### Final Windows acceptance — 10/10 user-confirmed
+
+The user reported **Passed** for every check below on the tested standalone
+executable. These are manual acceptance results, separate from automated CI;
+they were not independently repeated during this documentation update.
+
+| # | Acceptance check | User-confirmed result |
+| --- | --- | --- |
+| 1 | Independent executable launch | Passed |
+| 2 | Fresh user experience | Passed |
+| 3 | Monitoring without Gemini | Passed |
+| 4 | Anomaly detection | Passed |
+| 5 | Gemini and autonomous agent | Passed |
+| 6 | Port conflict handling | Passed |
+| 7 | Duplicate instance and shutdown | Passed |
+| 8 | Data persistence | Passed |
+| 9 | Clean-machine testing | Passed |
+| 10 | Repository security | Passed |
+
+See [acceptance provenance and remaining limits](docs/RELEASE_VERIFICATION.md#user-confirmed-final-acceptance)
+for what these results establish. They do not certify every Windows device or
+guarantee the absence of all security issues.
+
+### Developer regression commands
 
 From `backend` in PowerShell:
 
@@ -777,9 +894,10 @@ them. This bounded scan is not a guarantee against every secret/private datum.
 
 ## Limitations
 
-- **Platform acceptance:** current local results are Linux results. Native Windows
-  process permissions, optional counters, loopback traffic, slow mounts, PDF viewers/
-  printers and Semgrep vary. Native desktop acceptance/live Gemini probes need separate records.
+- **Platform coverage:** Windows x64 automated checks and the 10 user-confirmed
+  final acceptance tests passed, including clean-machine testing. Process permissions,
+  optional counters, loopback traffic, slow mounts, PDF viewers/printers and Semgrep
+  still vary across computers. These results do not certify every Windows configuration.
 - **Scope and gaps:** host network/disk cannot identify one application's traffic.
   Missing/reset intervals stay unknown. Collection overhead and other workloads
   affect observations.
@@ -793,8 +911,9 @@ them. This bounded scan is not a guarantee against every secret/private datum.
   tools and authorized sources. Absence is explicit, not replaced by invented findings.
 - **Presentation/distribution:** Vite retains a JavaScript-chunk warning above
   500 kB. Automated accessibility coverage is not full assistive-technology or PDF/UA
-  certification. No signed executable download, installer or authenticated public
-  deployment is supplied; the optional executable must be built and validated as documented.
+  certification. The standalone executable is unsigned; there is no installer,
+  code-signing certificate or authenticated public deployment. Its planned release
+  download becomes active after publication; end users do not need to build it.
 
 ## Future scope
 
@@ -812,6 +931,7 @@ protection, access isolation and a revised threat model.
 - [Demonstration guide](docs/DEMO_GUIDE.md) — bounded workloads and Windows acceptance.
 - [Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md) — compatibility and staged live probes.
 - [Verification record](docs/VERIFICATION.md) — executed checks, provenance and publication concerns.
+- [v1.0.0 release verification](docs/RELEASE_VERIFICATION.md) — tested runtime, automated results and 10 user-confirmed final acceptance checks.
 - [Screenshot provenance](docs/images/README.md) — actual capture context and inventory.
 - [Windows packaging](docs/WINDOWS_PACKAGING.md) — standalone build/run, native key configuration, persistent storage and exact validation scope.
 

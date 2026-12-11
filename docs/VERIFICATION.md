@@ -1,4 +1,9 @@
-# Verification record
+# Historical source verification record
+
+For v1.0.0 results, including **317 Windows backend tests**, **95 frontend tests**,
+actual executable smoke testing and **10/10 user-confirmed final acceptance tests**,
+see [release verification](RELEASE_VERIFICATION.md). The older counts and execution
+limits below apply to the source revision named here, before standalone packaging.
 
 This record separates executed checks from configured CI and remaining platform or
 provider acceptance. Application source is `68ad231`, the main revision used for
@@ -72,7 +77,9 @@ The Windows PowerShell commands were checked against repository paths and the
 equivalent Python/npm entry points; they were not executed on native Windows in
 this Linux workspace. The macOS command path is documented, not locally certified.
 The clone URL is the configured repository origin. `.env` copy commands preserve
-existing configuration. The build still requires a separately running backend.
+existing configuration. The source frontend build described here requires a
+separately running backend; the standalone Windows executable bundles and starts
+its own backend.
 
 Documentation validation checks relative Markdown/HTML links, heading anchors,
 all supporting image paths and design metadata references. All three Mermaid
