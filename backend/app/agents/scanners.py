@@ -38,12 +38,12 @@ def stop_owned_process(process):
             pass
 
 
-def run_scanner(argv: list[str], timeout: float):
+def run_scanner(argv: list[str], timeout: float, *, network=False):
     with tempfile.TemporaryDirectory(prefix="appmonitor-scanner-home-") as directory:
-        return _run_scanner(argv, timeout, Path(directory))
+        return _run_scanner(argv, timeout, Path(directory), network=network)
 
 
-def _run_scanner(argv: list[str], timeout: float, directory: Path):
+def _run_scanner(argv: list[str], timeout: float, directory: Path, *, network=False):
     # argv is built only from fixed scanner commands and a private snapshot.
     # taskkill/killpg below address scanner-owned children, never a target PID.
     # Scanner children do not inherit Gemini credentials or cloud identity headers.
@@ -63,6 +63,24 @@ def _run_scanner(argv: list[str], timeout: float, directory: Path):
             "PYTHONIOENCODING",
         }
     }
+    if network:
+        # Dependency feeds require the operator's standard proxy/CA transport.
+        # Do not forward SDK credentials, identity headers or project settings.
+        transport = {
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "no_proxy",
+            "SSL_CERT_FILE",
+            "REQUESTS_CA_BUNDLE",
+            "CURL_CA_BUNDLE",
+            "NODE_EXTRA_CA_CERTS",
+        }
+        environment.update({k: v for k, v in os.environ.items() if k in transport})
     environment.update(
         SEMGREP_SEND_METRICS="off",
         SEMGREP_ENABLE_VERSION_CHECK="0",

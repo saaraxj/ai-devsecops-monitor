@@ -79,7 +79,7 @@ def credential_dialog(root, runtime):
                 text=(
                     "Saved and applied. A real investigation is needed to verify access."
                     if applied
-                    else "Saved. Restart AppMonitor after active investigations finish."
+                    else "Saved. Restart AppMonitor after active investigations or audits finish."
                 )
             )
         except Exception:

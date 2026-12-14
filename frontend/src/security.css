@@ -1,0 +1,19 @@
+/* M9 extends Spectrum Console only within the dedicated security workspace. */
+.security-brand { color:var(--chart-cyan); }
+.security-inputs { display:grid; grid-template-columns:minmax(170px,1.4fr) minmax(150px,1fr) auto auto; gap:14px; align-items:end; }
+.security-consent { display:flex; align-items:start; gap:11px; margin:18px 0 12px; line-height:1.8; font-size:13px; }
+.security-consent input { width:18px; height:18px; min-height:18px; margin-top:3px; }
+.security-workspace { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:16px; }
+.security-gate { background:radial-gradient(ellipse at 0 0,var(--cyan-wash),transparent 75%),var(--surface); }
+.security-gate-value { display:block; font:600 clamp(29px,3vw,43px)/1.3 'Space Grotesk',sans-serif; margin:23px 0 12px; text-transform:capitalize; }
+.gate-passed { color:var(--positive); }.gate-failed { color:var(--danger); }.gate-incomplete { color:var(--warning); }
+.security-scanners { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+.security-scanners article { background:var(--surface-soft); border:1px solid var(--border); border-radius:12px; padding:15px; }
+.security-scanners article > div { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; font-size:13px; }
+.security-severities { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin:20px 0; }
+.security-severities .finding-unknown { --finding-color:var(--muted); }.security-severities .finding-info { --finding-color:var(--chart-cyan); }
+.security-recommendation { border-left:2px solid var(--accent); background:var(--surface-soft); border-radius:0 12px 12px 0; padding:18px; margin-top:18px; }
+.security-recommendation h3 { font-size:17px; margin-top:12px; }.security-recommendation p { font-size:13px; line-height:1.8; }
+.page-devsecops td { vertical-align:top; }.page-devsecops td small { font-size:12px; margin-top:6px; white-space:normal; overflow-wrap:anywhere; }.page-devsecops details p { font-size:13px; line-height:1.8; }
+@media(max-width:1100px) { .security-inputs { grid-template-columns:1fr 1fr; }.security-workspace { grid-template-columns:1fr; }.security-severities { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) { .security-inputs,.security-scanners { grid-template-columns:1fr; }.security-inputs button { width:100%; }.security-severities { grid-template-columns:repeat(2,minmax(0,1fr)); }.security-brand { display:none; } }

@@ -1,0 +1,3 @@
+# Optional development/CI tools. Never installed by the running application.
+pip-audit>=2.9,<3
+# Semgrep has its own isolated environment; see docs/M9_SECURITY_AUDIT.md.

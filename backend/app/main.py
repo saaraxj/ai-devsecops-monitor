@@ -12,6 +12,7 @@ from app.api.home_routes import router as home_router
 from app.api.investigation_routes import router as investigation_router
 from app.api.report_routes import router as report_router
 from app.api.routes import router
+from app.api.security_routes import router as security_router
 from app.api.system_routes import router as system_router
 from app.core.config import Settings
 from app.db.database import Database
@@ -20,6 +21,7 @@ from app.monitoring.service import MonitoringService
 from app.monitoring.system_service import SystemMonitoringService
 from app.reporting.config import ReportConfig
 from app.reporting.service import ReportService
+from app.security.service import SecurityAuditService
 
 
 def create_app(
@@ -27,6 +29,7 @@ def create_app(
     agent_config=None,
     agent_provider_factory=None,
     report_config=None,
+    security_provider_factory=None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
 
@@ -40,6 +43,9 @@ def create_app(
             database, agent_config or AgentConfig.from_env(), agent_provider_factory
         )
         investigations.recover()
+        security = SecurityAuditService(database, investigations.config, security_provider_factory)
+        security.recover()
+        application.state.security = security
         reports = ReportService(
             database, analytics, investigations, report_config or ReportConfig.from_env()
         )
@@ -66,6 +72,7 @@ def create_app(
             await reports.shutdown()
             await analytics.shutdown()
             await investigations.shutdown()
+            await security.shutdown()
             database.engine.dispose()
 
     application = FastAPI(title="AppMonitor AI", version="0.1.0", lifespan=lifespan)
@@ -91,6 +98,7 @@ def create_app(
     application.include_router(analytics_router)
     application.include_router(investigation_router)
     application.include_router(report_router)
+    application.include_router(security_router)
     return application
 
 
