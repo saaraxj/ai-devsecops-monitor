@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from app.agents.files import checked_path, read_bounded
+from app.agents.scanner_support import scanner_executable, scanner_failure
 from app.agents.scanners import EXTENSIONS, IGNORED, run_scanner, scan_source, scanner_available
 from app.security.normalize import npm_findings, pip_findings, source_findings
 from app.security.policy import LEVELS, SCANNERS
@@ -24,6 +25,25 @@ IGNORED = IGNORED | {
     ".aws",
     ".codex",
     ".agents",
+    "coverage",
+    "htmlcov",
+    "test-results",
+    "playwright-report",
+    ".cache",
+    ".ruff_cache",
+    ".next",
+    ".nuxt",
+    ".svelte-kit",
+}
+TEST_DIRECTORIES = {
+    "tests",
+    "test",
+    "__tests__",
+    "fixtures",
+    "e2e",
+    "security-e2e",
+    "agent-e2e",
+    "integration-e2e",
 }
 
 
@@ -43,7 +63,24 @@ def snapshot_project(root, destination):
     root = checked_path(root)
     if not root.is_dir():
         raise PermissionError("Authorized target must be a directory")
-    files, manifests, skipped, total, visited = [], [], [], 0, 0
+    fixture_scope = root.name.lower() in TEST_DIRECTORIES or any(
+        parent.name.lower() == "fixtures" for parent in root.parents
+    )
+    files, manifests, skipped, exclusions, total, visited = [], [], [], [], 0, 0
+
+    def excluded(path):
+        if len(exclusions) < 40:
+            exclusions.append(path.relative_to(root).as_posix())
+
+    def report():
+        return {
+            "files": files,
+            "manifests": manifests,
+            "bytes": total,
+            "skipped": skipped,
+            "scope_exclusions": exclusions,
+        }
+
     for directory, directories, names in os.walk(
         root, followlinks=False, onerror=lambda _: skipped.append("unreadable directory")
     ):
@@ -54,15 +91,21 @@ def snapshot_project(root, destination):
         safe_directories = []
         for name in sorted(directories):
             path = Path(directory, name)
-            if name in IGNORED:
+            if name.lower() in IGNORED or (not fixture_scope and name.lower() in TEST_DIRECTORIES):
+                excluded(path)
                 continue
             if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
                 skipped.append("linked directory excluded")
+            elif (path / "pyvenv.cfg").is_file():
+                excluded(path)
             else:
                 safe_directories.append(name)
         directories[:] = safe_directories
         for name in sorted(names):
             path = Path(directory, name)
+            if not fixture_scope and re.search(r"\.(?:test|spec)\.[^.]+$", name, re.IGNORECASE):
+                excluded(path)
+                continue
             kind = manifest_kind(name)
             if path.suffix not in EXTENSIONS and not kind:
                 continue
@@ -74,13 +117,13 @@ def snapshot_project(root, destination):
                 continue
             if len(files) + len(manifests) >= 512 or total + len(content) > 8 * 1024**2:
                 skipped.append("snapshot limit")
-                return {"files": files, "manifests": manifests, "bytes": total, "skipped": skipped}
+                return report()
             target = destination / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
             total += len(content)
             (manifests if kind else files).append(relative)
-    return {"files": files, "manifests": manifests, "bytes": total, "skipped": skipped}
+    return report()
 
 
 def npm_command():
@@ -96,9 +139,9 @@ def npm_command():
 
 
 def available(config):
-    pip = config.security_pip_audit_executable or shutil.which("pip-audit")
+    pip = scanner_executable(config.security_pip_audit_executable, "pip-audit")
     return {
-        "pip-audit": bool(pip and Path(pip).is_absolute() and Path(pip).is_file()),
+        "pip-audit": bool(pip),
         "npm-audit": bool(npm_command()),
         "bandit": scanner_available("bandit", config),
         "semgrep": scanner_available("semgrep", config),
@@ -107,7 +150,13 @@ def available(config):
 
 def pinned_inventory(content):
     versions = {}
-    for line in content.decode("utf-8-sig").splitlines():
+    try:
+        decoded = content.decode(
+            "utf-16" if content.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+        )
+    except UnicodeError:
+        raise ValueError("Python inventory must be UTF-8 or BOM-marked UTF-16") from None
+    for line in decoded.splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -115,7 +164,9 @@ def pinned_inventory(content):
         if not match:
             raise ValueError(
                 "Python audit needs a flat name==version inventory; includes, "
-                "ranges, URLs and options are not executed"
+                "ranges, URLs and options are not executed. Supply a separate "
+                "requirements-audit.lock exported from the already resolved environment "
+                "with python -m pip freeze; do not overwrite source requirements."
             )
         name, version = match.groups()
         equivalent = next(
@@ -161,10 +212,14 @@ class AuditRunner:
             return {
                 **record,
                 "status": "unavailable",
-                "errors": ["Scanner is not installed/configured; no installation was attempted"],
+                "errors": [scanner_failure(scanner, {"error": "unavailable"})],
             }
         if time.monotonic() >= self.deadline:
-            return {**record, "status": "incomplete", "errors": ["Audit time budget exhausted"]}
+            return {
+                **record,
+                "status": "incomplete",
+                "errors": [scanner_failure(scanner, {"error": "audit_timeout"})],
+            }
         record["status"] = "completed"
         try:
             if scanner in {"bandit", "semgrep"}:
@@ -179,7 +234,7 @@ class AuditRunner:
                 record["findings"] = source_findings(scanner, result.get("findings", []))
                 if result["status"] != "completed":
                     record.update(
-                        status=result["status"], errors=[result.get("error", "Source scan failed")]
+                        status=result["status"], errors=[scanner_failure(scanner, result)]
                     )
                 coverage = result.get("coverage", {})
                 if (
@@ -190,7 +245,10 @@ class AuditRunner:
                 ):
                     record.update(
                         status="incomplete",
-                        errors=["Source scanner reported partial coverage/errors or finding limit"],
+                        errors=(
+                            result.get("scanner_errors")
+                            or ["Source scanner reported partial coverage/errors or finding limit"]
+                        ),
                     )
             else:
                 self.dependencies(scanner, record)
@@ -216,20 +274,20 @@ class AuditRunner:
         return record
 
     def invoke(self, argv):
+        scanner = "npm-audit" if "audit" in argv else "pip-audit"
         remaining = min(self.config.tool_timeout_seconds, self.deadline - time.monotonic())
         if remaining <= 0:
-            raise ValueError("Audit time budget exhausted")
+            raise ValueError(scanner_failure(scanner, {"error": "audit_timeout"}))
         result = run_scanner(argv, remaining, network=True)
         if result["status"] != "completed":
-            raise ValueError(result.get("error", "Scanner execution failed"))
+            raise ValueError(scanner_failure(scanner, result))
         if result["returncode"] not in (0, 1):
-            raise ValueError("Scanner failed (non-success exit code)")
+            raise ValueError(scanner_failure(scanner, result))
         try:
-            return json.loads(result["output"])
+            return json.loads(result["output"].lstrip("\ufeff"))
         except ValueError:
             raise ValueError(
-                "Scanner returned no valid JSON; check tool, network/CA access "
-                "and inventory support"
+                scanner_failure(scanner, {**result, "error": "invalid_scanner_output"})
             ) from None
 
     def dependencies(self, scanner, record):
@@ -280,8 +338,14 @@ class AuditRunner:
             path = self.target / relative
             if scanner == "pip-audit":
                 versions = pinned_inventory(read_bounded(path, self.target, limit=2 * 1024**2))
-                command = self.config.security_pip_audit_executable or shutil.which("pip-audit")
+                command = scanner_executable(self.config.security_pip_audit_executable, "pip-audit")
                 with tempfile.TemporaryDirectory(prefix="appmonitor-pip-cache-") as cache:
+                    # PowerShell 5.1 exports UTF-16. Hand pip-audit only our validated
+                    # flat ASCII pins, never includes/options or the original file.
+                    inventory = Path(cache, "requirements.txt")
+                    inventory.write_text(
+                        "".join(f"{name}=={v}\n" for name, v in versions.items()), encoding="utf-8"
+                    )
                     data = self.invoke(
                         [
                             str(command),
@@ -289,10 +353,12 @@ class AuditRunner:
                             "--no-deps",
                             "--progress-spinner",
                             "off",
+                            "--timeout",
+                            str(max(1, min(10, int(self.deadline - time.monotonic())))),
                             "--cache-dir",
                             cache,
                             "-r",
-                            str(path),
+                            str(inventory),
                             "--format",
                             "json",
                         ]

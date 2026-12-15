@@ -18,7 +18,7 @@ export interface SecurityAudit {
   previous_id: string | null; use_ai: boolean; finding_count: number; error: string | null
   gate: { status: string; threshold?: string; blocking_count?: number; unknown_severity_count?: number; incomplete_scanners?: string[]; reason?: string | null }
   scanners: { scanner: ScannerName; status: string; errors: string[] }[]
-  coverage: { source_files?: number; manifests?: string[]; partial?: boolean; excluded?: string[]; bytes?: number }
+  coverage: { source_files?: number; manifests?: string[]; partial?: boolean; excluded?: string[]; scope_exclusions?: string[]; bytes?: number }
   findings: SecurityFinding[]
   ai: { status: string; selection?: string; error?: string; summary?: string; findings_reviewed?: number; total_findings?: number; withheld?: number
     recommendations?: { finding_ids: string[]; priority: string; explanation: string; recommendation: string; verification: string }[] }

@@ -63,6 +63,8 @@ class SecurityAuditService:
                 "audit_scanner_seconds": self.config.investigation_timeout_seconds,
             },
             "scope": (
+                "Production scope excludes nested tests/fixtures, generated output "
+                "and virtual environments; select a fixture directory directly to scan it. "
                 "Bounded source and locked dependency inventories. Dependency "
                 "inventories are sent to PyPI/npm; AI is optional."
             ),
@@ -185,6 +187,7 @@ class SecurityAuditService:
                         "manifests": coverage["manifests"],
                         "bytes": coverage["bytes"],
                         "excluded": coverage["skipped"][:20],
+                        "scope_exclusions": coverage.get("scope_exclusions", []),
                         "partial": bool(coverage["skipped"]),
                     },
                 )

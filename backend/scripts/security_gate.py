@@ -73,6 +73,7 @@ def main(argv=None):
                     "manifests": coverage["manifests"],
                     "python_inventory": "explicit resolved CI inventory" if lock else None,
                     "partial": bool(coverage["skipped"]),
+                    "scope_exclusions": coverage.get("scope_exclusions", []),
                 },
             }
     except (OSError, ValueError):

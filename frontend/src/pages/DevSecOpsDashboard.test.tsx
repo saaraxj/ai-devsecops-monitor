@@ -71,3 +71,15 @@ it('reports connection failures and does not invent project authorization', asyn
   expect(await screen.findByRole('alert')).toHaveTextContent('Security backend unavailable')
   expect(screen.getByRole('button', { name: 'Run Audit' })).toBeDisabled()
 })
+
+it('distinguishes declared production exclusions from incomplete scanner coverage', async () => {
+  const user = userEvent.setup()
+  vi.mocked(securityApi.history).mockResolvedValue({ items: [audit], total: 1 })
+  vi.mocked(securityApi.get).mockResolvedValue({ ...audit, coverage: { ...audit.coverage, scope_exclusions: ['backend/tests', 'frontend/dist'] } })
+  render(<DevSecOpsDashboard />)
+  await user.click(await screen.findByRole('button', { name: 'View security audit audit-1' }))
+  await user.click(screen.getByText('Production scope exclusions'))
+  expect(screen.getByText('backend/tests')).toBeVisible()
+  expect(screen.getByText(/Select a fixture directory directly/)).toBeVisible()
+  expect(screen.getByRole('region', { name: 'Security scanners' })).toHaveTextContent('Within snapshot bounds')
+})

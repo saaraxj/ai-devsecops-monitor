@@ -315,7 +315,7 @@ def test_missing_scanner_invalid_output_and_command_arrays(tmp_path, monkeypatch
         "app.security.runner.run_scanner",
         lambda *_, **kwargs: {"status": "error", "error": "scanner_timeout"},
     )
-    assert runner.run("pip-audit")["errors"] == ["scanner_timeout"]
+    assert "Time budget exhausted" in runner.run("pip-audit")["errors"][0]
 
 
 def finish(client, identifier):

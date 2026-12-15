@@ -6,6 +6,9 @@ There are no new production Python/JavaScript dependencies. The existing SQLite
 database gains an additive `security_audits` table; back up the database before
 local acceptance. README/release publication changes are deferred.
 
+For the subsequent Windows scanner fixes, exact PowerShell verification commands,
+current validation and limitations, see [Scanner integration fixes](M9_SCANNER_INTEGRATION_FIXES.md).
+
 ## Implementation
 
 - **Authorization:** reuse `AGENT_SCAN_ROOTS` aliases. Empty configuration denies
@@ -89,8 +92,9 @@ operator setup commands, not new end-user startup steps. Internet access to
 standard proxy/CA environment settings are forwarded only to dependency scanners.
 Gemini/cloud SDK secrets and arbitrary project environment settings are excluded.
 
-Supported inventories are flat `name==version` requirements files (prefer
-`requirements*.lock` in each directory) and npm lockfiles version 2/3 with matching
+Supported inventories are flat `name==version` requirements files in UTF-8 or
+BOM-marked UTF-16 (PowerShell exports are normalized privately to UTF-8). Prefer
+`requirements*.lock` in each directory, or npm lockfiles version 2/3 with matching
 `package.json`. Python includes, ranges, URLs, markers, editable installs, poetry/uv
 resolution, npm workspaces/links and missing locks are incomplete, never resolved
 or installed. Every Python manifest directory needs a supported inventory.
@@ -104,7 +108,10 @@ file, 2 MiB per dependency manifest, 1,000 directories, four inventories per
 dependency scanner, 1,000 Python pins. Existing SAST snapshot limits are 128 files/
 1 MiB; scanner output is bounded to 2 MiB, source findings to 100 per adapter and
 combined stored findings to 500. Exclusions/truncation are reported incomplete.
-Ignored generated/dependency/credential directories are outside the declared scope.
+Nested tests/fixtures, `*.test.*`/`*.spec.*`, generated/dependency/credential
+directories and virtual environments are outside the normal production scope;
+declared exclusions are shown separately from incomplete coverage. An explicitly
+selected fixture root is still scanned. No scanner is waived because of exclusions.
 This is a lightweight advisory/pattern audit, not full SAST, secrets detection,
 dependency resolution, exploitability analysis or a proof of security.
 
