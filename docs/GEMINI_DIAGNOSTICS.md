@@ -1,5 +1,11 @@
 # Live Gemini diagnostics
 
+These probes primarily validate runtime investigation/provider stages. The
+DevSecOps audit review reuses the provider with a separate cited-remediation
+schema; successful text/tool probes do not establish every review stage. See
+[security auditing](SECURITY_AUDITING.md) for opt-in review and deterministic
+operation without Gemini. Probe commands can consume provider quota.
+
 A valid key and a successful text-only request do not establish native tool or JSON
 schema compatibility. Use the **same backend Python environment and .env** as
 FastAPI. Never paste your key, raw provider exception, prompt, logs or monitoring

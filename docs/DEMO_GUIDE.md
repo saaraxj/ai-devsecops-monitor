@@ -132,6 +132,11 @@ unchanged. Regenerate to reflect updated analysis.
 
 ## 4. Structured errors and authorized security evidence
 
+These are source/log diagnostics used as runtime investigation context. They are
+separate from the dedicated development-time audit workflow and shared severity
+gate. Use [security audit acceptance](SECURITY_AUDITING.md#local-acceptance-checklist)
+for project authorization, dependency inventories, scanners and manual re-scans.
+
 Create a unique directory containing only demo-owned logs and source text. From
 the workload terminal in backend:
 

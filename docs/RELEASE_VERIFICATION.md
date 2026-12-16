@@ -1,9 +1,12 @@
 # AppMonitor AI v1.0.0 — release verification
 
 This record distinguishes executed automated checks from user-confirmed Windows
-acceptance. The v1.0.0 documentation prepares the first stable release; it does not
-publish or rebuild an executable. The [planned Windows download](../README.md#download-appmonitor)
-becomes active after publication.
+acceptance for the historical **v1.0.0** runtime. Publication-preparation notes
+below describe that release stage, not the later DevSecOps scanner integration.
+The [existing Windows download](../README.md#download-appmonitor) remains v1.0.0;
+[proposed v1.1.0 notes](releases/v1.1.0.md) and
+[security audit validation](VERIFICATION.md#security-audit-validation) record the
+separate source scope and remaining acceptance. This document publishes no release.
 
 ## Tested runtime and build provenance
 
@@ -19,7 +22,9 @@ becomes active after publication.
   `docs/WINDOWS_PACKAGING.md`. No runtime, dependency or packaging configuration
   changed between that executable build and this documentation baseline.
 
-The existing tested executable can therefore be reused without rebuilding.
+For that v1.0.0 release, the tested executable could be reused without another
+rebuild. The later DevSecOps workspace needs a matching current-source build;
+this historical manifest does not establish v1.1.0 binary acceptance.
 The accompanying `AppMonitor.build.json` records its source revision, dependency
 versions and executable SHA-256. Compare the actual file's SHA-256 with that
 manifest before publication or use. A locally downloaded copy's hash was not

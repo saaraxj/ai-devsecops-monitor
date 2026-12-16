@@ -233,6 +233,54 @@ only for compatibility. Status/history responses are metadata; full saved conten
 is retrieved separately through preview/artifact endpoints. Figure names must match
 the report's stored artifact references. Downloads never accept a filesystem path.
 
+## Development-time security audits
+
+These routes are independent of performance sessions, investigations and report
+generation. The backend accepts only configured project aliases and explicit
+read-only consent; it never accepts an arbitrary path, command or fix operation.
+See [security auditing](SECURITY_AUDITING.md) for prerequisites and policy.
+
+| Method / route | Behavior |
+| --- | --- |
+| GET `/api/security/status` | Authorized aliases, launcher availability, threshold, configuration reason, AI configuration and limits; not a live scanner/provider health check |
+| POST `/api/security/audits` | Queue one authorized audit; default HTTP 200 with its ID/status; poll that ID |
+| GET `/api/security/audits?offset=0&limit=25` | Newest-first metadata history; nonnegative offset, limit 1–100 |
+| GET `/api/security/audits/{id}` | Detailed coverage, scanner outcomes, findings, gate, optional AI advice and comparison |
+
+```json
+{"project":"project","authorized":true,"use_ai":false,"threshold":"high"}
+```
+
+`project` is a configured alias (1–64 letters/digits/underscore/hyphen).
+`authorized` must be true; `use_ai` defaults false. `threshold` is optional and
+defaults to backend policy; choices are low/medium/high/critical. Unknown fields,
+including commands/executable overrides, are rejected with 422. An unconfigured or
+unavailable/linked root returns 403. Another active audit returns 409; no second
+worker is queued. Missing audit IDs return 404.
+
+To re-scan, add `rescan_of` containing an existing finished audit's UUID. The same
+alias and configured root are required (409 on mismatch or unfinished baseline,
+404 on missing baseline). Manually apply fixes before requesting a new scan.
+
+Workflow statuses include queued/running/completed/error/interrupted. The `gate`
+is separate: passed/failed/incomplete; a completed audit can have incomplete
+coverage. A known threshold breach takes precedence over incomplete coverage.
+All applicable scanners must complete; no supported targets, unknown severity,
+missing tools, malformed JSON, timeouts or omitted targets prevent a pass.
+
+Findings carry actual advisory/rule IDs, aliases, scanner, severity, package and
+installed/fix versions, nullable published `cvss_score`/vector/source, file/line,
+advisory URL and manual advice. Null CVSS is unavailable; published zero remains
+zero. Source rule severities are not CVSS scores. Unsupported AI citations/numeric
+score/upgrade claims are withheld; review status is independent of the gate.
+
+Coverage distinguishes bounded/unreadable skipped files from declared production
+`scope_exclusions`. Scanner diagnostics use sanitized fixed messages and exit
+codes, without raw stderr. History items omit full findings; fetch an ID for
+detail. Re-scan comparisons contain new/remaining/not_observed/unverified finding
+IDs and a limitation statement; absence is not proof of remediation. Interrupted
+work remains incomplete after restart and is not replayed automatically.
+
 ## Standalone desktop controls
 
 These routes are installed **only by the standalone launcher**, not ordinary
