@@ -1,7 +1,7 @@
 # Application screenshot provenance
 
-These images show the actual AppMonitor AI application at source revision `68ad231`,
-captured on 10 December 2026 in Chromium on Linux. They are current production
+The monitoring/investigation/report images show the actual AppMonitor AI application
+at source revision `68ad231`, captured on 10 December 2026 in Chromium on Linux. They use production
 components served by Vite against the normal `app.main:app` backend, not a design
 mockup or the test-only reasoning backend.
 
@@ -44,6 +44,23 @@ mockup or the test-only reasoning backend.
 | [settings.png](settings.png) | Appearance preferences and read-only capability status |
 | [home-light.png](home-light.png) | Live Home in light theme |
 | [home-mobile.png](home-mobile.png) | Responsive Home in light theme |
+| [devsecops-dark.png](devsecops-dark.png) | Desktop dark security workspace; real controlled Bandit fixture, missing Semgrep, no Gemini |
+| [devsecops-mobile-light.png](devsecops-mobile-light.png) | Same controlled audit, 390-pixel light-theme viewport |
+
+## Security workspace capture context
+
+The two DevSecOps images were added with implementation revision `353a0c0` from
+the actual production page against a test-only backend that owned a temporary
+authorized Python fixture. Real Bandit returned B602/B404; pip-audit/npm were not
+applicable to that source-only fixture and Semgrep was explicitly unavailable.
+The gate failed on the actual High source finding, CVSS remained unavailable and
+Gemini review was disabled. Source was scanned, never executed by the audit.
+
+These are fixture observations, not a clean AppMonitor repository audit, a live AI
+response or native Windows validation. They precede the later scanner diagnostic/
+scope refinements; older message wording in the images is not a current setup
+contract. The current [security guide](../SECURITY_AUDITING.md) and
+[validation record](../VERIFICATION.md#security-audit-validation) describe those fixes.
 
 Images were visually reviewed before publication. They are unaltered browser
 screenshots or direct PDF rendering, with no replacement measurements, invented

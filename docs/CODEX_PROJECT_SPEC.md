@@ -1,5 +1,10 @@
 
 # AppMonitor AI
+
+> Original problem statement and design contract. Some roadmap requirements are
+> historical or aspirational; current implemented behavior is documented in the
+> [README](../README.md), [technical reference](TECHNICAL_REFERENCE.md) and
+> [security audit guide](SECURITY_AUDITING.md).
 ## AI-Powered Application, System & Network Monitoring with Autonomous DevSecOps
 
 **Project Type:** AI-Powered Performance Monitoring and DevSecOps System  

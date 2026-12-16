@@ -3,16 +3,20 @@
 The repository includes a PyInstaller recipe for a single-file Windows x64
 `AppMonitor.exe`, a production React build served by FastAPI, native controls and
 an automated binary smoke harness. The executable is implemented and tested for
-v1.0.0. End users should use [Download AppMonitor](../README.md#download-appmonitor);
-Python, Node.js and Git are required only to build from source. This guide describes
+v1.0.0; the current source also includes the proposed v1.1.0 audit workspace.
+Historical executable passes below do not establish native acceptance of the new
+scanner integrations. End users should use [Download AppMonitor](../README.md#download-appmonitor).
+Core monitoring needs no external Python/Node/Git installation; source builds and
+optional audit tools have the prerequisites described below. This guide describes
 the developer build and runtime internals. The executable is unsigned and portable;
 these scripts do not publish a GitHub Release or installer.
 
 ## Build on Windows x64
 
 Use Windows 10/11 x64, Git, official **Python 3.12 x64** with Tcl/Tk, and Node.js
-**22.12+ or 24 LTS** with npm. Python and Node are build-machine requirements, not
-end-user runtime requirements. PyInstaller does not cross-compile a Windows PE
+**22.12+ or 24 LTS** with npm. Python and Node are build-machine requirements for
+the monitoring executable; external audit tools have separate prerequisites.
+PyInstaller does not cross-compile a Windows PE
 executable from Linux or macOS.
 
 From the repository root in PowerShell:
@@ -130,7 +134,7 @@ No administrator rights or write access beside the executable are required.
 
 | Location | Content |
 | --- | --- |
-| `data/appmonitor.db` and SQLite sidecars | Captures, analyses, trained skops model BLOBs/provenance, investigations/approvals and immutable PDF/CSV/PNG report BLOBs. |
+| `data/appmonitor.db` and SQLite sidecars | Captures, analyses, trained skops model BLOBs/provenance, investigations/approvals, security audit history and immutable performance PDF/CSV/PNG report BLOBs. |
 | `preferences.json` | Theme, animation preference, sidebar and optional greeting. Hydrated before React mounts and updated on changes, including after port fallback. |
 | `settings.json` | Non-secret model/agent settings and authorized source aliases. Advanced changes take effect on restart. |
 | `gemini-key.dpapi` | Current-Windows-user DPAPI ciphertext; no plaintext key file. |
@@ -157,7 +161,7 @@ Library version changes may require explicitly retraining a baseline model.
 2. Enter your key in the masked **native** field and choose the model. Leaving the
    field blank keeps the saved key; **Remove saved key** deletes it.
 3. Save, then Refresh configuration in the dashboard. New settings apply immediately
-   when no investigation/follow-up is running. If work is active, the dialog says
+   when no investigation/follow-up or security audit is running. If work is active, the dialog says
    the saved configuration requires restart; it does not change that work mid-run.
 
 The native process calls Windows `CryptProtectData`/`CryptUnprotectData` with
@@ -188,6 +192,30 @@ the file overrides them. Empty alias maps deny source access. Do not authorize t
 user-data directory, credential/control files, browser profile or unrelated private
 sources. The native dialog writes only non-secret settings here.
 
+## Security scanner configuration
+
+The DevSecOps workspace needs a current source build; the existing published
+v1.0.0 executable does not gain it from a settings change. Monitoring/analytics/
+performance reports keep their existing standalone requirements. Full applicable
+audit coverage additionally needs trusted external pip-audit, Node/npm and a
+compatible Semgrep CLI/native engine; Bandit is bundled. No scanner is installed
+automatically, and a found launcher is not a verified working engine.
+
+Use the existing user `settings.json` fields `scan_roots`, `security_threshold`,
+`security_pip_audit_executable`, `semgrep_executable`, `tool_timeout_seconds` and
+`investigation_timeout_seconds`, then restart. Keep API keys in the native DPAPI
+dialog, never in JSON. The packaged launcher does not load source `.env` files;
+use these JSON field names for predictable packaged configuration. The
+[security guide](SECURITY_AUDITING.md#windows-setup) provides exact PowerShell
+tool installation/checks, preserved-settings edits, current executable rebuild,
+inventory export, clean/vulnerable fixture checks and troubleshooting.
+
+Native Semgrep compatibility depends on its build, native core and OS/architecture.
+Installing its Python launcher alone does not prove it can scan. A full audit run
+inside WSL is a separate environment; it cannot waive missing native dashboard
+coverage. Missing tools, TLS/proxy failures, unsupported inventories and timeouts
+remain incomplete under the shared fail-safe gate.
+
 ## Runtime assets and frozen compatibility
 
 [AppMonitor.spec](../packaging/AppMonitor.spec) bundles only the production frontend,
@@ -205,8 +233,10 @@ databases, reports or trained operator models.
 - Bandit is bundled. A dedicated `--bandit-worker` dispatch avoids recursively
   starting the launcher through `sys.executable -m bandit`. Scanner pipes, isolated
   environments, bounded snapshots, timeout cleanup and owned-child handling remain.
-- Semgrep remains optional and external, as in the source application. Configure
-  an installed compatible native executable; its availability is not fabricated.
+- pip-audit, Node/npm and Semgrep remain external audit tools. Configured CLI
+  directories make sibling helpers discoverable; fixed argv never invokes `.cmd`
+  shell shims. External children receive sanitized UTF-8/private-user environment
+  settings and isolated DLL/bootloader state. Bundled Bandit retains its runtime.
 
 The console-capable bootloader preserves worker stdout and CLI controls. The native
 window hides only a console owned solely by this launch, not the operator's existing
@@ -215,6 +245,11 @@ possible for an unsigned build. No UAC elevation, service installation, startup
 registration, code signing or installer is included.
 
 ## Validation and remaining acceptance
+
+This section records **v1.0.0** packaging validation. For later source audit tests,
+actual Linux scanner runs and mocked Windows DLL coverage, see
+[security audit validation](VERIFICATION.md#security-audit-validation). Native
+Windows execution of the new scanner integration still needs independent acceptance.
 
 Executed locally on Linux on **11 December 2026 (Asia/Kolkata)**:
 
@@ -235,7 +270,7 @@ and **95 frontend tests**. The packaging job built the production frontend and
 actual `AppMonitor.exe`, ran the binary smoke harness successfully, and uploaded
 the unsigned executable with its build manifest as the temporary CI artifact
 `AppMonitor-windows-x64-unsigned`. CI artifacts expire after seven days and are
-not stable release links. The planned v1.0.0 download is in
+not stable release links. The existing v1.0.0 download remains in
 [Download AppMonitor](../README.md#download-appmonitor).
 Documentation-only follow-up changes do not alter that tested runtime revision.
 

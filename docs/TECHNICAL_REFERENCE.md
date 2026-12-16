@@ -9,12 +9,13 @@ not proposed features.
 ## Current implementation and limits
 
 Application and System & Network monitoring, analytics/rules/Isolation Forest,
-bounded Gemini/LangGraph investigations, immutable reports, Home and the Spectrum
-Console UI are implemented. There is one local operator and one backend worker,
+bounded Gemini/LangGraph investigations, immutable reports, Home, the dedicated
+DevSecOps audit workspace and the Spectrum Console UI are implemented. There is one local operator and one backend worker,
 with up to eight application captures and one system capture. SQLite grows with
 retained samples, model artifacts and report versions; no automatic pruning is
 claimed. Back up the database before upgrades; additive initialization preserves
-existing history. Keep credentials backend-only in a local `.env`.
+existing history. Keep source credentials backend-only in a local `.env`;
+the packaged Windows launcher uses its native DPAPI credential flow.
 
 Measurements describe the backend computer. Process CPU is relative to one logical
 CPU and can exceed 100%; host CPU is 0–100%. Host network/disk aggregates are not
@@ -158,6 +159,54 @@ monitoring and saved history. A configured key is not a verified live connection
 Use the retained diagnostic guide for current model/SDK requirements and staged
 live probes; probes can consume quota and must not expose keys or raw evidence.
 
+## Development-time security architecture
+
+The dedicated audit service (`app/security/`) reuses AgentConfig, path authorization,
+redaction, the scanner process adapter, Gemini provider and LangGraph. It is a
+separate workflow from capture-based runtime investigation: configured alias +
+explicit consent → private bounded snapshot → deterministic applicability →
+optional Gemini scanner ordering → actual sequential scanner execution → shared
+gate → optional cited remediation review. Missing model-selected tools are appended
+deterministically; AI cannot waive coverage, invent authoritative CVSS or run fixes.
+
+pip-audit reads validated pinned Python inventories without resolving/installing
+dependencies; npm audit reads locked JavaScript packages without scripts or lock
+generation. Bandit and local Semgrep analyze supported source patterns. Shared
+`app/security/policy.py` normalizes policy outcomes for the dashboard and
+`scripts/security_gate.py` in CI: 0 passed, 1 threshold breach, 2 incomplete.
+Unknown severity and missing/error/partial coverage block a pass; a known breach
+still fails even with other incomplete scanners. Default High includes Critical.
+
+`security_audits` is an additive SQLAlchemy table in the same SQLite database.
+It stores alias/root digest, times, workflow/scanner status, coverage, actual
+findings, threshold/gate, optional review and previous-audit comparison. A unique
+active key allows one global audit. History is paginated; restart marks queued/
+running work interrupted/incomplete. Comparisons require the same authorized root
+and mutually completed scanners; line movement alone is not a source fix.
+
+Private subprocess HOME/cache/APPDATA, fixed argument arrays, deadlines, output
+caps, process-tree cleanup and allowlisted diagnostics preserve the read-only
+boundary. Windows OS environment names match case-insensitively. External CLI
+launches temporarily clear/restore PyInstaller's inherited DLL directory and omit
+bundled PATH/bootloader state; internal Bandit workers retain their own runtime.
+Semgrep uses the private snapshot as project root with its own empty ignore file
+and checks reported target coverage, so selected fixtures are not silently skipped.
+
+Production snapshots exclude nested tests/fixtures, generated output and dependency/
+virtual environments; declared exclusions are distinct from unreadable or truncated
+coverage. The [security guide](SECURITY_AUDITING.md) is authoritative for supported
+inventories, severity/CVSS semantics, exact Windows/POSIX setup, bounds, privacy and
+troubleshooting. Optional AI review covers at most 50 findings / 20,000 encoded
+characters and 20 recommendations; it is not a guarantee of complete remediation.
+Audits persist separately and are not automatically incorporated into performance
+PDF reports. See [API contracts](API.md#development-time-security-audits).
+
+Implementation map: `app/monitoring` collects host/process data; `app/analytics`
+computes rules/baselines; `app/agents` owns runtime investigations and shared tools;
+`app/security` owns project audits; `app/reporting` snapshots performance evidence;
+`app/db` holds shared persistence. Frontend pages/API clients mirror those services;
+`scripts`, `sample_apps`, browser suites and `packaging` remain development utilities.
+
 ## Reports and saved artifacts
 
 Reports read saved evidence only and never construct a provider, start an
@@ -231,7 +280,7 @@ is saved in browser storage only; no OS identity or login is inferred.
 
 ## Interface and design contract
 
-The implemented Spectrum Console supersedes the old Signal Desk concept. Eight
+The implemented Spectrum Console supersedes the old Signal Desk concept. Nine
 pages share dark/light semantic tokens, local Space Grotesk, layered surfaces and
 violet/cyan/teal/emerald accents. Canonical styles are `frontend/src/spectrum.css`
 and `styles.css`. The production font and SIL Open Font License stay bundled.
@@ -259,20 +308,15 @@ The backend scripts are supported verification utilities:
 | `python -m scripts.validate_platform --capture-seconds 60` | Owned-server concurrent capture, API/resource/report timings and crash/restart preservation. CI requests 180 seconds. |
 | `python -m scripts.validate_demonstrations` | Seven bounded actual workloads, measured rule results and owned-resource cleanup; writes local JSON. |
 | `python -m scripts.validate_security --semgrep-executable PATH` | Actual Semgrep adapter against owned unsafe source text that is never executed. |
+| `python -m scripts.security_gate --project PATH --authorized --threshold high --output data/audit.json` | Deterministic authorized project audit using the same dashboard policy; no Gemini. Output must be a new file. |
 
-Run pip-audit separately against the resolved application/development package set,
-as shown in [the CI workflow](../.github/workflows/ci.yml). Install optional Semgrep
-in its own environment to avoid scanner/application SDK dependency conflicts.
-From backend, a local-rule source check is:
-
-```sh
-/path/to/semgrep scan --config app/agents/semgrep_rules.yml --metrics=off --disable-version-check --no-git-ignore --error app ../frontend/src
-```
-
-Use an actual installed executable path. Native Windows support depends on the
-scanner distribution; unavailable is not a clean scan. Bandit is included in
-`requirements-dev.txt`. Scans are bounded diagnostics, not proof of absence of
-vulnerabilities or performance causation.
+The [CI workflow](../.github/workflows/ci.yml) provisions isolated scanners and
+uses the shared gate for its resolved backend inventory and frontend lockfile.
+Install optional pip-audit/Semgrep in separate environments; follow the
+[security guide](SECURITY_AUDITING.md#cli-and-github-actions) for complete audit
+commands and outcomes. A standalone Semgrep exit 0 can contain findings; the
+shared gate evaluates actual severity/coverage. Native support depends on the
+installed distribution, and unavailable never means clean.
 
 Native Windows/browser/PDF/printer behavior, optional counters, device permissions,
 live provider stages and long-duration stability require acceptance on the intended
