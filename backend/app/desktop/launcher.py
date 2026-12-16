@@ -198,8 +198,9 @@ class DesktopRuntime:
             from pydantic import SecretStr
 
             service = self.app.state.investigations
-            if service.tasks:
-                return False  # Saved for next launch; do not change running investigations.
+            security = self.app.state.security
+            if service.tasks or security.tasks:
+                return False  # Saved for next launch; do not change active work.
             key = self.vault.load()
             values = read_json(self.paths.root / "settings.json")
             config = service.config.model_copy(
@@ -211,9 +212,12 @@ class DesktopRuntime:
             # Reports share this same redactor. Keep old keys redacted after rotation too.
             if key and key not in service.redactor.secrets:
                 service.redactor.secrets.append(key)
+            if key and key not in security.redactor.secrets:
+                security.redactor.secrets.append(key)
             if key and key not in log_redactor.secrets:
                 log_redactor.secrets.append(key)
             service.config = service.tools.config = config
+            security.config = config
             self.credential_notice = None
             return True
 

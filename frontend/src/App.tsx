@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DevSecOpsDashboard from './pages/DevSecOpsDashboard'
 import HomeDashboard from './pages/HomeDashboard'
 import type { HomeFinding, HomeSession } from './services/homeApi'
 import type { Session } from './services/api'
@@ -36,6 +37,7 @@ export default function App() {
     <div hidden={mode !== 'process'}><Dashboard initialSession={processSelection} onModeChange={setMode} onOpenReport={sessionId => openReport('process', sessionId)} /></div>
     <div hidden={mode !== 'system'}><SystemDashboard initialSession={systemSelection} onModeChange={setMode} onOpenReport={sessionId => openReport('system', sessionId)} /></div>
     {(mode === 'analytics' || mode === 'anomalies') && <AnalyticsDashboard initialSelection={analysisSelection} view={mode} onModeChange={setMode} />}
+    {mode === 'devsecops' && <DevSecOpsDashboard onModeChange={setMode} />}
     {mode === 'reports' && <ReportsDashboard onModeChange={setMode} initialSelection={reportSelection} />}
     {mode === 'settings' && <SettingsDashboard onModeChange={setMode} />}
     {mode === 'investigation' && <InvestigationDashboard onModeChange={setMode} />}

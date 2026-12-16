@@ -45,7 +45,6 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - run: npm audit --audit-level=high
   browser:
     runs-on: ubuntu-latest
     defaults:
@@ -76,6 +75,7 @@ jobs:
           retention-days: 7
       - run: npm run test:agent-e2e
       - run: npm run test:integration-e2e
+      - run: npx playwright test --config playwright.security.config.ts
       - name: Emit dashboard images for visual review
         if: ${{ !cancelled() }}
         run: |
@@ -153,31 +153,44 @@ jobs:
 
   final-security:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SECURITY_GATE_THRESHOLD: ${{ vars.SECURITY_GATE_THRESHOLD || 'high' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install -r backend/requirements-dev.txt
-      - name: Audit resolved backend and development dependencies
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare existing resolved inventory and isolated audit tool
         run: |
           python -m pip freeze > "$RUNNER_TEMP/appmonitor-resolved.txt"
           python -m venv "$RUNNER_TEMP/appmonitor-audit"
-          "$RUNNER_TEMP/appmonitor-audit/bin/python" -m pip install pip-audit
-          mkdir -p backend/data
-          "$RUNNER_TEMP/appmonitor-audit/bin/pip-audit" --disable-pip --no-deps -r "$RUNNER_TEMP/appmonitor-resolved.txt" --format json --output backend/data/final-dependency-audit.json
-      - name: Display actionable dependency advisory details
-        if: ${{ !cancelled() }}
-        run: |
-          python -c "import json; from pathlib import Path; data = json.loads(Path('backend/data/final-dependency-audit.json').read_text()); print(json.dumps([d for d in data['dependencies'] if d.get('vulns')], indent=2))"
+          "$RUNNER_TEMP/appmonitor-audit/bin/python" -m pip install -r backend/requirements-security.txt
       - name: Install isolated optional Semgrep scanner
         if: ${{ !cancelled() }}
         run: |
           python -m venv "$RUNNER_TEMP/appmonitor-semgrep"
           "$RUNNER_TEMP/appmonitor-semgrep/bin/python" -m pip install semgrep
-      - name: Semgrep application source with repository-local rules
+      - name: M9 backend security gate (shared dashboard policy)
         if: ${{ !cancelled() }}
-        run: '"$RUNNER_TEMP/appmonitor-semgrep/bin/semgrep" scan --config backend/app/agents/semgrep_rules.yml --metrics=off --disable-version-check --no-git-ignore --error backend/app frontend/src'
+        working-directory: backend
+        run: >-
+          python -m scripts.security_gate --project app --authorized
+          --python-lock "$RUNNER_TEMP/appmonitor-resolved.txt"
+          --pip-audit-executable "$RUNNER_TEMP/appmonitor-audit/bin/pip-audit"
+          --semgrep-executable "$RUNNER_TEMP/appmonitor-semgrep/bin/semgrep"
+          --output data/m9-backend-security.json
+      - name: M9 frontend security gate (shared dashboard policy)
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: >-
+          python -m scripts.security_gate --project ../frontend --authorized
+          --semgrep-executable "$RUNNER_TEMP/appmonitor-semgrep/bin/semgrep"
+          --output data/m9-frontend-security.json
       - name: Verify the actual Semgrep agent adapter
         if: ${{ !cancelled() }}
         working-directory: backend
@@ -187,7 +200,7 @@ jobs:
         with:
           name: milestone-6-security
           path: |
-            backend/data/final-dependency-audit.json
+            backend/data/m9-*-security.json
             backend/data/final-security-smoke.json
           if-no-files-found: error
           retention-days: 14

@@ -260,3 +260,24 @@ class ReportArtifact(Base):
     media_type: Mapped[str] = mapped_column(String)
     content: Mapped[bytes] = mapped_column(LargeBinary)
     sha256: Mapped[str] = mapped_column(String)
+
+
+class SecurityAudit(Base):
+    __tablename__ = "security_audits"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    project: Mapped[str] = mapped_column(String, index=True)
+    root_digest: Mapped[str] = mapped_column(String)
+    active_key: Mapped[str | None] = mapped_column(String, unique=True)
+    status: Mapped[str] = mapped_column(String, index=True)
+    threshold: Mapped[str] = mapped_column(String)
+    started_at: Mapped[str] = mapped_column(String)
+    completed_at: Mapped[str | None] = mapped_column(String)
+    previous_id: Mapped[str | None] = mapped_column(ForeignKey("security_audits.id"))
+    use_ai: Mapped[bool] = mapped_column()
+    coverage: Mapped[dict] = mapped_column(JSON)
+    scanners: Mapped[list] = mapped_column(JSON)
+    findings: Mapped[list] = mapped_column(JSON)
+    gate: Mapped[dict] = mapped_column(JSON)
+    ai: Mapped[dict] = mapped_column(JSON)
+    comparison: Mapped[dict] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(String)

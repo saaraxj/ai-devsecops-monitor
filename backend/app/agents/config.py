@@ -2,6 +2,7 @@ import json
 import os
 import re
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
 
@@ -20,6 +21,8 @@ class AgentConfig(BaseModel):
     log_sources: dict[str, Path] = Field(default_factory=dict)
     scan_roots: dict[str, Path] = Field(default_factory=dict)
     semgrep_executable: str | None = None
+    security_threshold: Literal["low", "medium", "high", "critical"] = "high"
+    security_pip_audit_executable: str | None = None
     configuration_error: str | None = None
 
     @field_validator("log_sources", "scan_roots")
@@ -45,6 +48,8 @@ class AgentConfig(BaseModel):
                 tool_timeout_seconds=os.getenv("AGENT_TOOL_TIMEOUT_SECONDS", "20"),
                 log_sources=json.loads(os.getenv("AGENT_LOG_SOURCES", "{}")),
                 scan_roots=json.loads(os.getenv("AGENT_SCAN_ROOTS", "{}")),
+                security_threshold=os.getenv("SECURITY_GATE_THRESHOLD", "high").lower(),
+                security_pip_audit_executable=os.getenv("SECURITY_PIP_AUDIT_EXECUTABLE") or None,
                 semgrep_executable=os.getenv("AGENT_SEMGREP_EXECUTABLE") or None,
             )
         except (ValueError, ValidationError):

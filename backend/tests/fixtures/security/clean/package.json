@@ -1,0 +1,9 @@
+{
+  "name": "appmonitor-controlled-security-clean",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {},
+  "scripts": {
+    "postinstall": "node -e \"require('fs').writeFileSync('must-not-run.txt','unexpected')\""
+  }
+}

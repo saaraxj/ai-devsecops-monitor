@@ -2,14 +2,14 @@ import { useId } from 'react'
 import { AudioLines, ChevronLeft, ChevronRight, History, ShieldCheck } from 'lucide-react'
 import { navigation } from '../ui/navigation'
 
-export type MonitoringMode = 'home' | 'process' | 'system' | 'analytics' | 'anomalies' | 'investigation' | 'reports' | 'settings'
+export type MonitoringMode = 'home' | 'process' | 'system' | 'analytics' | 'anomalies' | 'investigation' | 'reports' | 'settings' | 'devsecops'
 
 export function Sidebar({ mode, onModeChange, collapsed = false, onToggle, onHistory }: {
   mode: MonitoringMode; onModeChange?: (mode: MonitoringMode) => void
   collapsed?: boolean; onToggle?: () => void; onHistory?: () => void
 }) {
   const navigationId = useId()
-  const historyTarget = mode === 'home' ? '#home-activity' : mode === 'process' ? '#sessions' : mode === 'system' ? '#system-sessions' : mode === 'reports' ? '#report-history' : mode === 'investigation' ? '#investigation-history' : mode === 'settings' ? '#configuration' : '#analysis-sessions'
+  const historyTarget = mode === 'devsecops' ? '#security-history' : mode === 'home' ? '#home-activity' : mode === 'process' ? '#sessions' : mode === 'system' ? '#system-sessions' : mode === 'reports' ? '#report-history' : mode === 'investigation' ? '#investigation-history' : mode === 'settings' ? '#configuration' : '#analysis-sessions'
   return <aside className="sidebar" aria-label="Application sidebar">
     <div className="brand-row">
       <a className="brand" href="/" aria-label="AppMonitor AI home" onClick={event => {
