@@ -311,9 +311,7 @@ def scan_source(root: Path, scanner, config):
             # The authorized snapshot already defines scope. Without an explicit
             # private ignore file, Semgrep's built-in defaults silently skip
             # copied tests/fixtures even when those directories were selected.
-            (target / ".semgrepignore").write_text(
-                "# Scan the bounded snapshot.\n", encoding="utf-8"
-            )
+            (target / ".semgrepignore").write_bytes(b"# Scan the bounded snapshot.\n")
             argv = [
                 str(scanner_executable(config.semgrep_executable, "semgrep")),
                 "scan",

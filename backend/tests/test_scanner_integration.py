@@ -137,9 +137,15 @@ def test_missing_executable_and_invalid_json_are_actionable_and_incomplete(tmp_p
     assert security_gate([], records)["status"] == "incomplete"
 
 
-def test_powershell_utf16_inventory_is_normalized_without_source_writes(tmp_path, monkeypatch):
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-16-be", "utf-8-sig", "utf-8"])
+@pytest.mark.parametrize("newline", ["\r\n", "\n"])
+def test_powershell_utf16_inventory_is_normalized_without_source_writes(
+    tmp_path, monkeypatch, encoding, newline
+):
     source = tmp_path / "requirements.txt"
-    original = "# PowerShell export\r\nsix==1.17.0\r\n".encode("utf-16")
+    original = f"# PowerShell export{newline}six==1.17.0{newline}".encode(encoding)
+    if encoding == "utf-16-be":
+        original = b"\xfe\xff" + original
     source.write_bytes(original)
     runner = AuditRunner(
         tmp_path,
@@ -238,7 +244,7 @@ def test_mocked_semgrep_failure_preserves_exit_diagnostics_and_local_rules(tmp_p
     def execute(argv, timeout):
         assert "--oss-only" in argv and argv[argv.index("--jobs") + 1] == "1"
         assert Path(argv[argv.index("--config") + 1]).is_file()
-        assert (Path(argv[-1]) / ".semgrepignore").is_file()
+        assert (Path(argv[-1]) / ".semgrepignore").read_bytes() == b"# Scan the bounded snapshot.\n"
         assert argv[argv.index("--project-root") + 1] == argv[-1]
         return {"status": "completed", "returncode": 2, "output": "", "diagnostic": "semgrep_core"}
 

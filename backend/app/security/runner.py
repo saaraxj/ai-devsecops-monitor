@@ -343,8 +343,9 @@ class AuditRunner:
                     # PowerShell 5.1 exports UTF-16. Hand pip-audit only our validated
                     # flat ASCII pins, never includes/options or the original file.
                     inventory = Path(cache, "requirements.txt")
-                    inventory.write_text(
-                        "".join(f"{name}=={v}\n" for name, v in versions.items()), encoding="utf-8"
+                    # Binary UTF-8 output keeps LF endings and excludes a BOM on every OS.
+                    inventory.write_bytes(
+                        "".join(f"{name}=={v}\n" for name, v in versions.items()).encode("utf-8")
                     )
                     data = self.invoke(
                         [
