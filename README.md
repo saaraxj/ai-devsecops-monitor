@@ -34,6 +34,8 @@ security auditing.
 The existing download remains **v1.0.0**. **v1.1.0 is prepared but not published**;
 its DevSecOps workspace requires the current source or a freshly rebuilt executable.
 Follow the [Windows release checklist](docs/RELEASE_V1_1_0.md) before publication.
+The candidate includes a dependency-chain fix for confirmed orjson vulnerabilities;
+final Windows/CI acceptance remains pending. See the [final security review](docs/RELEASE_V1_1_0.md#final-security-and-readiness-review--16-december-2026).
 
 The standalone monitoring application bundles its backend and dashboard; end users
 need a modern browser, without Python, Node.js or Git. Development-time audits
@@ -419,13 +421,15 @@ and [Windows scanner configuration](docs/SECURITY_AUDITING.md#windows-setup).
 
 ## Testing and verification
 
-Release preparation recorded **383 backend passes** (one Windows-only DPAPI skip
-on Linux), **100 frontend passes** and **25 browser passes**. The actual Linux
-frozen binary passed shared smoke tests, all-nine-page browser checks and real
-external-scanner clean/vulnerable audits. Upgrade fixtures retained existing
-settings, sessions and saved PDF bytes. The production audit remains incomplete
-for four unknown-severity orjson advisories. These are Linux results, not native
-Windows PE/scanner acceptance. [Scope and release readiness](docs/RELEASE_V1_1_0.md#actual-preparation-validation-and-readiness).
+After dependency remediation, independent Linux validation recorded **390 backend
+passes** (one Windows-only skip), **25 browser passes** and a successful actual
+frozen executable smoke covering monitoring, ML, PDF/CSV and data persistence.
+The production audit passes the unchanged High gate with 64 Low source findings
+and no dependency findings; all 99 packaging pins also audit clean. Earlier
+frontend lint/build and **100 unit passes** remain scoped to the unchanged UI.
+The maintainer reported Windows success before the dependency update; the revised
+Windows artifact still needs rebuild/acceptance and final CI verification.
+[Scope and release readiness](docs/RELEASE_V1_1_0.md#final-security-and-readiness-review--16-december-2026).
 
 From `backend` (PowerShell; POSIX uses `.venv/bin/python`):
 

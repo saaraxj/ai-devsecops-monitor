@@ -20,6 +20,23 @@ See [the release preparation record](RELEASE_V1_1_0.md#actual-preparation-valida
 for scoped results, remaining security/Windows gates and exact manual publication
 instructions. Earlier documentation-only and M9 results below remain historical.
 
+The final review on **16 December 2026**, at `941b48f`, acknowledges the
+maintainer-reported successful native Windows build/packaged tests after the
+newline fix. Independent Linux backend results were **390 passed, 1 skipped**;
+the final review ran **70 focused security/scanner tests**, all passing, and real
+production/packaging dependency audits. All four orjson advisories were confirmed
+in the original graph with no patched upstream orjson release. CVE Program records publish CISA CVSS scores
+of **8.2 High, 8.4 High, 6.8 Medium and 9.8 Critical**, although scanner feeds
+still omit them. The pre-remediation raw gate was incomplete; separate source-backed
+review with the shared policy failed at High. The smallest upstream-supported
+SDK/LangSmith updates now adopt patched meteorjson instead; post-remediation results
+include **390 backend passes (1 skip)**, a passed High production gate (64 Low
+source findings, no dependency findings), zero vulnerabilities across 99 packaging
+pins, **25 browser passes** and a new actual Linux frozen-executable smoke pass.
+Remaining Windows/CI gates and scoped validation are recorded in the
+[final review and advisory sources](RELEASE_V1_1_0.md#final-security-and-readiness-review--16-december-2026)
+for scope, chain, remediation limits and outstanding artifact/CI evidence.
+
 ## Security audit validation
 
 The following results were recorded during the M9 implementation/fix work at

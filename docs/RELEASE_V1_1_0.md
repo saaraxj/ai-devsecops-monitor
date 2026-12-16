@@ -3,8 +3,9 @@
 **Prepared candidate, not published.** This branch starts from merged documentation
 main `9e557ea`. Release identity is `1.1.0`; report presentation, ML pipeline and
 evidence-rubric versions are separate compatibility identifiers and are retained.
-M9 local acceptance was reported complete by the maintainer; the checks below
-record this release candidate's validation without inventing a new Windows run.
+M9 local acceptance and, after newline fix `941b48f`, the native Windows build and
+packaged application tests were reported successful by the maintainer. Independent
+Linux checks and the final security blocker are recorded separately below.
 The README continues linking the published v1.0.0 executable until a v1.1.0 asset
 is available. No tag, release or merge is created by release preparation.
 
@@ -204,6 +205,8 @@ These checks ran on Linux against the release working tree based on `9e557ea`.
 The temporary Linux validation binary is not a Windows release asset; its manifest
 records a dirty working tree because validation preceded the preparation commit.
 Build the publishable Windows artifact from the final approved clean commit.
+The table preserves initial, pre-remediation evidence; the final review below
+records the current dependency fix and its separate validation.
 
 | Check | Actual result |
 | --- | --- |
@@ -230,10 +233,183 @@ Zero detections is a bounded result, not a guarantee against all
 private data or unknown secret patterns. Generated binaries/databases/logs stay
 outside the committed tree.
 
-**Publication readiness is conditional:** source preparation and Linux regressions
-are complete; test the actual Windows 10/11 x64 binary, native external tools,
-DPAPI, interactive upgrade/profile copy and the approved build/hash before release.
+These initial preparation checks did not establish native Windows acceptance.
+The later maintainer report and current publication decision are recorded below.
 No live Gemini calls were made by these tests; controlled provider tests cover
 remediation/citations/fallback. The existing CI workflows are reused by the single
 final PR, without new jobs or repeated manual dispatches. No tag/release/merge is
 performed by the agent.
+
+## Final security and readiness review — 16 December 2026
+
+The review started at `941b48f` on `release/v1.1.0` and confirmed the orjson
+findings. A minimal upstream-supported dependency remediation is included below;
+publication still requires validation and a newly tested Windows artifact.
+
+### Production audits before remediation
+
+Real pip-audit 2.10.1, npm audit, Bandit and Semgrep 1.189.0 completed against the
+production repository with fresh private advisory caches and an explicit resolved
+Python inventory. Tests/fixtures, generated artifacts, virtual environments and
+node_modules remained excluded; 127 source files were covered without truncation.
+The pre-remediation inventory is the existing Linux backend validation environment, including its
+development/build dependencies, not a newly resolved Windows installation.
+
+- Python: the same four orjson 3.13.0 advisories, no returned fix versions.
+- JavaScript lockfile: no dependency findings returned.
+- Source: 64 Low findings; no High/Critical findings returned by the source tools.
+- Shared default High gate: **incomplete, exit 2**, four unknown severities, no
+  incomplete scanners. Successful scanner execution does not mean a passed gate.
+- Separate real pip-audit of all **99 pins** in `packaging/windows-constraints.txt`:
+  four vulnerabilities in orjson only, **exit 1**. This audits the constraint
+  baseline (including platform-specific pins), not the contents of a Windows exe.
+
+The commands reused `scripts.security_gate` with explicit project authorization,
+the resolved inventory and isolated scanners. No project dependencies were installed
+or modified by scanning. Normalization/security-gate regression tests were also run:
+**70 passed** (`tests/test_security_audit.py tests/test_scanner_integration.py`).
+These tests include real subprocess/Bandit checks and mocked external scanner and
+Windows API cases; they do not establish new native Windows/scanner acceptance.
+
+### Authoritative advisory verification
+
+All four IDs are present, not withdrawn, in the linked **PyPA advisory records** and
+[PyPI's 3.13.0 vulnerability metadata](https://pypi.org/pypi/orjson/3.13.0/json).
+Their CVE records contain **CISA-ADP CVSS v3.1** metrics, published 14–15 December.
+These are published scores, not AppMonitor estimates:
+
+| PyPA advisory | Verified CVE / CISA score source | Impact | CVSS v3.1 |
+| --- | --- | --- | --- |
+| [PYSEC-2026-4403](https://github.com/pypa/advisory-database/blob/main/vulns/orjson/PYSEC-2026-4403.yaml) | [CVE-2026-111182](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/111xxx/CVE-2026-111182.json) | Hash-collision key substitution in `loads`; possible authorization-field corruption | **8.2 High** |
+| [PYSEC-2026-4404](https://github.com/pypa/advisory-database/blob/main/vulns/orjson/PYSEC-2026-4404.yaml) | [CVE-2026-111186](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/111xxx/CVE-2026-111186.json) | Heap overflow in compact `dumps` with strings followed by numbers | **8.4 High** |
+| [PYSEC-2026-4405](https://github.com/pypa/advisory-database/blob/main/vulns/orjson/PYSEC-2026-4405.yaml) | [CVE-2026-111189](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/111xxx/CVE-2026-111189.json) | Use-after-free decoding a released memoryview | **6.8 Medium** |
+| [PYSEC-2026-4406](https://github.com/pypa/advisory-database/blob/main/vulns/orjson/PYSEC-2026-4406.yaml) | [CVE-2026-120506](https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/120xxx/CVE-2026-120506.json) | Heap overflow closing nested arrays in compact `dumps` | **9.8 Critical** |
+
+The CVE aliases also match GitHub's global records
+[8w9h-qcf8-jg86](https://github.com/advisories/GHSA-8w9h-qcf8-jg86),
+[gxwc-9pfr-x84p](https://github.com/advisories/GHSA-gxwc-9pfr-x84p),
+[xx49-6mph-j9xm](https://github.com/advisories/GHSA-xx49-6mph-j9xm) and
+[x24x-6cph-g679](https://github.com/advisories/GHSA-x24x-6cph-g679).
+PyPA/PyPI and GitHub's main CVSS fields omit these scores; GitHub's nested
+zero-valued scores have null vectors and are not evidence of a zero-risk rating.
+Direct OSV API access returned proxy HTTP 403, so verification used the primary
+PyPA files, PyPI, GitHub and CVE Program records instead.
+
+The pre-remediation scanner JSON remains unchanged and incomplete. A **separate manual,
+source-backed evaluation** copied these four published CISA classifications into
+the findings and invoked the same unmodified `security_gate` policy: **failed**,
+three blocking findings at High (two High, one Critical). No application enrichment,
+score invention, ignore list, threshold change or gate bypass was introduced.
+
+### Dependency chain and verified remediation
+
+orjson was **transitive**, not a direct application requirement. The original
+packaging constraints pinned it to 3.13.0. Installed metadata and those versions' PyPI
+metadata verify both pre-remediation paths:
+
+```text
+langgraph 1.3.1 -> langgraph-sdk 0.4.15 -> orjson >=3.11.5
+langchain-core 1.9.3 -> langsmith 0.16.10 -> orjson >=3.9.14 (CPython)
+```
+
+The original Linux test environment had SDK 0.4.14 with the same orjson lower bound;
+the original packaging pin was 0.4.15. Neither chain requires LangSmith tracing to be enabled
+for orjson to remain installed. No direct `orjson` import exists in AppMonitor's
+application code; this is not evidence that transitive vulnerable calls are unreachable.
+
+[PyPI](https://pypi.org/pypi/orjson/json) and the
+[upstream latest release](https://github.com/ijl/orjson/releases/latest) both list
+**3.13.0** at review time. All four PyPI `fixed_in` lists are empty; the PyPA
+records do not identify a fixed published release covering all four. In particular,
+4403 affects 2.0.10 through 3.13.0 and 4405 affects 3.5.0 through 3.13.0, including
+every currently available version satisfying the SDK's lower bound. An older
+version avoiding 4404 alone does not resolve the others. A historical Git fix range
+in 4406 is followed by reintroduction and does not identify a safe current wheel.
+
+There is no verified patched **upstream orjson** release. However, the dependency
+maintainers have released a compatible remediation using Trail of Bits' patched
+fork, **meteorjson 3.13.0**:
+
+- [LangGraph SDK 0.4.16](https://github.com/langchain-ai/langgraph/releases/tag/sdk%3D%3D0.4.16)
+  adopts it. The [merged dependency review](https://github.com/langchain-ai/langgraph/pull/10101)
+  explicitly identifies the fork as fixing the disclosed vulnerabilities, retaining
+  the API/license and requiring no database migration.
+- [LangSmith 0.16.11](https://github.com/langchain-ai/langsmith-python/releases/tag/v0.16.11)
+  independently replaces its orjson dependency. Updating only one client would
+  leave the other dependency path vulnerable.
+- The [fork's changelog](https://github.com/trailofbits/meteorjson/blob/v3.13.0/CHANGELOG.md)
+  and [security policy](https://github.com/trailofbits/meteorjson/blob/v3.13.0/SECURITY.md)
+  describe serialization/allocation/key handling fixes and supported input lifetime
+  conditions. [PyPI metadata](https://pypi.org/pypi/meteorjson/3.13.0/json) supplies
+  a CPython 3.12 Windows x64 wheel and returns no advisories for this distribution.
+  Absence from a feed alone is not the basis for trusting the replacement.
+
+`requirements.txt` now enforces SDK `>=0.4.16,<0.5` and LangSmith `>=0.16.11,<1`
+as security floors for source/CI installs. Packaging pins the smallest adopting
+versions, 0.4.16/0.16.11, and meteorjson 3.13.0; the old orjson pin is removed.
+Other dependency pins, application code, versions, stored data and CI are unchanged.
+No compatibility shim, advisory ignore or manual deletion of dependency metadata
+is used. The normal clean Windows builder installs the new graph automatically.
+
+The clean Linux packaging environment installs all requirements, passes `pip check`,
+imports both clients/native serializer and roundtrips JSON. Its installed graph has
+neither an orjson distribution nor any requirement on orjson. An existing source
+virtual environment may retain unused orjson after `pip install --upgrade`; use a
+fresh virtual environment and re-scan instead of treating an orphan as remediated.
+Recreating a development/build environment must not delete the application's user
+profile, databases or reports.
+
+**Maintenance limit:** Trail of Bits describes meteorjson as a temporary fork with
+security maintenance through **31 May 2027**. Review a maintained compatible path
+before that deadline. This is a dependency-chain remediation, not a claim that
+upstream orjson 3.13.0 is fixed or that every future input/library is safe.
+
+### Windows report, CI and publication decision
+
+- **Maintainer-reported:** native Windows build and packaged application testing
+  succeeded after `941b48f`. The report supplies no new test counts, artifact hash,
+  manifest or itemized scanner/DPAPI/upgrade results. Do not infer those details.
+- **Independently executed before dependency remediation:** Linux full backend regression after the newline fix
+  was 390 passed, 1 skipped, 2 existing deprecation warnings. This review adds the
+  real production/constraint audits, authoritative-source checks and 70 focused
+  regressions above. Post-remediation validation is recorded separately below.
+- **Observed CI:** PR #23 is open, draft and unmerged. GitHub connector and REST
+  queries for `941b48f` returned no push/PR workflow runs, check runs or commit
+  statuses; the branch run list and PR merge-revision checks were also empty.
+  Combined status was `pending` with zero contexts, **not passed**. Both existing
+  workflows are active, but configuration is not execution evidence. No jobs were
+  dispatched/rerun and no CI configuration was changed by this review.
+
+### Post-remediation validation and remaining gates
+
+Fresh Linux validation used a clean environment installed through the existing
+`requirements-packaging.txt` workflow and updated constraints. No application
+behavior, tests, scanner policy, release version or CI workflow was changed.
+
+| Check | Independently executed result |
+| --- | --- |
+| Full backend suite | **390 passed, 1 Windows-only skip**, 2 existing WebSocket deprecation warnings |
+| Real four-scanner production audit | All completed, **gate passed at High**, 64 Low source findings, zero dependency/unknown findings, no partial coverage |
+| Real pip-audit of updated packaging constraints | 99 pins, **zero vulnerabilities, exit 0** |
+| Real clean/vulnerable fixtures | All four tools completed; clean 0 findings / pass; vulnerable 12 findings / fail, including 3 blocking findings |
+| Browser core / DevSecOps / agent / integration | **19 / 2 / 2 / 2 passed**, using the remediated backend; controlled providers/scanner fixtures where configured |
+| Client serializer compatibility | Both SDK sync/async and LangSmith use native meteorjson; nested Unicode telemetry roundtrip passed; released memoryview rejected with JSONDecodeError |
+| Ruff lint/format, application Bandit, pip check | Passed |
+| Windows wheel availability | CPython 3.12 x64 meteorjson wheel downloaded, contains its `.pyd`, SHA-256 matches PyPI metadata; **not executed on Windows** |
+| Linux PyInstaller contents | Build completed; new client metadata/native meteorjson extension and licenses included; upstream orjson distribution absent |
+| Actual Linux frozen executable smoke | Passed: monitoring/ML, both-mode PDF/CSV, settings/preferences/report/audit persistence, bundled Bandit, no-Gemini operation and deliberately missing-scanner incomplete gate |
+
+The post-remediation raw audit passes without manually supplying scores or changing
+policy: the vulnerable distribution is absent from the actual clean dependency
+graph, and both upstream clients use the reviewed replacement. Historical raw
+audits and source-backed CVSS review above are retained rather than overwritten.
+The actual frozen Linux smoke also retains the incomplete gate when tools are
+deliberately missing, demonstrating that optional-scanner absence was not waived.
+No live Gemini call or native Windows execution was performed. The temporary Linux
+binary records a dirty validation working tree and is not a publishable asset.
+
+Keep PR #23 draft/unmerged; do not tag or publish.
+The earlier successful Windows report applies to the pre-remediation graph.
+Rebuild/retest the changed native dependency graph on Windows and record the final
+source revision, dependency manifest and SHA-256 before publication. An observable
+green existing CI run for the final code revision is also still required.
