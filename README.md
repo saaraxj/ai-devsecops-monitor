@@ -10,7 +10,7 @@ A local application, system and network performance workspace with statistical
 analytics, bounded AI investigations, versioned performance reports and development-time
 security auditing.
 
-**Windows 10/11 x64 · v1.1.0 release proposed**
+**Windows 10/11 x64 · v1.1.0 release candidate**
 
 ![Python 3.12](docs/images/badges/python.svg)
 ![React 19](docs/images/badges/react.svg)
@@ -23,7 +23,7 @@ security auditing.
 
 [Download](#download-appmonitor) · [Features](#implemented-features) ·
 [Security audit guide](docs/SECURITY_AUDITING.md) · [API](docs/API.md) ·
-[Proposed release notes](docs/releases/v1.1.0.md)
+[Release notes](docs/releases/v1.1.0.md)
 
 </div>
 
@@ -31,9 +31,9 @@ security auditing.
 
 **[Download AppMonitor v1.0.0 for Windows x64 — AppMonitor.exe](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.0.0/AppMonitor.exe)**
 
-The existing download remains **v1.0.0**. **v1.1.0 is not published**; its DevSecOps
-workspace requires the current source or a freshly rebuilt executable. Release
-preparation does not replace the download with an unpublished asset.
+The existing download remains **v1.0.0**. **v1.1.0 is prepared but not published**;
+its DevSecOps workspace requires the current source or a freshly rebuilt executable.
+Follow the [Windows release checklist](docs/RELEASE_V1_1_0.md) before publication.
 
 The standalone monitoring application bundles its backend and dashboard; end users
 need a modern browser, without Python, Node.js or Git. Development-time audits
@@ -419,13 +419,13 @@ and [Windows scanner configuration](docs/SECURITY_AUDITING.md#windows-setup).
 
 ## Testing and verification
 
-Recorded source validation for the scanner-fix revision `99d95b2`: **379 backend
-passes** (one Windows-only DPAPI skip on Linux), **100 frontend passes**, and
-**25 browser passes**. Real Linux four-scanner runs passed the clean fixture,
-failed the vulnerable fixture and completed production coverage with an incomplete
-gate for unknown-severity orjson advisories. Windows DLL APIs were mocked; this is
-not native Windows scanner acceptance. [Scope and results](docs/VERIFICATION.md#security-audit-validation).
-These are recorded implementation results, not reruns by this documentation change.
+Release preparation recorded **383 backend passes** (one Windows-only DPAPI skip
+on Linux), **100 frontend passes** and **25 browser passes**. The actual Linux
+frozen binary passed shared smoke tests, all-nine-page browser checks and real
+external-scanner clean/vulnerable audits. Upgrade fixtures retained existing
+settings, sessions and saved PDF bytes. The production audit remains incomplete
+for four unknown-severity orjson advisories. These are Linux results, not native
+Windows PE/scanner acceptance. [Scope and release readiness](docs/RELEASE_V1_1_0.md#actual-preparation-validation-and-readiness).
 
 From `backend` (PowerShell; POSIX uses `.venv/bin/python`):
 
@@ -455,7 +455,7 @@ mocked Windows/provider failures do not prove live Gemini or native scanner supp
 [CI](.github/workflows/ci.yml) also configures report rendering and bounded performance/
 restart checks; inspect actual run results. [v1.0.0 verification](docs/RELEASE_VERIFICATION.md)
 retains historical native Windows build and 10/10 user-confirmed acceptance results,
-which do not certify the proposed v1.1.0 scanner integration.
+which do not certify the v1.1.0 candidate's native scanner integration.
 
 ## Security, privacy and limitations
 
@@ -490,7 +490,7 @@ which do not certify the proposed v1.1.0 scanner integration.
 - [Technical reference](docs/TECHNICAL_REFERENCE.md) — collection/analytics, ML, evidence scores, audits, reports and bounds.
 - [Windows packaging](docs/WINDOWS_PACKAGING.md) — native launcher, credentials, build and user data.
 - [Demonstrations](docs/DEMO_GUIDE.md) and [Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md) — controlled workloads and optional provider verification.
-- [Verification](docs/VERIFICATION.md), [v1.0.0 acceptance](docs/RELEASE_VERIFICATION.md) and [proposed v1.1.0 notes](docs/releases/v1.1.0.md) — recorded results and release scope.
+- [Verification](docs/VERIFICATION.md), [v1.0.0 acceptance](docs/RELEASE_VERIFICATION.md), [v1.1.0 notes](docs/releases/v1.1.0.md) and [manual release checklist](docs/RELEASE_V1_1_0.md) — recorded results, Windows build/checksum and publication instructions.
 - [Screenshot provenance](docs/images/README.md) and [original project specification](docs/CODEX_PROJECT_SPEC.md).
 
 There is **no top-level project license**. Public visibility does not grant an

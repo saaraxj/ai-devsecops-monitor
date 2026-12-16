@@ -8,6 +8,11 @@ not proposed features.
 
 ## Current implementation and limits
 
+Application release identity is 1.1.0 (`app.__version__`, frontend package metadata,
+launcher, OpenAPI and build manifest). Stored ML pipeline/report/evidence versions
+remain independent, preserving historical interpretation and artifacts. See the
+[release checklist](RELEASE_V1_1_0.md) for validation and manual publication gates.
+
 Application and System & Network monitoring, analytics/rules/Isolation Forest,
 bounded Gemini/LangGraph investigations, immutable reports, Home, the dedicated
 DevSecOps audit workspace and the Spectrum Console UI are implemented. There is one local operator and one backend worker,

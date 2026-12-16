@@ -4,7 +4,7 @@ This record distinguishes executed automated checks from user-confirmed Windows
 acceptance for the historical **v1.0.0** runtime. Publication-preparation notes
 below describe that release stage, not the later DevSecOps scanner integration.
 The [existing Windows download](../README.md#download-appmonitor) remains v1.0.0;
-[proposed v1.1.0 notes](releases/v1.1.0.md) and
+[v1.1.0 notes](releases/v1.1.0.md) and
 [security audit validation](VERIFICATION.md#security-audit-validation) record the
 separate source scope and remaining acceptance. This document publishes no release.
 

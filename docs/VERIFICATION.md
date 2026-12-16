@@ -1,10 +1,24 @@
 # Verification records
 
 This record separates executed checks, configured CI, provider/OS mocks and
-user-confirmed native acceptance. The documentation branch starts from main
-`f59ee43`, which merges M9 implementation `353a0c0` and scanner fixes `99d95b2`.
-This documentation-only update does not rerun application tests, install target
-dependencies, rebuild an executable or establish new Windows/Gemini acceptance.
+user-confirmed native acceptance. Results apply to their named source and test
+environment. Earlier M9 validation used implementation `353a0c0` and scanner
+fixes `99d95b2`; the documentation-only branch then started from merged main
+`f59ee43` without rerunning runtime tests. The later release preparation below
+does execute fresh tests and a Linux bundle, not a native Windows release build.
+
+## v1.1.0 release preparation
+
+The subsequent `release/v1.1.0` branch starts from merged docs main `9e557ea`.
+It aligns release metadata and adds version/upgrade/binary smoke coverage;
+database/settings and report/model formats remain unchanged. Fresh Linux runs
+recorded 383 backend passes (one Windows-only DPAPI skip), 100 frontend passes and
+25 browser passes. An actual Linux frozen executable passed the shared smoke,
+all-nine-page frontend check, and real external-scanner clean/vulnerable audits.
+Those are distinct from native Windows PE validation, which was not performed here.
+See [the release preparation record](RELEASE_V1_1_0.md#actual-preparation-validation-and-readiness)
+for scoped results, remaining security/Windows gates and exact manual publication
+instructions. Earlier documentation-only and M9 results below remain historical.
 
 ## Security audit validation
 

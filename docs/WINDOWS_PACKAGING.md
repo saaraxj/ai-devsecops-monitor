@@ -3,13 +3,17 @@
 The repository includes a PyInstaller recipe for a single-file Windows x64
 `AppMonitor.exe`, a production React build served by FastAPI, native controls and
 an automated binary smoke harness. The executable is implemented and tested for
-v1.0.0; the current source also includes the proposed v1.1.0 audit workspace.
+v1.0.0; the current source is the v1.1.0 release candidate with the audit workspace.
 Historical executable passes below do not establish native acceptance of the new
 scanner integrations. End users should use [Download AppMonitor](../README.md#download-appmonitor).
 Core monitoring needs no external Python/Node/Git installation; source builds and
 optional audit tools have the prerequisites described below. This guide describes
 the developer build and runtime internals. The executable is unsigned and portable;
 these scripts do not publish a GitHub Release or installer.
+
+For v1.1.0 version checks, upgrade verification, SHA-256 and manually approved
+publication commands, use the [release checklist](RELEASE_V1_1_0.md). Linux frozen
+validation does not establish native Windows PE or scanner compatibility.
 
 ## Build on Windows x64
 
@@ -48,6 +52,10 @@ dist/windows/AppMonitor.build.json   source revision, SHA-256 and resolved tools
 build/windows/                      intermediate analysis/archive files
 .build-venv/                        disposable builder environment
 ```
+
+The manifest also records `app_version`. Windows file/product metadata, the native
+window, `AppMonitor.exe --version`, Settings and OpenAPI identify release 1.1.0.
+This release identity does not change persisted report or evidence-schema versions.
 
 For a rebuild that deliberately skips source tests or binary smoke checks, use
 `-SkipTests` or `-SkipSmoke`. A skipped check is not a passing validation. To run

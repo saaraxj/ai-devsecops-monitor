@@ -7,6 +7,7 @@ import tkinter as tk
 import webbrowser
 from tkinter import messagebox, ttk
 
+from app import __version__
 from app.desktop.storage import atomic_write, read_json
 
 
@@ -98,7 +99,7 @@ def credential_dialog(root, runtime):
 def run_window(runtime):
     hide_owned_console()
     root = tk.Tk()
-    root.title("AppMonitor AI")
+    root.title(f"AppMonitor AI v{__version__}")
     root.resizable(False, False)
     frame = ttk.Frame(root, padding=22)
     frame.grid()

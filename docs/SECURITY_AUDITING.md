@@ -256,7 +256,7 @@ $env:AGENT_TIMEOUT_SECONDS = '300'
 # Then use the existing backend and frontend startup commands.
 ```
 
-For the proposed v1.1.0 workspace, **build the current source or use a matching Windows CI artifact**;
+For the v1.1.0 candidate, **build the current source or use a matching Windows CI artifact**;
 an older downloaded executable does not acquire source fixes. Use the existing
 `packaging/build-windows.ps1` workflow, then stop AppMonitor before editing its
 user settings. Preserve existing non-secret settings:
@@ -386,4 +386,5 @@ local acceptance; prior v1.0.0 clean-machine passes do not certify the new scann
 integration. AI recommendations require human review. No multi-user authentication,
 automatic remediation, remediation PR creation or dependency installation is offered.
 Keep the backend on loopback and protect the SQLite database/backups. Review the
-[proposed v1.1.0 notes](releases/v1.1.0.md) before preparing a release.
+[v1.1.0 notes](releases/v1.1.0.md) and [manual release checklist](RELEASE_V1_1_0.md)
+before publication.

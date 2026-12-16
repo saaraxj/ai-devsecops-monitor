@@ -14,6 +14,7 @@ import threading
 import time
 import webbrowser
 
+from app import __version__
 from app.agents.redaction import Redactor
 from app.desktop.credentials import CredentialStore
 from app.desktop.instance import InstanceLock, bind_loopback
@@ -242,6 +243,7 @@ def existing_instance(paths, *, stop=False, no_browser=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="AppMonitor AI local desktop launcher")
+    parser.add_argument("--version", action="version", version=f"AppMonitor AI {__version__}")
     parser.add_argument("--stop", action="store_true", help="Gracefully stop the current instance")
     parser.add_argument(
         "--headless", action="store_true", help="Run without the native control window"

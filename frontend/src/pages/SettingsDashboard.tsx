@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { version } from '../../package.json'
 import { Moon, Sun, Monitor, Palette, Pencil } from 'lucide-react'
 import { usePreferences } from '../ui/preferences'
 import type { MonitoringMode } from '../components/Sidebar'
@@ -30,6 +31,7 @@ export default function SettingsDashboard({ onModeChange }: { onModeChange?: (mo
   }, [refresh])
   return <PageLayout mode="settings" onModeChange={onModeChange}><p id="configuration" className="eyebrow">LOCAL OPERATOR CONFIGURATION</p><h1>Settings</h1>
       <p className="muted mt-2">Make the workspace yours. Review backend capabilities and reporting preferences.</p>
+      <p className="muted text-xs mt-2">AppMonitor AI v{version}</p>
       <section className="panel appearance-panel mt-7" aria-labelledby="appearance-heading">
         <div className="section-heading"><div><p className="eyebrow">PERSONALIZE</p><h2 id="appearance-heading"><Palette size={18} /> Appearance</h2></div><span className="subtle-badge">Saved on this device</span></div>
         <p className="muted text-sm mt-2">Choose a theme that works for your environment.</p>
