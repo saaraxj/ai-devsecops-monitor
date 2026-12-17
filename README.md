@@ -10,7 +10,7 @@ A local application, system and network performance workspace with statistical
 analytics, bounded AI investigations, versioned performance reports and development-time
 security auditing.
 
-**Windows 10/11 x64 · v1.1.0 release candidate**
+**Windows 10/11 x64 · v1.1.0 released**
 
 ![Python 3.12](docs/images/badges/python.svg)
 ![React 19](docs/images/badges/react.svg)
@@ -29,13 +29,14 @@ security auditing.
 
 ## Download AppMonitor
 
-**[Download AppMonitor v1.0.0 for Windows x64 — AppMonitor.exe](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.0.0/AppMonitor.exe)**
+**[Download AppMonitor v1.1.0 for Windows x64 — AppMonitor.exe](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.1.0/AppMonitor.exe)**
 
-The existing download remains **v1.0.0**. **v1.1.0 is prepared but not published**;
-its DevSecOps workspace requires the current source or a freshly rebuilt executable.
-Follow the [Windows release checklist](docs/RELEASE_V1_1_0.md) before publication.
-The candidate includes a dependency-chain fix for confirmed orjson vulnerabilities;
-final Windows/CI acceptance remains pending. See the [final security review](docs/RELEASE_V1_1_0.md#final-security-and-readiness-review--16-december-2026).
+**v1.1.0 was published on 17 December 2026**, including the DevSecOps audit workspace
+and the orjson dependency-chain remediation. The maintainer built and validated
+the release manually; GitHub Actions was disabled for release validation.
+[Published release](https://github.com/saaraxj/ai-devsecops-monitor/releases/tag/v1.1.0) ·
+[SHA-256](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.1.0/AppMonitor.sha256) ·
+[Build manifest](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.1.0/AppMonitor.build.json)
 
 The standalone monitoring application bundles its backend and dashboard; end users
 need a modern browser, without Python, Node.js or Git. Development-time audits
@@ -272,8 +273,10 @@ scanner failures and coverage limits produce visible incomplete results.
 
 Default **High** includes High and Critical. Set `SECURITY_GATE_THRESHOLD` (repository
 Actions variable for CI) or CLI `--threshold low|medium|high|critical`. The existing
-[`final-security` job](.github/workflows/ci.yml) scans its resolved backend inventory
-and frontend lockfile, uploads JSON and fails on both failed and incomplete gates.
+[`final-security` job](.github/workflows/ci.yml) is configured to scan its resolved
+backend inventory and frontend lockfile, upload JSON and fail on both failed and
+incomplete gates when Actions is enabled. It was not run for the manually validated
+v1.1.0 release.
 Dashboard and CI share the [same policy](backend/app/security/policy.py); CI never
 requires Gemini.
 
@@ -427,9 +430,14 @@ frozen executable smoke covering monitoring, ML, PDF/CSV and data persistence.
 The production audit passes the unchanged High gate with 64 Low source findings
 and no dependency findings; all 99 packaging pins also audit clean. Earlier
 frontend lint/build and **100 unit passes** remain scoped to the unchanged UI.
-The maintainer reported Windows success before the dependency update; the revised
-Windows artifact still needs rebuild/acceptance and final CI verification.
-[Scope and release readiness](docs/RELEASE_V1_1_0.md#final-security-and-readiness-review--16-december-2026).
+The maintainer subsequently reported successful manual Windows build and packaged
+application testing for the published release. Its [build manifest](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.1.0/AppMonitor.build.json)
+records clean source `8f1d7bb`, v1.1.0 and the remediated dependencies. Public asset
+access and manifest/checksum agreement were independently checked; native Windows
+tests were not rerun for this README update. GitHub Actions was disabled, so these
+results are **local/manual validation, not hosted CI passes**.
+[Earlier preparation and security review](docs/RELEASE_V1_1_0.md#final-security-and-readiness-review--16-december-2026)
+records the pre-publication checks and then-outstanding gates.
 
 From `backend` (PowerShell; POSIX uses `.venv/bin/python`):
 
@@ -457,9 +465,9 @@ npx playwright test --config playwright.security.config.ts
 Run browser suites sequentially with their ports free. Test-only reasoning and
 mocked Windows/provider failures do not prove live Gemini or native scanner support.
 [CI](.github/workflows/ci.yml) also configures report rendering and bounded performance/
-restart checks; inspect actual run results. [v1.0.0 verification](docs/RELEASE_VERIFICATION.md)
+restart checks for use when Actions is enabled. [v1.0.0 verification](docs/RELEASE_VERIFICATION.md)
 retains historical native Windows build and 10/10 user-confirmed acceptance results,
-which do not certify the v1.1.0 candidate's native scanner integration.
+which apply to v1.0.0 rather than v1.1.0's scanner integration.
 
 ## Security, privacy and limitations
 
