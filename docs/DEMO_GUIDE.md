@@ -3,7 +3,7 @@
 This guide demonstrates AppMonitor AI using actual measurements. Record native
 Windows and live Gemini acceptance separately; successful CI is not a substitute.
 Do not present test-only provider reasoning as a live Gemini demonstration.
-The [v1.0.0 acceptance record](RELEASE_VERIFICATION.md#user-confirmed-final-acceptance)
+The [v1.0.0 acceptance record](VERIFICATION.md#historical-v100-release)
 contains all 10 user-confirmed passes, including clean-machine testing. The detailed
 procedures below are for source-based demonstrations and future regression work,
 not outstanding v1.0.0 release blockers. End users can follow the

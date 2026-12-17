@@ -170,6 +170,8 @@ Failed **and incomplete** exits fail the check. Set repository Actions variable
 `SECURITY_GATE_THRESHOLD` (default high); locally set the environment variable or
 use `--threshold`. Invalid configuration fails closed. Inspect actual run/artifact
 results rather than equating a configured workflow with a passing audit.
+GitHub Actions was disabled during v1.1.0 release validation; that release was
+validated manually, and no hosted CI pass is claimed.
 
 ## Windows setup
 
@@ -256,10 +258,10 @@ $env:AGENT_TIMEOUT_SECONDS = '300'
 # Then use the existing backend and frontend startup commands.
 ```
 
-For the v1.1.0 candidate, **build the current source or use a matching Windows CI artifact**;
-an older downloaded executable does not acquire source fixes. Use the existing
-`packaging/build-windows.ps1` workflow, then stop AppMonitor before editing its
-user settings. Preserve existing non-secret settings:
+Use the [published v1.1.0 executable](../README.md#download-appmonitor) or build
+the source revision you intend to test. Older executables do not acquire source
+fixes automatically. The following example uses the existing local Windows build
+workflow; stop AppMonitor before editing settings and preserve non-secret values:
 
 ```powershell
 # From the checkout root; this is the existing build workflow.
@@ -368,23 +370,28 @@ acceptance is version/platform-specific, as recorded in [verification](VERIFICAT
 8. Exercise a normal monitoring capture, ML analysis, investigation, personalization
    change and report export. On Windows, run the existing build/smoke workflow,
    launch the resulting executable, verify history/preferences and stop cleanly.
-   Review CI artifacts and any unresolved/unknown-severity advisories before
-   approving release work.
+   Review the exact source/build manifest, scanner outcomes and unresolved
+   advisories before distributing a new build; CI evidence applies only if run.
 
 ## Known limitations and validation
 
-The [recorded implementation validation](VERIFICATION.md#security-audit-validation)
-distinguishes actual Linux scanner runs, provider/Windows mocks and historical
-v1.0.0 native executable acceptance. It includes a clean fixture pass, a vulnerable
-fixture failure and a completed production scan with an incomplete gate for four
-unknown-severity orjson advisories. Those observed feed results are not a promise
-about a newly resolved environment or a later advisory database. No severity or
-safe patched version was invented to obtain a pass.
+The [verification record](VERIFICATION.md#security-audit-validation) separates real
+Linux scanner executions, controlled providers, Windows mocks and maintainer-reported
+native acceptance. The original four orjson advisories were confirmed and the two
+client dependency paths migrated to upstream-supported meteorjson. The final recorded
+production scan passed the unchanged High gate with 64 Low source findings and no
+dependency/unknown findings; all 99 packaging pins audited clean. Earlier incomplete
+results remain historical, not a guarantee about a later inventory or advisory feed.
 
-Current Windows source/executable and native Semgrep behavior require independent
-local acceptance; prior v1.0.0 clean-machine passes do not certify the new scanner
-integration. AI recommendations require human review. No multi-user authentication,
-automatic remediation, remediation PR creation or dependency installation is offered.
-Keep the backend on loopback and protect the SQLite database/backups. Review the
-[v1.1.0 notes](releases/v1.1.0.md) and [manual release checklist](RELEASE_V1_1_0.md)
-before publication.
+See [dependency security and maintenance](TECHNICAL_REFERENCE.md#dependency-security-and-maintenance)
+for authoritative CVE scores, the remediation chain and the temporary fork's
+**31 May 2027** maintenance deadline. No scores or safe patched versions were invented.
+The maintainer validated the published Windows build manually with Actions disabled;
+optional native scanners still require compatible local installations and acceptance
+on the intended OS. Missing scanners must remain incomplete.
+
+AI recommendations require human review. No multi-user authentication, automatic
+remediation, remediation PR creation or dependency installation is offered. Keep the
+backend on loopback and protect SQLite/backups. Use the [Windows guide](WINDOWS_PACKAGING.md)
+for rebuild, upgrade and checksum checks and [release notes](releases/v1.1.0.md) for
+published changes and prerequisites.
