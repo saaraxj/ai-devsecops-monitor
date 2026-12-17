@@ -1,257 +1,212 @@
 # Verification records
 
-This record separates executed checks, configured CI, provider/OS mocks and
-user-confirmed native acceptance. Results apply to their named source and test
-environment. Earlier M9 validation used implementation `353a0c0` and scanner
-fixes `99d95b2`; the documentation-only branch then started from merged main
-`f59ee43` without rerunning runtime tests. The later release preparation below
-does execute fresh tests and a Linux bundle, not a native Windows release build.
+Results below apply to the named revision, environment and date. Executed tests,
+controlled providers, mocked Windows APIs and maintainer-reported native acceptance
+are distinct. Documentation cleanup does not rerun or expand application validation.
 
-## v1.1.0 release preparation
+## Published v1.1.0 release
 
-The subsequent `release/v1.1.0` branch starts from merged docs main `9e557ea`.
-It aligns release metadata and adds version/upgrade/binary smoke coverage;
-database/settings and report/model formats remain unchanged. Fresh Linux runs
-recorded 383 backend passes (one Windows-only DPAPI skip), 100 frontend passes and
-25 browser passes. An actual Linux frozen executable passed the shared smoke,
-all-nine-page frontend check, and real external-scanner clean/vulnerable audits.
-Those are distinct from native Windows PE validation, which was not performed here.
-See [the release preparation record](RELEASE_V1_1_0.md#actual-preparation-validation-and-readiness)
-for scoped results, remaining security/Windows gates and exact manual publication
-instructions. Earlier documentation-only and M9 results below remain historical.
+**v1.1.0 was manually published on 17 December 2026. GitHub Actions was disabled
+during this release's validation; no hosted CI pass is claimed.** The workflows
+remain available as configuration, not evidence of execution.
 
-The final review on **16 December 2026**, at `941b48f`, acknowledges the
-maintainer-reported successful native Windows build/packaged tests after the
-newline fix. Independent Linux backend results were **390 passed, 1 skipped**;
-the final review ran **70 focused security/scanner tests**, all passing, and real
-production/packaging dependency audits. All four orjson advisories were confirmed
-in the original graph with no patched upstream orjson release. CVE Program records publish CISA CVSS scores
-of **8.2 High, 8.4 High, 6.8 Medium and 9.8 Critical**, although scanner feeds
-still omit them. The pre-remediation raw gate was incomplete; separate source-backed
-review with the shared policy failed at High. The smallest upstream-supported
-SDK/LangSmith updates now adopt patched meteorjson instead; post-remediation results
-include **390 backend passes (1 skip)**, a passed High production gate (64 Low
-source findings, no dependency findings), zero vulnerabilities across 99 packaging
-pins, **25 browser passes** and a new actual Linux frozen-executable smoke pass.
-Remaining Windows/CI gates and scoped validation are recorded in the
-[final review and advisory sources](RELEASE_V1_1_0.md#final-security-and-readiness-review--16-december-2026)
-for scope, chain, remediation limits and outstanding artifact/CI evidence.
+- [Published release](https://github.com/saaraxj/ai-devsecops-monitor/releases/tag/v1.1.0)
+  and [Windows executable](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.1.0/AppMonitor.exe).
+- Published [build manifest](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.1.0/AppMonitor.build.json):
+  version 1.1.0, Windows 11 x64 build, Python 3.12.10, clean source
+  [`8f1d7bb83a0615326b583597d8ac4f4981452615`](https://github.com/saaraxj/ai-devsecops-monitor/commit/8f1d7bb83a0615326b583597d8ac4f4981452615).
+- Published executable SHA-256:
+  `429cb58acf6c5b338537f36b5e643fd1c2b0c464807d93e72e1e4c31a0a6e119`.
+  It agrees across the manifest, [checksum file](https://github.com/saaraxj/ai-devsecops-monitor/releases/download/v1.1.0/AppMonitor.sha256)
+  and GitHub asset digest. The manifest lists SDK 0.4.16, LangSmith 0.16.11 and
+  meteorjson 3.13.0, with no upstream orjson distribution.
+- Public access was independently checked without authentication: HEAD returned
+  200; a ranged GET returned 206 and the executable's `MZ` signature. That check
+  compared published metadata, not a freshly calculated hash of the entire exe.
+  The lockfile hash matches the Windows CRLF checkout; the Linux LF byte stream
+  naturally hashes differently.
+- The maintainer reported successful native Windows build and packaged-application
+  testing after the fixes. No new itemized test count, scanner/OS matrix or exhaustive
+  DPAPI/upgrade certification is inferred. Native Windows execution was not repeated
+  by the Linux documentation/release-review workspace.
+
+For new downloads/builds, calculate the actual file hash using the
+[Windows verification instructions](WINDOWS_PACKAGING.md#checksum-verification).
+Keep the manifest and source revision with the tested artifact. The executable is
+portable and unsigned; publication is not an antivirus, signing or security certification.
+
+## v1.1.0 independent validation
+
+The final dependency remediation was independently tested on Linux on **16 December
+2026**, using a clean Python 3.12 packaging environment and committed constraints.
+The resulting source was committed as `8f1d7bb`. Browser tests used Chromium and
+isolated databases. No live Gemini requests were made.
+
+| Check | Recorded result |
+| --- | --- |
+| Full backend suite after remediation | **390 passed, 1 Windows-only DPAPI skip**, 2 existing WebSocket deprecation warnings; 167.28 s |
+| Browser core / security / agent / integration | **19 / 2 / 2 / 2 passed** with the remediated backend |
+| Earlier unchanged frontend unit suite | **100 passed / 17 files**; lint and TypeScript/Vite build passed. Not rerun for the dependency-only fix. |
+| Real production pip-audit/npm/Bandit/Semgrep | All completed; 127 source files, no partial coverage; **High gate passed**, 64 Low source findings, zero dependency/unknown findings |
+| Real pip-audit of packaging constraint baseline | **99 pins, zero vulnerabilities, exit 0**; includes platform-specific pins, not an inspection of a Windows exe |
+| Actual new Linux PyInstaller executable | Built with 6.22.3; extended supplied-binary smoke passed |
+| Frozen contents | New client metadata, native meteorjson extension and licenses included; upstream orjson distribution absent |
+| Client serializers | SDK sync/async and LangSmith use native meteorjson; nested Unicode telemetry roundtrip passed; released memoryview rejected with JSONDecodeError |
+| Windows wheel availability | CPython 3.12 x64 wheel downloaded, `.pyd` present, SHA-256 matched PyPI; not executed on Windows |
+| Ruff lint/format, application Bandit, pip check | Passed |
+| Gitleaks 8.30.0 | Final candidate snapshot and 60 reachable commits: zero detections with redacted output; bounded to fetched local history and known patterns |
+
+The actual Linux binary smoke exercised version/production assets, real process
+and system measurements, WebSocket replay, real baseline fitting/inference,
+both-mode PDF/CSV, port fallback, duplicate ownership, graceful shutdown, and
+settings/preferences/session/report/audit persistence across restart. Deliberately
+missing external scanners still produced an **incomplete** gate, with real bundled
+Bandit findings and no Gemini. Upgrade fixtures retained pre-audit tables, stored
+PDF bytes and opaque credential/settings bytes across two startups. These are not
+native DPAPI tests. Linux test artifacts used an uncommitted validation tree and
+were not published as Windows release assets.
+
+Earlier release checks recorded 383 backend passes/1 skip before expanded newline
+coverage, and 390 passes/1 skip after fix `941b48f` (105.30 s). Nine targeted newline/
+Semgrep checks passed, retaining exact LF/no-BOM output and unchanged original UTF-16
+inventories; scanner responses were mocked. Windows resource serialization was
+checked on Linux, not with native PE execution. The earlier frozen frontend loaded
+all nine pages without page errors. These stages are retained as context rather
+than added together or relabelled as hosted CI.
+
+Existing Vite chunk-size and WebSocket deprecation advisories did not fail the
+recorded checks. They were not hidden by changing thresholds or dependencies.
 
 ## Security audit validation
 
-The following results were recorded during the M9 implementation/fix work at
-`99d95b2`, not generated by this documentation PR. Scanner behavior and advisory
-results are scoped to that tool/dependency inventory and run.
+All real runs below used pip-audit 2.10.1, Semgrep 1.189.0 and the existing npm/
+Bandit installations. Production scopes exclude test fixtures, generated output,
+virtual environments and node_modules; explicitly selected fixtures remain scannable.
 
-Actual Linux validation used pip-audit 2.10.1, Semgrep 1.189.0 and the existing
-Bandit/npm installations. Real scanner execution is separated from simulated
-Windows/failure coverage below:
-
-| Validation | Actual result |
+| Evidence | Recorded outcome |
 | --- | --- |
-| Four real scanners, clean fixture | All completed; 0 findings; gate passed (exit 0) |
-| Four real scanners, vulnerable fixture | All completed; 12 findings: 3 High, 5 Medium, 1 Low, 3 unknown; gate failed (exit 1) |
-| Four real scanners, whole production repository with explicit resolved inventory | All completed; 127 source files; no test fixture paths in findings; 48 Low source findings plus 4 unknown-severity dependency advisories; gate incomplete (exit 2) |
-| Real pip-audit, PowerShell-style BOM UTF-16 inventory | Completed; clean `six==1.17.0` inventory; no source writes |
-| Real pip-audit, deliberately unreachable proxy with NO_PROXY cleared | Incomplete; exit 1 and sanitized proxy/network advice; fake credentials withheld |
-| Real Semgrep, deliberately invalid CLI flag | Exit 2; sanitized incompatible-CLI diagnostic |
-| Real Semgrep, explicitly selected nested `tests/vulnerable.test.py` | Before fix: silently omitted/0 findings. After fix: `python-eval` found at line 1, target coverage confirmed |
-| Final backend suite | 379 passed, 1 Windows-only DPAPI test skipped; 2 existing WebSocket deprecation warnings |
-| Focused scanner/M9/agent suite | 91 passed; includes real Bandit/Python subprocess tests and explicitly mocked Windows DLL/bootloader/CLI failure tests |
-| Frontend unit suite | 100 passed across 17 files |
-| Security / agent / integration / existing browser suites | 2 / 2 / 2 / 19 passed |
-| Ruff lint/format, application Bandit scan, pip check, frontend lint and production build | Passed; existing Vite large-chunk advisory remains |
+| Real clean fixture, all four scanners | 0 findings, gate passed / exit 0 |
+| Real vulnerable fixture, all four scanners | 12 findings: 3 High, 5 Medium, 1 Low, 3 unknown; gate failed / exit 1, including 3 blocking findings |
+| Production before dependency remediation | All scanners completed; 64 Low source findings plus four unknown-severity orjson advisories; gate incomplete / exit 2 |
+| Separate source-backed CISA classification of those findings | Same unmodified High policy failed on two High and one Critical finding; original scanner JSON was not overwritten |
+| Production after both client dependency paths were fixed | All scanners completed; 64 Low findings, no dependency/unknown findings; gate passed / exit 0 |
+| PowerShell BOM UTF-16 inventory, actual pip-audit | Clean six 1.17.0 inventory completed without source writes |
+| Deliberately unreachable authenticated proxy | Scanner failed with sanitized proxy/network advice; fake credentials withheld, never counted as clean |
+| Actual Semgrep invalid flag | Exit 2 with sanitized incompatible-CLI diagnostic |
+| Actual explicitly selected nested test fixture | `python-eval` detected at line 1; reported target coverage confirmed |
 
-The whole-repository gate remains incomplete for the observed
-`orjson==3.13.0` advisories `PYSEC-2026-4403`, `PYSEC-2026-4404`,
-`PYSEC-2026-4405`, `PYSEC-2026-4406`: the feed returned no severity, CVSS or
-patched version. No severity was invented, dependency silently removed or package
-upgraded to turn the gate green. Range-based source requirements also remain
-incomplete without a reviewed pinned inventory. Large projects can still exceed
-the existing bounded coverage limits; select smaller authorized production roots
-instead of weakening the gate.
+The four advisories were verified against PyPA/PyPI, GitHub aliases and CVE Program
+records. Published CISA CVSS v3.1 scores are 8.2 High, 8.4 High, 6.8 Medium and
+9.8 Critical. The feeds supplied no score/fix; unknown was never treated as safe.
+The supported dependency-chain migration and authoritative sources are retained in
+[dependency security and maintenance](TECHNICAL_REFERENCE.md#dependency-security-and-maintenance).
+meteorjson's stated maintenance window ends **31 May 2027**; review a maintained
+compatible path before then. Historical scans do not predict later advisory data.
 
-Native Windows PE execution, DLL APIs and native Semgrep startup were not verified
-on that Linux host. Mocked DLL/bootloader tests are not native scanner acceptance.
-The historical v1.0.0 Windows build/DPAPI/manual passes below do not validate the
-later integration. No live Gemini calls were made in these automated M9 runs;
-controlled provider tests exercise selection, citations, unavailable quota/key
-paths and continued deterministic scanning. No paid engine or design fetches were used.
+Controlled tests cover clean/failed/missing scanners, malformed output, CVSS absence,
+severity thresholds, unauthorized aliases/directories, injection restrictions,
+provider failure and persistence. DLL/bootloader/Windows launch tests on Linux are
+explicit mocks. Seventy focused security/scanner tests passed before the final
+dependency retest; the complete 390-pass suite includes that coverage afterward.
 
-Earlier M9 evidence at `353a0c0` included 359 backend passes with one DPAPI skip,
-99 frontend passes, 57 focused audit/desktop passes with one skip, and 25 browser
-passes. Its separate frontend lock/source audit passed with zero findings; its
-backend-app/resolved-inventory audit was incomplete with four unknown orjson
-advisories plus three Low source findings. The later whole-repository result above
-has a larger scope and must not be compared as an identical scan.
+Earlier source records are scoped separately:
 
-The new page was visually checked in dark/light at 1440/768/390/320 px without
-document overflow. Axe detected no WCAG A/AA violations in eight combinations;
-gradient contrast still needed manual review. This is not full assistive-technology
-certification. [Actual screenshots and provenance](images/README.md) identify the
-controlled fixture and missing-scanner state rather than a live AI review.
+| Revision/stage | Recorded tests and audit scope |
+| --- | --- |
+| Initial security workspace `353a0c0` | 359 backend passes/1 skip; 99 frontend passes; 57 focused audit/desktop passes/1 skip; 25 browser passes. Frontend lock/source audit clean; backend-app/resolved inventory incomplete with four unknown orjson advisories plus 3 Low source findings. |
+| Scanner transport/scope fixes `99d95b2` | 379 backend passes/1 skip; 91 focused scanner/agent passes; 100 frontend passes; 25 browser passes. Whole repository: 127 source files, 48 Low source findings plus four unknown advisories; gate incomplete. Ruff/build/Bandit/pip checks passed. |
 
-For repeatable setup, scanner commands, incomplete handling, manual fixes/re-scan
-and Windows acceptance, use the permanent [security audit guide](SECURITY_AUDITING.md).
+The later 64-Low repository scan covers a different source revision and is not an
+identical-scope comparison with those earlier counts. DevSecOps was visually checked
+in dark/light at 1440/768/390/320 px without overflow. Axe reported no WCAG A/AA
+violations in eight combinations; gradient contrast still needed manual review.
+This is not full assistive-technology certification. [Screenshot provenance](images/README.md)
+identifies actual monitoring versus controlled scanner fixtures and unavailable AI.
+
+For repeatable scanner setup, privacy, failure handling and manual remediation/
+re-scan, use the [security auditing guide](SECURITY_AUDITING.md).
+
+## Historical v1.0.0 release
+
+These results apply only to the earlier release, not v1.1.0's scanner integration.
+Recorded on 11 December 2026: Linux x86-64/Python 3.12.14/Node 24.22.1/Chromium;
+Windows CI used x64 Python 3.12/Node 22. Runtime revision
+[`28755060cc52714a93df3a97722a3c9c5b28e31a`](https://github.com/saaraxj/ai-devsecops-monitor/commit/28755060cc52714a93df3a97722a3c9c5b28e31a).
+Historical [Windows packaging run](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/48644254959)
+and [source-check run](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/48644254921)
+were recorded as successful. **Those historical runs do not imply hosted CI ran
+for v1.1.0**, whose release validation was local/manual with Actions disabled.
+
+| Check | v1.0.0 recorded result |
+| --- | --- |
+| Backend Windows / Linux | **317 passed** including native current-user DPAPI roundtrip/corruption rejection / **316 passed, 1 Windows-only skip** |
+| Frontend | **95 passed / 16 files**; TypeScript/Vite, ESLint, Ruff, Bandit and pip compatibility passed; npm audit reported zero vulnerabilities |
+| Browser core / agent / integration | **19 / 2 / 2 passed** |
+| Hosted source jobs | Ubuntu/Windows backend, frontend, browser, report rendering, bounded performance/scenarios and security jobs passed at that recorded revision |
+| Actual Windows/Linux executables | Builds and shared supplied-binary smoke passed; Linux frozen frontend loaded all eight then-existing pages, persisted preferences and exited without page errors |
+
+The maintainer separately confirmed **10/10 manual acceptance checks passed**:
+independent launch, fresh-user experience, monitoring without Gemini, anomaly
+detection, live Gemini/autonomous agent, port conflict handling, duplicate instance/
+shutdown, persistence, clean-machine use and repository security. These include
+live-provider/manual observations, not an independently repeated Windows or
+exhaustive OS/antivirus/PDF-viewer matrix. The repository security confirmation
+does not expand the bounded secret audit below.
 
 ## Historical source verification
 
-For v1.0.0 results, including **317 Windows backend tests**, **95 frontend tests**,
-actual executable smoke testing and **10/10 user-confirmed final acceptance tests**,
-see [release verification](RELEASE_VERIFICATION.md). The older counts and execution
-limits below apply to the source revision named here, before standalone packaging.
+Earlier source `68ad231`, reviewed 10–11 December 2026, recorded **302 backend
+passes** (125.60 s), **90 frontend passes / 15 files** (37.78 s), and browser
+**19 / 2 / 2 passes** (2.6 min / 24.9 s / 49.6 s). TypeScript/Vite build (7.40 s),
+ESLint, Ruff lint/format, Bandit, pip check and npm audit passed. The build reported
+JS 836.63 kB / 248.93 kB gzip, CSS 76.09 kB / 15.85 kB gzip and font 22.29 kB;
+these are revision-specific observations, not a performance guarantee.
 
-This record separates executed checks from configured CI and remaining platform or
-provider acceptance. That earlier documentation review used application source
-`68ad231` from main. Its documentation checks span 10–11 December 2026
-(Asia/Kolkata); screenshots were captured on 10 December. That branch changed no application source, tests, dependency
-manifests/locks or workflows.
+That review matched all 36 then-existing OpenAPI operations to the API reference;
+nine startup/schema/status routes returned 200, an unapproved Origin returned 403,
+and Home returned `Cache-Control: no-store`. Documented JSON examples passed their
+Pydantic request models. Actual isolated captures, analysis, baseline fitting,
+report generation and PDF retrieval supplied the retained screenshots. No new
+provider requests or host changes were made. Browser reasoning was test-only while
+collectors, tools, approvals and saved reports were real.
 
-### Executed regression checks
+The earlier documentation review rendered its three Mermaid blocks and README
+images in Chromium, checked 127 link/anchor targets and 21 README image references,
+and inspected the 12 original PNGs for EXIF/GPS/comments (none found). These are
+historical results, not a claim that this cleanup repeated browser rendering.
 
-Environment: Linux x86-64, Python 3.12.14, Node 24.22.1, npm 11.9.0 and installed
-Chromium. Requirements were installed from the unchanged backend manifests and
-frontend lockfile. Python requirements use bounded version ranges; the frontend
-uses `npm ci` and its committed lockfile.
+## Publication audit
 
-| Working directory | Command | Observed result |
-| --- | --- | --- |
-| backend | `.venv/bin/python -m pytest -q` | 302 passed, 125.60 s |
-| frontend | `npm test` | 90 passed across 15 files, 37.78 s |
-| frontend | `npm run build` | TypeScript/Vite passed, 7.40 s |
-| frontend | `npm run lint` | Passed, zero warnings |
-| backend | `.venv/bin/python -m ruff check app tests sample_apps scripts` | Passed |
-| backend | `.venv/bin/python -m ruff format --check app tests sample_apps scripts` | Passed; 79 files already formatted |
-| backend | `.venv/bin/python -m bandit -r app -q` | Passed; no findings |
-| backend | `.venv/bin/python -m pip check` | No broken requirements |
-| frontend | `npm audit --audit-level=high` | Zero vulnerabilities reported |
+The earlier repository cleanup used Gitleaks 8.30.0 with a checksum-verified tool,
+default rules and redacted output: zero detections in tracked/staged snapshots and
+63 reachable historical commits after fetching advertised branches/tags. Supplemental
+inspection covered 2,455 historical blobs and commit messages for private paths,
+credential URLs and key headers. Matches were code/imports or generic examples.
+The later release review separately scanned 60 locally reachable commits and the
+candidate snapshot with zero detections; counts describe different fetched scopes.
 
-Vite reports the existing chunk-size advisory: JavaScript 836.63 kB / 248.93 kB
-gzip, CSS 76.09 kB / 15.85 kB gzip, bundled font 22.29 kB. The build passed; no
-dependencies or chunk thresholds were changed to suppress the advisory.
+One non-noreply contributor email and old demo screenshots/session references
+remain in history; their values are withheld here. No history was rewritten and
+no secret was tested. Deleted/unadvertised refs and unknown secret patterns are
+outside these scans. Zero detections does not certify absence of all private data.
 
-### Browser workflows
+No top-level project license is present. Distribution terms must be chosen
+separately; retain third-party tool/media/font notices and check redistribution
+rights. The production Space Grotesk font license is bundled. Screenshot provenance
+separately records the absence of configured private identities/aliases during capture.
 
-Browser suites use the repository's headless Playwright tests and installed
-Chromium. They run sequentially with isolated test databases and no live Gemini
-requests. Core tests use the normal backend. Agent/integration tests inject only
-test reasoning while using actual collectors, tools, approval, storage and reports.
+## Acceptance limits and repeatable checks
 
-| Suite | Observed result |
-| --- | --- |
-| `npm run test:e2e` | 19 passed, 2.6 min |
-| `npm run test:agent-e2e` | 2 passed, 24.9 s |
-| `npm run test:integration-e2e` | 2 passed, 49.6 s |
+The [existing workflows](../.github/workflows/ci.yml) define Ubuntu/Windows tests,
+browser/report checks, bounded platform/scenarios and actual scanner adapters.
+Configuration is not execution evidence. **Actions was disabled during v1.1.0
+release validation**, which was performed manually; no current hosted result is implied.
 
-The core suite covers real process/system capture, passive Home, ML baseline and
-held-out evaluation, offline recovery, PDF/CSV, responsive navigation, themes,
-keyboard sample inspection and continued recording while Pause view is enabled.
-Agent/integrated suites cover both modes, actual authorized diagnostics, explicit
-decisions, read-only follow-up, persisted history and immutable report versions.
-
-The workspace reserves port 8000 for a system service. Uncommitted temporary
-configuration copies used backend port 18000, matching frontend HTTP/WebSocket
-proxies and test-server URLs, plus temporary SQLite locations. Tests/assertions and
-application code were unchanged. These environment-only overrides are not new
-installation requirements and are removed before commit.
-
-An initial attempt correctly refused to reuse a still-running documentation
-capture server. That owned server was stopped before the isolated suite run;
-`reuseExistingServer` was not enabled to bypass isolation.
-
-### Setup and documentation validation
-
-The source-install commands match `requirements-dev.txt`, the venv layout,
-`frontend/package.json`, `vite.config.ts`, `.env.example` and the actual `app.main:app`
-entry point. Normal startup, REST health/OpenAPI, process/system capture, analysis,
-baseline fitting, saved reporting and PDF retrieval were exercised for the
-[application screenshots](images/README.md). That run used an isolated database,
-an owned bounded workload and a permitted alternate loopback port. It made no
-provider requests or host configuration changes.
-
-The Windows PowerShell commands were checked against repository paths and the
-equivalent Python/npm entry points; they were not executed on native Windows in
-this Linux workspace. The macOS command path is documented, not locally certified.
-The clone URL is the configured repository origin. `.env` copy commands preserve
-existing configuration. The source frontend build described here requires a
-separately running backend; the standalone Windows executable bundles and starts
-its own backend.
-
-Documentation validation checks relative Markdown/HTML links, heading anchors,
-all supporting image paths and design metadata references. All three Mermaid
-blocks are parsed **and rendered** with Mermaid 11 in Chromium. The README is also
-rendered as Markdown and its local images loaded in a browser. External runtime
-localhost links are instructions for a running installation, not hosted public URLs.
-
-All **36 HTTP method/path operations** in the generated OpenAPI schema are covered
-by the API reference, after normalizing path-parameter names and expanding both
-session namespaces. Nine startup/health/schema/status/info routes returned 200;
-an unapproved Origin returned 403 and Home returned `Cache-Control: no-store`.
-Documented training, investigation and report JSON examples passed their actual
-Pydantic request models. Versions-only diagnostics and workload/report utility
-help commands completed without provider requests.
-
-Badge assets are bundled locally, avoiding external image availability/tracking.
-Vendor documentation hosts unavailable to the workspace were replaced with
-accessible upstream GitHub SDK/integration source references. External citations
-are checked by HTTP request; localhost documentation/status routes are verified
-against the running application/schema rather than treated as public websites.
-The final four external citations returned HTTP 200. The local check covered
-127 link/anchor targets and loaded all 21 README image references, including the
-eight local technology badges and the application symbol. All 12 PNG assets were
-also checked for EXIF/GPS/comment metadata; none was present.
-
-The following implementation sources were inspected to validate technical claims:
-
-| Claim area | Source of truth |
-| --- | --- |
-| API/lifecycle and Origin handling | [main.py](../backend/app/main.py), [API routers](../backend/app/api/) |
-| Process identity, CPU and lifecycle | [processes.py](../backend/app/monitoring/processes.py), [service.py](../backend/app/monitoring/service.py) |
-| System counter rates/coverage | [system.py](../backend/app/monitoring/system.py), [system_service.py](../backend/app/monitoring/system_service.py) |
-| Statistics, rules and baseline pipeline | [statistics.py](../backend/app/analytics/statistics.py), [rules.py](../backend/app/analytics/rules.py), [ml.py](../backend/app/analytics/ml.py) |
-| Home caching, score and preferences | [home.py](../backend/app/monitoring/home.py), [health.ts](../frontend/src/home/health.ts), [preferences.ts](../frontend/src/ui/preferences.ts) |
-| Agent graph and provider protocol | [workflow.py](../backend/app/agents/workflow.py), [provider.py](../backend/app/agents/provider.py) |
-| Permissions, scoring and claims | [tools.py](../backend/app/agents/tools.py), [intelligence.py](../backend/app/agents/intelligence.py), [measurement_validation.py](../backend/app/agents/measurement_validation.py), [service.py](../backend/app/agents/service.py) |
-| Source access, scanners and redaction | [files.py](../backend/app/agents/files.py), [scanners.py](../backend/app/agents/scanners.py), [redaction.py](../backend/app/agents/redaction.py) |
-| Reports never start AI and preserve artifacts | [service.py](../backend/app/reporting/service.py), [data.py](../backend/app/reporting/data.py), [render.py](../backend/app/reporting/render.py), [compact.py](../backend/app/reporting/compact.py) |
-| Persistence | [models.py](../backend/app/db/models.py), [database.py](../backend/app/db/database.py) |
-| UI behavior and regression contracts | [pages](../frontend/src/pages/), [components](../frontend/src/components/), [backend tests](../backend/tests/), [browser tests](../frontend/e2e/) |
-
-### Publication audit
-
-The repository cleanup audit used Gitleaks 8.30.0, downloaded with release-checksum
-verification, default rules and fully redacted output. It reported zero findings
-in the complete tracked snapshot, staged cleanup changes and **63 reachable
-historical commits**, including merge-parent diffs after fetching every advertised
-origin branch and tags. Supplemental pattern inspection examined 2,455 historical
-blobs and commit messages for private user paths/network addresses, credential URLs
-and private-key headers; matches were code/imports or generic examples.
-
-One distinct contributor email address outside GitHub/noreply domains occurs in
-history. The value is withheld. Old screenshots contain historical demo readings
-and generated session references; deleting them from the current tree did not
-remove them from history. No secret value was displayed or tested, and no history
-was rewritten. Deleted/unadvertised refs and unknown secret patterns are outside
-this bounded audit's guarantees.
-
-No top-level project license is present. Choose distribution terms separately and
-review the redistribution rights of third-party optional development-tool media,
-icons and fonts. Existing notices and the production font license remain intact.
-Current screenshots were captured with no private identity, credentials or source
-aliases configured and were visually reviewed before publication.
-
-### Checks that require separate acceptance
-
-The [CI workflow](../.github/workflows/ci.yml) defines Ubuntu/Windows backend jobs,
-browser suites, report rendering, dependency audits, isolated Semgrep plus actual
-adapter smoke checks, and bounded platform/scenario runs. Those definitions are not
-proof of a current hosted result. The current local run did not repeat pip-audit,
-optional Semgrep or the 180-second platform benchmark. Previous benchmark/security
-records remain in Git history; fresh measurements can be generated with the
-retained [validation utilities](TECHNICAL_REFERENCE.md#validation-and-diagnostic-utilities).
-
-No new live Gemini calls, native Windows browser/PDF/printer tests, comprehensive
-assistive-technology/PDF-UA audit or hours-long soak were performed. See the
-[demonstration checklist](DEMO_GUIDE.md) and [provider probes](GEMINI_DIAGNOSTICS.md)
-to record those outcomes on the intended machine/account. Test fixtures do not
-establish live provider quality or correctness of causal diagnosis.
+Use the [Windows build/upgrade checklist](WINDOWS_PACKAGING.md),
+[demonstration procedures](DEMO_GUIDE.md), [provider probes](GEMINI_DIAGNOSTICS.md)
+and [validation utilities](TECHNICAL_REFERENCE.md#validation-and-diagnostic-utilities)
+to record fresh outcomes on the intended computer/account. A bounded three-minute
+platform run is not an hours-long soak, accuracy benchmark or SLA. macOS paths are
+documented, not locally certified. No comprehensive PDF-UA/accessibility, native
+printer/viewer, antivirus or exhaustive hardware matrix is claimed. Controlled
+providers do not establish live Gemini quality or the correctness of causal diagnoses.

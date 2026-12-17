@@ -193,7 +193,6 @@ flowchart TB
 Code: [backend lifecycle](backend/app/main.py), [security service](backend/app/security/service.py),
 [shared gate](backend/app/security/policy.py), [UI composition](frontend/src/App.tsx).
 [Technical methods and bounds](docs/TECHNICAL_REFERENCE.md) cover the implementation.
-Optional design tools under `.agents/` and `.codex/` are development-only.
 
 ## Runtime monitoring and investigation
 
@@ -436,8 +435,8 @@ records clean source `8f1d7bb`, v1.1.0 and the remediated dependencies. Public a
 access and manifest/checksum agreement were independently checked; native Windows
 tests were not rerun for this README update. GitHub Actions was disabled, so these
 results are **local/manual validation, not hosted CI passes**.
-[Earlier preparation and security review](docs/RELEASE_V1_1_0.md#final-security-and-readiness-review--16-december-2026)
-records the pre-publication checks and then-outstanding gates.
+[Verification records](docs/VERIFICATION.md) distinguish the published release,
+independent Linux checks, manual Windows acceptance and historical results.
 
 From `backend` (PowerShell; POSIX uses `.venv/bin/python`):
 
@@ -465,7 +464,7 @@ npx playwright test --config playwright.security.config.ts
 Run browser suites sequentially with their ports free. Test-only reasoning and
 mocked Windows/provider failures do not prove live Gemini or native scanner support.
 [CI](.github/workflows/ci.yml) also configures report rendering and bounded performance/
-restart checks for use when Actions is enabled. [v1.0.0 verification](docs/RELEASE_VERIFICATION.md)
+restart checks for use when Actions is enabled. [v1.0.0 verification](docs/VERIFICATION.md#historical-v100-release)
 retains historical native Windows build and 10/10 user-confirmed acceptance results,
 which apply to v1.0.0 rather than v1.1.0's scanner integration.
 
@@ -502,8 +501,8 @@ which apply to v1.0.0 rather than v1.1.0's scanner integration.
 - [Technical reference](docs/TECHNICAL_REFERENCE.md) — collection/analytics, ML, evidence scores, audits, reports and bounds.
 - [Windows packaging](docs/WINDOWS_PACKAGING.md) — native launcher, credentials, build and user data.
 - [Demonstrations](docs/DEMO_GUIDE.md) and [Gemini diagnostics](docs/GEMINI_DIAGNOSTICS.md) — controlled workloads and optional provider verification.
-- [Verification](docs/VERIFICATION.md), [v1.0.0 acceptance](docs/RELEASE_VERIFICATION.md), [v1.1.0 notes](docs/releases/v1.1.0.md) and [manual release checklist](docs/RELEASE_V1_1_0.md) — recorded results, Windows build/checksum and publication instructions.
-- [Screenshot provenance](docs/images/README.md) and [original project specification](docs/CODEX_PROJECT_SPEC.md).
+- [Verification](docs/VERIFICATION.md) and [v1.1.0 release notes](docs/releases/v1.1.0.md) — actual results, manual release validation and compatibility limits.
+- [Project requirements](docs/TECHNICAL_REFERENCE.md#project-requirements-and-scope) and [screenshot provenance](docs/images/README.md).
 
 There is **no top-level project license**. Public visibility does not grant an
 open-source license; redistribution terms must be selected separately. The bundled

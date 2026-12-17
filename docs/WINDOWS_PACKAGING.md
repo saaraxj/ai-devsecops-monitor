@@ -1,19 +1,17 @@
 # Windows standalone packaging
 
-The repository includes a PyInstaller recipe for a single-file Windows x64
-`AppMonitor.exe`, a production React build served by FastAPI, native controls and
-an automated binary smoke harness. The executable is implemented and tested for
-v1.0.0; the current source is the v1.1.0 release candidate with the audit workspace.
-Historical executable passes below do not establish native acceptance of the new
-scanner integrations. End users should use [Download AppMonitor](../README.md#download-appmonitor).
-Core monitoring needs no external Python/Node/Git installation; source builds and
-optional audit tools have the prerequisites described below. This guide describes
-the developer build and runtime internals. The executable is unsigned and portable;
-these scripts do not publish a GitHub Release or installer.
+AppMonitor AI **v1.1.0 is published** as a portable, unsigned Windows x64
+`AppMonitor.exe`, with its production React dashboard served by the bundled
+FastAPI backend. Use the [published download](../README.md#download-appmonitor)
+for ordinary use. Core monitoring needs no external Python/Node/Git installation;
+optional audit scanners have [separate prerequisites](SECURITY_AUDITING.md).
 
-For v1.1.0 version checks, upgrade verification, SHA-256 and manually approved
-publication commands, use the [release checklist](RELEASE_V1_1_0.md). Linux frozen
-validation does not establish native Windows PE or scanner compatibility.
+The maintainer reported successful manual Windows build/packaged testing for the
+release. GitHub Actions was disabled during v1.1.0 release validation; configured
+workflows are not a hosted pass. See [scoped verification](VERIFICATION.md) for
+independent Linux results, manual Windows acceptance and historical v1.0.0 evidence.
+This guide covers builds, runtime internals, safe upgrades and actual checksum
+verification; it does not publish releases or install a service.
 
 ## Build on Windows x64
 
@@ -36,13 +34,13 @@ application, runs the actual executable smoke checks and writes build provenance
 It does not read a developer `.env`, upload credentials or create a release.
 The version constraints are in
 [windows-constraints.txt](../packaging/windows-constraints.txt); application
-development requirements remain unchanged. This fixes dependency versions, not
+requirements set compatible security floors. This fixes dependency versions, not
 PE timestamps or bit-for-bit reproducibility across operating-system/toolchain updates.
 Packaging uses `vite.packaging.config.ts` with local env-file loading disabled,
 and removes inherited `VITE_*` variables for the build, restoring them afterward.
 Ordinary Vite development/build configuration is unchanged.
 Use `-PythonExe C:\Path\To\Python312\python.exe` if the Windows Python launcher
-is unavailable; CI passes the exact interpreter selected by setup-python.
+is unavailable; the workflow supplies the interpreter selected by setup-python.
 
 Outputs, excluded from Git:
 
@@ -65,10 +63,22 @@ the binary check separately:
 .\.build-venv\Scripts\python.exe .\packaging\smoke.py --executable .\dist\windows\AppMonitor.exe
 ```
 
-The [Windows packaging workflow](../.github/workflows/windows-package.yml) uses a
-Windows x64 runner for the same script and uploads an unsigned build artifact for
+The [Windows packaging workflow](../.github/workflows/windows-package.yml) is configured
+to use a Windows x64 runner for the same script and upload an unsigned build artifact for
 seven days after success. It does not publish a GitHub Release. A configured job
-is not evidence that a build passed; inspect that run's result.
+is not evidence that a build passed; inspect that run's result. Actions was disabled
+for v1.1.0 release validation, which was performed manually.
+
+For acceptance, use a clean approved source revision, run without `-SkipTests` or
+`-SkipSmoke`, and retain the actual tested bytes and manifest. Check the executable:
+
+```powershell
+& .\dist\windows\AppMonitor.exe --version
+(Get-Item .\dist\windows\AppMonitor.exe).VersionInfo | Select-Object FileVersion, ProductVersion
+```
+
+PyInstaller source builds must run on Windows for a Windows executable. A Linux
+frozen build or serialized version resource does not establish native PE behavior.
 
 ## Run and stop
 
@@ -162,6 +172,69 @@ then copy the closed SQLite database to the desktop `data/appmonitor.db`. Do not
 merge live WAL files or overwrite an existing desktop database without a backup.
 Library version changes may require explicitly retraining a baseline model.
 
+## Upgrade without deleting user data
+
+The unversioned `%LOCALAPPDATA%\AppMonitorAI` profile is separate from the exe.
+Stop all AppMonitor instances before copying/replacing files; closing a browser
+tab alone is insufficient. Back up the complete profile. Replacing the exe does
+not delete settings, captures, trained models, reports, preferences or audit history.
+Database initialization is additive; there is no reset step for the v1.0.0 to
+v1.1.0 upgrade. Source-install databases are not automatically moved into this profile.
+
+Test upgrades on a copy first, from the folder containing the new exe:
+
+```powershell
+$Exe = (Resolve-Path .\AppMonitor.exe).Path
+& $Exe --stop
+$ExistingProfile = Join-Path $env:LOCALAPPDATA 'AppMonitorAI'
+$UpgradeCopy = Join-Path $env:TEMP ('AppMonitor-upgrade-' + [guid]::NewGuid().ToString('N'))
+if (!(Test-Path $ExistingProfile)) { throw 'Existing profile not found; select the correct data directory' }
+Copy-Item -Path $ExistingProfile -Destination $UpgradeCopy -Recurse
+& $Exe --data-dir $UpgradeCopy
+```
+
+Verify old captures/metrics, original PDF downloads, model compatibility, themes,
+settings and audit history. Record new work, exit gracefully and restart with the
+same `--data-dir` to verify persistence. Keep the original stopped profile/backup
+until acceptance. DPAPI credentials are bound to the original Windows user/profile;
+a copied encrypted file is not a portable key backup. Check the native credential
+dialog on the same account; never export the key into JSON or browser storage.
+
+The clean builder recreates only `.build-venv`; do not confuse that disposable
+environment with the application profile. Reusing an old source virtual environment
+may retain unused vulnerable dependencies after an upgrade. Recreate that development
+environment and re-scan; preserve application data. See
+[dependency maintenance](TECHNICAL_REFERENCE.md#dependency-security-and-maintenance).
+
+## Checksum verification
+
+For the published download, put `AppMonitor.exe`, `AppMonitor.build.json` and
+`AppMonitor.sha256` from the same [official release](https://github.com/saaraxj/ai-devsecops-monitor/releases/tag/v1.1.0)
+in one folder. Open PowerShell there:
+
+```powershell
+$Exe = (Resolve-Path .\AppMonitor.exe).Path
+$Build = Get-Content .\AppMonitor.build.json -Raw | ConvertFrom-Json
+$ExpectedHash = ((Get-Content .\AppMonitor.sha256 -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+$ActualHash = (Get-FileHash -Algorithm SHA256 $Exe).Hash.ToLowerInvariant()
+if ($ExpectedHash -notmatch '^[0-9a-f]{64}$') { throw 'Invalid checksum file' }
+if ($ActualHash -ne $ExpectedHash -or $ActualHash -ne $Build.sha256) { throw 'Checksum mismatch; do not run this file' }
+if ($Build.app_version -ne '1.1.0' -or $Build.source_dirty) { throw 'Unexpected release provenance; review before use' }
+Get-FileHash -Algorithm SHA256 $Exe
+& $Exe --version
+```
+
+The metadata comparison alone is not recalculation: `Get-FileHash` reads the actual
+executable. Download all artifacts from a trusted official source; an accompanying
+hash is an integrity check, not a signature or proof of safety.
+
+For a local build, use `dist\windows\AppMonitor.exe` and its matching build manifest.
+Calculate SHA-256, compare it to the manifest, check `app_version`, `source` and
+`source_dirty`, and record Windows file/product versions. Preserve the exact tested
+bytes: rebuilding produces a different hash. The manifest records tools/resolved
+packages and a raw frontend lockfile hash, which can differ between CRLF and LF
+checkouts. Do not commit binaries, profiles, credentials, databases or temporary reports.
+
 ## Configure Gemini without passing the key through React
 
 1. Open **Configure Gemini securely** in the native AppMonitor window, or request
@@ -252,69 +325,24 @@ PowerShell/cmd window. A brief console/extraction delay or SmartScreen prompt is
 possible for an unsigned build. No UAC elevation, service installation, startup
 registration, code signing or installer is included.
 
-## Validation and remaining acceptance
+## Packaged application acceptance
 
-This section records **v1.0.0** packaging validation. For later source audit tests,
-actual Linux scanner runs and mocked Windows DLL coverage, see
-[security audit validation](VERIFICATION.md#security-audit-validation). Native
-Windows execution of the new scanner integration still needs independent acceptance.
+Executed results and their provenance live in [verification](VERIFICATION.md),
+including the historical [v1.0.0 release](VERIFICATION.md#historical-v100-release).
+The published v1.1.0 build is maintainer-validated on Windows; independent Linux
+checks do not recertify native DPAPI, scanner engines, every OS/hardware combination
+or antivirus/PDF/printer behavior. Tests that mock Windows APIs are labelled as such.
 
-Executed locally on Linux on **11 December 2026 (Asia/Kolkata)**:
+The supplied-binary smoke starts the actual executable with a temporary owned
+profile and occupied preferred port. It checks identity/assets, real measurements,
+WebSockets, baseline fitting/inference, PDF/CSV, duplicate ownership, restart and
+artifact hashes, bundled Bandit and unavailable-scanner incomplete gates without
+Gemini. It does not replace interactive native acceptance or a live-provider check.
 
-| Check | Observed result |
-| --- | --- |
-| Full backend suite | 316 passed; one actual Windows DPAPI test skipped |
-| Frontend unit tests | 95 passed across 16 files |
-| Ordinary core/agent/integrated Chromium suites | 19 + 2 + 2 passed |
-| Production TypeScript/Vite build, ESLint, Ruff lint/format, Bandit, pip check | Passed |
-| Actual Linux frozen executable | Built with PyInstaller; shared runtime binary smoke checks passed |
-| Browser against the actual Linux frozen frontend | All eight pages, bootstrap cookie, persistent name/theme across reload and Settings exit passed; zero browser errors |
-
-**Windows x64 CI also passed** for runtime revision
-[`2875506`](https://github.com/saaraxj/ai-devsecops-monitor/commit/28755060cc52714a93df3a97722a3c9c5b28e31a):
-[build and actual-executable smoke run](https://github.com/saaraxj/ai-devsecops-monitor/actions/runs/48644254959).
-The Windows source checks passed all **317 backend tests**, including real DPAPI,
-and **95 frontend tests**. The packaging job built the production frontend and
-actual `AppMonitor.exe`, ran the binary smoke harness successfully, and uploaded
-the unsigned executable with its build manifest as the temporary CI artifact
-`AppMonitor-windows-x64-unsigned`. CI artifacts expire after seven days and are
-not stable release links. The existing v1.0.0 download remains in
-[Download AppMonitor](../README.md#download-appmonitor).
-Documentation-only follow-up changes do not alter that tested runtime revision.
-
-The frozen run exposed and resolved skops legacy-namespace discovery and a startup
-probe that initialized unnecessary transport handlers. The final probe uses direct
-loopback HTTP, and no default browser is opened until the identity check succeeds.
-Temporary browser configurations used a permitted alternate backend port; source
-tests/assertions and ordinary startup configuration were not replaced.
-
-Automated coverage includes launcher ownership/health gating, port conflicts,
-failed startup without opening a browser, stopping during slow initialization,
-graceful stop/restart, resource paths,
-persistent preferences, same-origin controls, log redaction, credential failure
-fallback and bundled frontend/API behavior. Actual DPAPI encryption/decryption is
-a Windows-only test, skipped on Linux. Frontend tests ensure the browser never
-collects or transmits a Gemini key.
-
-Static routing normalizes Windows path separators before checking reserved API
-paths and hashed assets. A cross-platform regression case exercises this Windows
-behavior even when the source tests run on Linux.
-
-The binary smoke script starts the **actual supplied executable** in a temporary
-data directory with an occupied preferred port and no API key. It checks production
-HTML/assets/SPA fallback, real process/system measurements and WebSocket replay,
-real baseline fitting/held-out inference, PDF/CSV generation, duplicate ownership,
-preferences/history/artifact hashes across restart, bundled scanner execution and
-graceful CLI exit. No synthetic monitoring rows or live provider calls are used.
-
-The local workspace is **Linux**; the Windows automated validation above ran on a
-GitHub `windows-latest` x64 runner. CI exercised the executable headlessly and the
-source DPAPI round-trip/corruption test. Separately, the user confirmed all 10
-final acceptance tests passed, including independent launch, Gemini/agent use,
-port conflicts, shutdown, persistence and clean-machine testing. See the
-[v1.0.0 acceptance record](RELEASE_VERIFICATION.md#user-confirmed-final-acceptance).
-The headless CI result and manual confirmation are distinct; neither certifies
-every Windows configuration, PDF viewer, antivirus product or optional scanner.
+Static routing normalizes Windows path separators, and the console-capable scanner
+worker preserves pipes. Native credential storage, sanitized external scanner DLL/
+environment isolation, and required resource discovery must still be tested against
+the actual binary being distributed. Linux/native mocks cannot prove that result.
 
 For revalidation of future builds on the intended Windows computer:
 

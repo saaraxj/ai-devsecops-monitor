@@ -1,10 +1,7 @@
-# Security audit documentation
+# Security auditing
 
-The setup, policy, manual re-scan, Windows scanner instructions and troubleshooting
-now live in the permanent [Security auditing guide](SECURITY_AUDITING.md).
-Recorded real/mocked validation is in [Verification records](VERIFICATION.md#security-audit-validation);
-release scope is in the [v1.1.0 notes](releases/v1.1.0.md).
+See the permanent [security auditing guide](SECURITY_AUDITING.md) for scanner setup,
+authorization, gates, troubleshooting and manual re-scan, and the
+[verification record](VERIFICATION.md#security-audit-validation) for actual results.
 
-This compatibility pointer preserves the existing link in the unchanged optional
-scanner manifest. Milestone implementation notes have been consolidated into those
-permanent documents.
+This short redirect retains the documentation path used by the optional scanner manifest.
