@@ -11,6 +11,7 @@ import http.cookiejar
 import json
 import os
 import re
+import runpy
 import socket
 import subprocess
 import tempfile
@@ -58,10 +59,42 @@ def websocket_sample(origin, session_id):
 
 
 def run(executable):
+    release = runpy.run_path(str(Path(__file__).resolve().parents[1] / "backend/app/__init__.py"))[
+        "__version__"
+    ]
+    identity = subprocess.run(
+        [str(executable), "--version"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    assert identity.stdout.strip() == f"AppMonitor AI {release}"
     with tempfile.TemporaryDirectory(prefix="appmonitor-packaged-smoke-") as temporary:
         root = Path(temporary)
         user = root / "user-data"
         user.mkdir()
+        source = root / "scanner-source"
+        source.mkdir()
+        (source / "unsafe.py").write_text("value = eval(input())", encoding="utf-8")
+        (source / "requirements.lock").write_text("six==1.17.0\n", encoding="utf-8")
+        settings = json.dumps(
+            {
+                "scan_roots": {"smoke": str(source)},
+                "security_pip_audit_executable": str(root / "absent-pip-audit.exe"),
+                "semgrep_executable": str(root / "absent-semgrep.exe"),
+            }
+        ).encode("utf-8")
+        (user / "settings.json").write_bytes(settings)
+        (user / "preferences.json").write_text(
+            json.dumps(
+                {
+                    "appmonitor.theme": "light",
+                    "appmonitor.displayName": "Legacy operator",
+                }
+            ),
+            encoding="utf-8",
+        )
         blocker = socket.socket()
         blocker.bind(("127.0.0.1", 0))
         blocker.listen()
@@ -88,6 +121,7 @@ def run(executable):
         )
         owner = None
         saved_report = None
+        saved_audit = None
         try:
             for iteration in range(2):
                 launch_log = root / "launcher-output.log"
@@ -134,6 +168,8 @@ def run(executable):
                 health = wait(lambda: api("desktop/health"))
                 assert health["instance"] == info["token"]
                 assert api("health")["status"] == "ok"
+                assert json.loads(request("/openapi.json"))["info"]["version"] == release
+                assert api("security/status")["projects"] == ["smoke"]
                 assert not api("investigations/status")["configured"]
                 assert (
                     subprocess.run(
@@ -156,6 +192,7 @@ def run(executable):
                 except urllib.error.HTTPError as exc:
                     assert exc.code == 404
                 if iteration:
+                    assert api(f"security/audits/{saved_audit}")["gate"]["status"] == "incomplete"
                     assert (
                         api("desktop/preferences")["appmonitor.displayName"] == "Smoke verification"
                     )
@@ -166,6 +203,24 @@ def run(executable):
                         == saved_report[1]
                     )
                 else:
+                    assert api("desktop/preferences")["appmonitor.displayName"] == "Legacy operator"
+                    audited = api("security/audits", {"project": "smoke", "authorized": True})
+                    saved_audit = audited["id"]
+
+                    def audit_finished():
+                        row = api(f"security/audits/{saved_audit}")
+                        return row if row["status"] not in {"queued", "running"} else None
+
+                    audited = wait(audit_finished)
+                    assert audited["status"] == "completed"
+                    assert audited["gate"]["status"] == "incomplete"
+                    assert audited["ai"]["status"] == "disabled"
+                    scanners = {row["scanner"]: row for row in audited["scanners"]}
+                    assert scanners["bandit"]["status"] == "completed"
+                    assert scanners["pip-audit"]["status"] == "unavailable"
+                    assert scanners["semgrep"]["status"] == "unavailable"
+                    assert any(f["vulnerability_id"] == "B307" for f in audited["findings"])
+                    assert all(scanners[name]["errors"] for name in ["pip-audit", "semgrep"])
                     api(
                         "desktop/preferences",
                         {
@@ -272,9 +327,11 @@ def run(executable):
                 assert not (user / "instance.json").exists()
                 assert (user / "data" / "appmonitor.db").is_file()
                 assert (user / "logs" / "desktop.log").is_file()
-            source = root / "scanner-source"
-            source.mkdir()
-            (source / "unsafe.py").write_text("value = eval(input())")
+                assert (user / "settings.json").read_bytes() == settings
+                assert (
+                    json.loads((user / "preferences.json").read_text())["appmonitor.theme"]
+                    == "light"
+                )
             scanner = subprocess.run(
                 [
                     str(executable),
@@ -294,10 +351,11 @@ def run(executable):
             assert scanner.returncode == 1
             assert json.loads(scanner.stdout)["results"], "Bundled Bandit did not find eval"
             print(
-                "PASS: binary startup, localhost/fallback, duplicate guard, production SPA/assets, "
+                f"PASS: v{release}, binary startup, localhost/fallback, duplicate guard, "
+                "production SPA/assets, "
                 "no-key monitoring, real baseline/inference, both-mode PDF/CSV, "
                 "preference/history persistence, immutable restart artifacts, "
-                "scanner worker and graceful CLI shutdown."
+                "DevSecOps missing-scanner gate/history, scanner worker and graceful CLI shutdown."
             )
         finally:
             blocker.close()

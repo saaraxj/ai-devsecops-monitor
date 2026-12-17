@@ -3,6 +3,7 @@
 import hashlib
 import json
 import platform
+import runpy
 import subprocess
 import sys
 from importlib.metadata import distributions
@@ -10,6 +11,9 @@ from pathlib import Path
 
 executable = Path(sys.argv[1])
 manifest = {
+    "app_version": runpy.run_path(
+        str(Path(__file__).resolve().parents[1] / "backend/app/__init__.py")
+    )["__version__"],
     "platform": platform.platform(),
     "python": platform.python_version(),
     "node": subprocess.check_output(["node", "--version"], text=True).strip(),

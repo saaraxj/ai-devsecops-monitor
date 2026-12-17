@@ -1,10 +1,32 @@
 # Same recipe can be inspected on POSIX; Windows binaries must be built on Windows.
 from pathlib import Path
+import runpy
 import sys
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 root = Path(SPECPATH).parent
+app_version = runpy.run_path(str(root / "backend/app/__init__.py"))["__version__"]
+version_resource = None
+if sys.platform == "win32":
+    from PyInstaller.utils.win32 import versioninfo
+
+    numeric_version = tuple(int(part) for part in app_version.split(".")) + (0,)
+    version_resource = versioninfo.VSVersionInfo(
+        ffi=versioninfo.FixedFileInfo(filevers=numeric_version, prodvers=numeric_version),
+        kids=[
+            versioninfo.StringFileInfo([
+                versioninfo.StringTable("040904B0", [
+                    versioninfo.StringStruct("FileDescription", "AppMonitor AI"),
+                    versioninfo.StringStruct("FileVersion", app_version),
+                    versioninfo.StringStruct("ProductName", "AppMonitor AI"),
+                    versioninfo.StringStruct("ProductVersion", app_version),
+                    versioninfo.StringStruct("OriginalFilename", "AppMonitor.exe"),
+                ])
+            ]),
+            versioninfo.VarFileInfo([versioninfo.VarStruct("Translation", [0x0409, 1200])]),
+        ],
+    )
 frontend = root / "frontend" / "dist"
 if not (frontend / "index.html").is_file():
     raise SystemExit("Build the production frontend first: cd frontend; npm ci; npm run build")
@@ -55,6 +77,7 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, a.binaries, a.datas, [], name="AppMonitor", debug=False,
     strip=False, upx=False, console=True, disable_windowed_traceback=False,
+    version=version_resource,
 )
 # Console-capable bootloader preserves scanner-worker pipes and CLI shutdown.
 # The native UI hides only a newly owned console, never the operator's terminal.
